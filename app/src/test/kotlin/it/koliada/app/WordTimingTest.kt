@@ -5,6 +5,7 @@ import it.koliada.app.data.activeWord
 import it.koliada.app.data.applyWordMark
 import it.koliada.app.data.copyToRepeats
 import it.koliada.app.data.lineStarts
+import it.koliada.app.data.nearestPass
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -51,6 +52,21 @@ class RefineTest {
         assertEquals(listOf(Mark(1000, 0)), removed)
         val (again, none) = applyWordMark(after, seq, 0, Mark(2000, 0, 1))
         assertEquals(Mark(2000, 0, 1), again[1]); assertEquals(emptyList<Mark>(), none)
+    }
+
+    @Test fun correctingOneWordLeavesTheOthers() {
+        val marks = listOf(Mark(1000, 0, 0), Mark(1800, 0, 1), Mark(3000, 0, 2), Mark(5000, 1))
+        val seq = lineStarts(marks)
+        val (after, removed) = applyWordMark(marks, seq, 0, Mark(2000, 0, 1))
+        assertEquals(listOf(Mark(1000, 0, 0), Mark(2000, 0, 1), Mark(3000, 0, 2), Mark(5000, 1)), after)
+        assertEquals(listOf(Mark(1800, 0, 1)), removed)
+    }
+
+    @Test fun nearestPassPicksTheClosestRepeat() {
+        val seq = listOf(Mark(1000, 3), Mark(5000, 4), Mark(9000, 3))
+        assertEquals(0, nearestPass(seq, 3, 2000))
+        assertEquals(2, nearestPass(seq, 3, 8000))
+        assertEquals(-1, nearestPass(seq, 7, 8000))
     }
 
     @Test fun copiesWordTimingToOtherPasses() {

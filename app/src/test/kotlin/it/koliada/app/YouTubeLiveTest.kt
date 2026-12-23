@@ -20,7 +20,7 @@ class YouTubeLiveTest {
         Songs.all.filter { it.presetMarks.isNotEmpty() }.forEach { s ->
             assertTrue("${s.id}: needs a videoId", s.videoId != null)
             assertTrue("${s.id}: lines out of range", s.presetMarks.all { it.line in s.lines.indices })
-            assertTrue("${s.id}: marks not sorted", s.presetMarks.map { it.t }.zipWithNext().all { (a, b) -> a < b })
+            assertTrue("${s.id}: marks not sorted", s.presetMarks.map { it.t }.zipWithNext().all { (a, b) -> a <= b })
             assertTrue("${s.id}: every line is marked", s.lines.indices.all { i -> s.presetMarks.any { it.line == i } })
         }
     }

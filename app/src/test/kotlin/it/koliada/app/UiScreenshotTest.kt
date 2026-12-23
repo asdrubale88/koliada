@@ -61,6 +61,8 @@ class UiScreenshotTest {
         override fun toggleRefine() = set(u.copy(refining = !u.refining))
         override fun tapWord() {}
         override fun skipPass() {}
+        override fun selectWord(i: Int) {}
+        override fun restoreMarks() {}
         override fun copyToRepeats() {}
         override fun setSpeed(v: Float) = set(u.copy(speed = v))
         override fun exportMarks() = ""
@@ -94,8 +96,13 @@ class UiScreenshotTest {
         var ui by mutableStateOf(ready.copy(song = Songs.all[0], current = 2, marks = listOf(Mark(13_000, 0), Mark(17_000, 1), Mark(20_000, 2), Mark(30_000, 3), Mark(34_000, 2), Mark(38_000, 3))))
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
-        rule.onNodeWithText("Segue l'audio · 6 segni").assertExists()
+        // Once the times exist, the editing bar stays out of the way until "Tempi" is pressed.
+        rule.onNodeWithText("Segue l'audio · 6 segni").assertDoesNotExist()
         shot("10-marked-times")
+        rule.onNodeWithText("Tempi").performClick()
+        rule.onNodeWithText("Segue l'audio · 6 segni").assertExists()
+        rule.onNodeWithText("Affina").assertExists()
+        shot("11-times-menu")
     }
 
     @Test fun library() {

@@ -61,15 +61,27 @@ fun lineStarts(marks: List<Mark>): List<Mark> = marks.filter { it.word <= 0 }
 private fun windowOf(seq: List<Mark>, occ: Int): LongRange = seq[occ].t until (seq.getOrNull(occ + 1)?.t ?: Long.MAX_VALUE)
 
 /**
- * Records [mark] (a word start). The first word replaces everything the pass had before;
- * returns the new marks and what was removed (so it can be undone).
+ * Records [mark] (a word start). On a pass without word marks, the first word replaces the old line mark.
+ * On a pass that already has word marks, only the mark of the same word is replaced, so one word can be
+ * corrected without redoing the line. Returns the new marks and what was removed (to undo).
  */
 fun applyWordMark(marks: List<Mark>, seq: List<Mark>, occ: Int, mark: Mark): Pair<List<Mark>, List<Mark>> {
-    if (mark.word != 0) return (marks + mark).sortedBy { it.t } to emptyList()
-    val w = windowOf(seq, occ)
-    val removed = marks.filter { it.t in w }
+    val inPass = marks.filter { it.t in windowOf(seq, occ) }
+    val removed = when {
+        inPass.any { it.word >= 0 } -> inPass.filter { it.word == mark.word }
+        mark.word == 0 -> inPass
+        else -> emptyList()
+    }
     return (marks - removed.toSet() + mark).sortedBy { it.t } to removed
 }
+
+/** Whether this pass of a line already has word marks. */
+fun hasWordMarks(marks: List<Mark>, seq: List<Mark>, occ: Int): Boolean =
+    marks.any { it.t in windowOf(seq, occ) && it.word >= 0 }
+
+/** The pass of [line] closest in time to [pos]. */
+fun nearestPass(seq: List<Mark>, line: Int, pos: Long): Int =
+    seq.withIndex().filter { it.value.line == line }.minByOrNull { kotlin.math.abs(it.value.t - pos) }?.index ?: -1
 
 /**
  * Copies the word timing of pass [occ] onto the other passes of the same line that have no word marks
@@ -124,6 +136,9 @@ class Prefs(context: Context) {
         val raw = sp.getString("events.$songId.$videoId", null) ?: return preset
         return runCatching { json.decodeFromString(ListSerializer(Mark.serializer()), raw) }.getOrDefault(emptyList())
     }
+
+    /** Back to the factory times (or none): forget what the person recorded. */
+    fun resetMarks(songId: String, videoId: String) = sp.edit().remove("events.$songId.$videoId").apply()
 
     fun saveMarks(songId: String, videoId: String, marks: List<Mark>) =
         sp.edit().putString("events.$songId.$videoId", json.encodeToString(ListSerializer(Mark.serializer()), marks)).apply()

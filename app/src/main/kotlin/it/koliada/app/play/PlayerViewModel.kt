@@ -15,6 +15,8 @@ import androidx.media3.session.SessionToken
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
 import it.koliada.app.data.applyWordMark
+import it.koliada.app.data.hasWordMarks
+import it.koliada.app.data.nearestPass
 import it.koliada.app.data.lineAt
 import it.koliada.app.data.lineStarts
 import it.koliada.app.data.marksAsKotlin
@@ -79,6 +81,8 @@ interface PlayerActions {
     fun toggleRefine()
     fun tapWord()
     fun skipPass()
+    fun selectWord(i: Int)
+    fun restoreMarks()
     fun copyToRepeats()
     fun setSpeed(v: Float)
     fun exportMarks(): String
@@ -197,7 +201,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
             persist(marks)
             _ui.update { it.copy(marks = marks, current = (i + 1) % song.lines.size) }
         } else if (u.refining) {
-            val k = refineSeq.indexOfFirst { it.line == i }
+            val k = nearestPass(refineSeq, i, u.posMs)
             if (k >= 0) startPass(k)
         } else {
             _ui.update { it.copy(current = i) }
@@ -271,22 +275,43 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         if (!u.refining || refinePass !in refineSeq.indices) return
         val line = refineSeq[refinePass].line
         val mark = Mark(u.posMs, line, u.refineWord)
+        val corrected = hasWordMarks(u.marks, refineSeq, refinePass)
         val (marks, removed) = applyWordMark(u.marks, refineSeq, refinePass, mark)
         refineLog.addLast(Step(removed, mark, refinePass, u.refineWord))
         persist(marks)
-        if (u.refineWord + 1 < song.lines[line].words.size) {
-            _ui.update { it.copy(marks = marks, refineWord = it.refineWord + 1) }
-        } else {
-            val hasRepeats = refineSeq.withIndex().any { (j, st) -> j != refinePass && st.line == line }
-            _ui.update { it.copy(marks = marks, copyLine = line.takeIf { hasRepeats }) }
-            lastDonePass = refinePass
-            if (refinePass + 1 < refineSeq.size) {
-                refinePass++
-                _ui.update { it.copy(refineWord = 0, current = refineSeq[refinePass].line) }
-            } else toggleRefine()
+        val pass = refinePass
+        refineSeq = lineStarts(marks) // the pass may have moved a little
+        val last = song.lines[line].words.size - 1
+        when {
+            u.refineWord < last -> _ui.update { it.copy(marks = marks, refineWord = it.refineWord + 1) }
+            corrected -> _ui.update { it.copy(marks = marks, refineWord = 0) } // a correction: stay on this pass
+            else -> {
+                val hasRepeats = refineSeq.withIndex().any { (j, st) -> j != pass && st.line == line }
+                _ui.update { it.copy(marks = marks, copyLine = line.takeIf { hasRepeats }) }
+                lastDonePass = pass
+                if (pass + 1 < refineSeq.size) {
+                    refinePass = pass + 1
+                    _ui.update { it.copy(refineWord = 0, current = refineSeq[refinePass].line) }
+                } else toggleRefine()
+            }
         }
     }
     private var lastDonePass = 0
+
+    override fun selectWord(i: Int) {
+        val u = _ui.value
+        val n = u.song?.lines?.getOrNull(u.current)?.words?.size ?: return
+        if (u.refining && i in 0 until n) _ui.update { it.copy(refineWord = i) }
+    }
+
+    override fun restoreMarks() {
+        val u = _ui.value
+        val song = u.song ?: return
+        val vid = u.videoId ?: return
+        prefs.resetMarks(song.id, vid)
+        val factory = if (vid == song.videoId) song.presetMarks else emptyList()
+        _ui.update { it.copy(marks = factory, refining = false, copyLine = null) }
+    }
 
     override fun skipPass() {
         if (!_ui.value.refining || refinePass + 1 >= refineSeq.size) return
