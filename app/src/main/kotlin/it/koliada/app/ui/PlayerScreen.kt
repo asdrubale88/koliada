@@ -104,7 +104,8 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                     }
                     }
                     if (times.isNotEmpty()) Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
-                        times.take(5).forEach { Text(it, color = K.gold, fontSize = 11.sp) }
+                        times.take(2).forEach { Text(it, color = K.gold, fontSize = 11.sp) }
+                        if (times.size > 2) Text("+${times.size - 2}", color = K.mut, fontSize = 11.sp)
                     }
                   }
                 }
@@ -151,7 +152,7 @@ private fun AudioCard(vm: PlayerActions, ui: PlayerUi) {
             }
             Status.ERROR -> Column {
                 Text("Audio non disponibile", color = K.gold, fontWeight = FontWeight.SemiBold)
-                Text(ui.error ?: "", color = K.mut, fontSize = 12.sp, maxLines = 3)
+                Text(ui.error ?: "", color = K.mut, fontSize = 12.sp, maxLines = 5)
                 Row {
                     TextButton(vm::retry) { Text("Riprova", color = K.gold) }
                     ui.videoId?.let { id ->

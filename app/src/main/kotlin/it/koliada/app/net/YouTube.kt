@@ -2,6 +2,14 @@ package it.koliada.app.net
 
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import okhttp3.OkHttpClient
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.schabi.newpipe.extractor.NewPipe
@@ -9,6 +17,7 @@ import org.schabi.newpipe.extractor.ServiceList
 import org.schabi.newpipe.extractor.downloader.Downloader
 import org.schabi.newpipe.extractor.downloader.Request
 import org.schabi.newpipe.extractor.downloader.Response
+import org.schabi.newpipe.extractor.exceptions.SignInConfirmNotBotException
 import org.schabi.newpipe.extractor.localization.Localization
 import org.schabi.newpipe.extractor.services.youtube.linkHandler.YoutubeSearchQueryHandlerFactory
 import org.schabi.newpipe.extractor.stream.DeliveryMethod
@@ -17,6 +26,9 @@ import org.schabi.newpipe.extractor.stream.StreamInfoItem
 import java.util.concurrent.TimeUnit
 
 data class Candidate(val videoId: String, val title: String, val uploader: String, val seconds: Long)
+/** YouTube refused the request ("confirm you're not a bot") and no mirror could help. */
+class YouTubeBlocked(cause: Throwable? = null) : Exception("YouTube ha bloccato la richiesta", cause)
+
 data class Audio(val url: String, val title: String, val uploader: String)
 
 /** Finds and resolves YouTube audio on the device itself with NewPipeExtractor (no Piped/Invidious server). */
@@ -65,12 +77,71 @@ object YouTube {
 
     suspend fun audio(videoId: String): Audio = withContext(Dispatchers.IO) {
         init()
-        val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
-        val best = info.audioStreams
-            .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
-            .maxByOrNull { it.averageBitrate }
-            ?: throw IllegalStateException("Nessun flusso audio disponibile")
-        Audio(best.content, info.name, info.uploaderName ?: "")
+        try {
+            val info = StreamInfo.getInfo(ServiceList.YouTube, "https://www.youtube.com/watch?v=$videoId")
+            val best = info.audioStreams
+                .filter { it.deliveryMethod == DeliveryMethod.PROGRESSIVE_HTTP }
+                .maxByOrNull { it.averageBitrate }
+                ?: throw IllegalStateException("Nessun flusso audio disponibile")
+            Audio(best.content, info.name, info.uploaderName ?: "")
+        } catch (e: Exception) {
+            if (!isBotCheck(e)) throw e
+            android.util.Log.w("Koliada", "YouTube asked for a bot check; trying mirrors for $videoId")
+            mirrorAudio(videoId) ?: throw YouTubeBlocked(e)
+        }
+    }
+
+    fun isBotCheck(e: Throwable): Boolean =
+        e is SignInConfirmNotBotException || e is YouTubeBlocked ||
+            e.message?.contains("not a bot", ignoreCase = true) == true
+
+    // --- Fallback: public Piped / Invidious mirrors (often dead, so: few, quick, best effort) ---
+
+    private val mirrorClient = client.newBuilder().callTimeout(6, TimeUnit.SECONDS).build()
+    private val json = Json { ignoreUnknownKeys = true }
+
+    private fun get(url: String): String? = runCatching {
+        mirrorClient.newCall(okhttp3.Request.Builder().url(url).header("User-Agent", UA).build()).execute().use { r ->
+            if (r.isSuccessful) r.body.string() else null
+        }
+    }.getOrNull()
+
+    private fun pipedInstances(): List<String> = get("https://piped-instances.kavin.rocks/")?.let { body ->
+        runCatching {
+            json.parseToJsonElement(body).jsonArray
+                .mapNotNull { it.jsonObject["api_url"]?.jsonPrimitive?.contentOrNull }
+        }.getOrNull()
+    }.orEmpty()
+
+    private fun invidiousInstances(): List<String> = get("https://api.invidious.io/instances.json?sort_by=type,users")?.let { body ->
+        runCatching {
+            json.parseToJsonElement(body).jsonArray.mapNotNull { e ->
+                val o = e.jsonArray[1].jsonObject
+                val api = o["api"]?.jsonPrimitive?.contentOrNull == "true"
+                val uri = o["uri"]?.jsonPrimitive?.contentOrNull
+                if (api && o["type"]?.jsonPrimitive?.contentOrNull == "https") uri else null
+            }
+        }.getOrNull()
+    }.orEmpty()
+
+    private fun mirrorAudio(videoId: String): Audio? {
+        for (api in pipedInstances().take(4)) {
+            val o = get("${api.trimEnd('/')}/streams/$videoId")?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() } ?: continue
+            val best = (o["audioStreams"] as? JsonArray)?.map { it.jsonObject }
+                ?.maxByOrNull { it["bitrate"]?.jsonPrimitive?.longOrNull ?: 0 }
+            val url = best?.get("url")?.jsonPrimitive?.contentOrNull ?: continue
+            return Audio(url, o["title"]?.jsonPrimitive?.contentOrNull ?: "", o["uploader"]?.jsonPrimitive?.contentOrNull ?: "")
+        }
+        for (base in invidiousInstances().take(4)) {
+            val o = get("${base.trimEnd('/')}/api/v1/videos/$videoId?fields=title,author,adaptiveFormats")
+                ?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() } ?: continue
+            val best = (o["adaptiveFormats"] as? JsonArray)?.map { it.jsonObject }
+                ?.filter { it["type"]?.jsonPrimitive?.contentOrNull?.startsWith("audio/") == true }
+                ?.maxByOrNull { it["bitrate"]?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0 }
+            val url = best?.get("url")?.jsonPrimitive?.contentOrNull ?: continue
+            return Audio(url, o["title"]?.jsonPrimitive?.contentOrNull ?: "", o["author"]?.jsonPrimitive?.contentOrNull ?: "")
+        }
+        return null
     }
 
     private fun videoIdOf(url: String): String =

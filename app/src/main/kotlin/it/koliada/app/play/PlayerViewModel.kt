@@ -52,6 +52,8 @@ data class PlayerUi(
 }
 
 /** What the screens can ask of the player; the ViewModel implements it, tests use a fake. */
+const val BLOCKED_MESSAGE = "YouTube ha bloccato la richiesta (\"conferma che non sei un bot\"). Di solito passa in pochi minuti: riprova, oppure apri il video su YouTube."
+
 interface PlayerActions {
     fun otherVersion()
     fun retry()
@@ -111,14 +113,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             try {
-                val found = YouTube.search(song.query)
+                val found = if (song.videoId != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
                 val saved = song.videoId ?: prefs.savedVideo(song.id)
                 val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
                 if (list.isEmpty()) throw IllegalStateException("Nessun video trovato")
                 _ui.update { it.copy(candidates = list) }
                 playIndex(0)
             } catch (e: Exception) {
-                _ui.update { it.copy(status = Status.ERROR, error = e.message ?: e.javaClass.simpleName) }
+                _ui.update { it.copy(status = Status.ERROR, error = if (YouTube.isBotCheck(e)) BLOCKED_MESSAGE else e.message ?: e.javaClass.simpleName) }
             }
         }
     }
@@ -146,6 +148,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid, if (vid == song.videoId) song.presetMarks else emptyList())) }
                 return
             } catch (e: Exception) {
+                // A bot check hits every video the same way: do not hammer YouTube with the rest of the list.
+                if (YouTube.isBotCheck(e)) {
+                    _ui.update { it.copy(status = Status.ERROR, error = BLOCKED_MESSAGE) }
+                    return
+                }
                 android.util.Log.w("Koliada", "skip ${list[i].videoId}: ${e.javaClass.simpleName}: ${e.message}")
                 lastErr = e; i++
             }
