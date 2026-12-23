@@ -15,10 +15,14 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 
 I mockup di partenza sono in `mockups/index.html`.
 
+## Screenshot
+Renderizzati sul PC con Robolectric (`UiScreenshotTest`, senza emulatore): [libreria](docs/screenshots/1-library.png), [pronuncia](docs/screenshots/3-player-pronunciation.png), [sincronizzazione](docs/screenshots/5-player-sync.png), [opzioni](docs/screenshots/7-settings.png).
+
 ## Build
 ```bash
 ./gradlew :app:assembleRelease   # app/build/outputs/apk/release/app-release.apk (firmata con la chiave debug)
-KOLIADA_LIVE=true ./gradlew :app:testDebugUnitTest   # test con rete: ricerca YouTube + flusso audio
+./gradlew :app:testDebugUnitTest                      # test UI: PNG in app/build/screenshots
+KOLIADA_LIVE=true ./gradlew :app:testDebugUnitTest   # + test con rete: ricerca YouTube e flusso audio
 ```
 
 ## Idee tecniche
@@ -31,3 +35,5 @@ KOLIADA_LIVE=true ./gradlew :app:testDebugUnitTest   # test con rete: ricerca Yo
 - Diritti dei testi (molte colyadky sono tradizionali/pubblico dominio, le traduzioni sono nostre).
 - Stabilità e termini d'uso delle istanze Invidious/Piped.
 - Schema di traslitterazione: la pronuncia ucraina (г = «h» aspirata, и ≈ «ɪ», ч, щ) va resa con grafia intuitiva per un italiano.
+
+- Icone: [Phosphor Icons](https://phosphoricons.com) (MIT), come vector drawables `ph_*.xml`. Licenza in `licenses/phosphor-icons.txt`.

@@ -20,6 +20,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import it.koliada.app.R
 import it.koliada.app.play.PlayerViewModel
 import it.koliada.app.play.Status
 
@@ -52,8 +53,8 @@ fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
                             unselectedIconColor = K.mut, unselectedTextColor = K.mut,
                             indicatorColor = K.card2,
                         )
-                        NavigationBarItem(tab == 0, { tab = 0 }, icon = { Text("♪") }, label = { Text("Canti") }, colors = colors)
-                        NavigationBarItem(tab == 1, { tab = 1 }, icon = { Text("⚙") }, label = { Text("Opzioni") }, colors = colors)
+                        NavigationBarItem(tab == 0, { tab = 0 }, icon = { Ph(R.drawable.ph_music_notes) }, label = { Text("Canti") }, colors = colors)
+                        NavigationBarItem(tab == 1, { tab = 1 }, icon = { Ph(R.drawable.ph_gear) }, label = { Text("Opzioni") }, colors = colors)
                     }
                 }
             }

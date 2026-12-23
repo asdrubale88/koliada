@@ -1,0 +1,111 @@
+package it.koliada.app
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.graphics.asAndroidBitmap
+import it.koliada.app.data.Mode
+import it.koliada.app.data.Songs
+import it.koliada.app.play.PlayerActions
+import it.koliada.app.play.PlayerUi
+import it.koliada.app.play.Status
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.ui.Modifier
+import it.koliada.app.ui.K
+import it.koliada.app.ui.KoliadaTheme
+import it.koliada.app.ui.LibraryScreen
+import it.koliada.app.ui.PlayerScreen
+import it.koliada.app.ui.SettingsScreen
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import java.io.File
+import org.junit.Assert.assertTrue
+
+/** Renders the real screens on the JVM (no emulator) and writes PNGs to build/screenshots. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], application = Application::class, qualifiers = "w360dp-h760dp-xxhdpi")
+class UiScreenshotTest {
+    @get:Rule val rule = createComposeRule()
+
+    private class Fake(var state: () -> PlayerUi, val set: (PlayerUi) -> Unit) : PlayerActions {
+        private val u get() = state()
+        override fun otherVersion() {}
+        override fun retry() {}
+        override fun togglePlay() = set(u.copy(isPlaying = !u.isPlaying))
+        override fun seekTo(ms: Long) = set(u.copy(posMs = ms))
+        override fun skip(deltaMs: Long) {}
+        override fun tapLine(i: Int) = set(u.copy(current = i))
+        override fun toggleSync() = set(u.copy(syncing = !u.syncing))
+        override fun clearMarks() {}
+        override fun setMode(m: Mode) = set(u.copy(mode = m))
+        override fun setAccents(v: Boolean) = set(u.copy(showAccents = v))
+        override fun setTextSize(v: Int) = set(u.copy(textSize = v))
+    }
+
+    private fun shot(name: String) {
+        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+        val f = File("build/screenshots/$name.png").also { it.parentFile.mkdirs() }
+        f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+        assertTrue(f.length() > 2000)
+    }
+
+    private val ready = PlayerUi(
+        song = Songs.all[1], status = Status.READY, videoTitle = "Хор Львівської національної опери - \"Щедрик\"",
+        uploader = "Lviv National Opera", isPlaying = true, posMs = 34_000, durMs = 99_000, current = 3,
+        candidates = listOf(it.koliada.app.net.Candidate("a", "", "", 99), it.koliada.app.net.Candidate("b", "", "", 99)),
+        marks = List(Songs.all[1].lines.size) { -1L },
+    )
+
+    @Test fun library() {
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Songs.all[1], true, {}, {}) } } }
+        rule.onAllNodesWithText("Щедрик").assertCountEquals(2)
+        shot("1-library")
+    }
+
+    @Test fun playerAndInteractions() {
+        var ui by mutableStateOf(ready)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        shot("2-player-all")
+        rule.onNodeWithText("Pronuncia").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.mode == Mode.TR)
+        shot("3-player-pronunciation")
+        rule.onNodeWithText("Кирилиця").performClick()
+        shot("4-player-cyrillic")
+        rule.onNodeWithText("Sincronizza").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.syncing)
+        shot("5-player-sync")
+    }
+
+    @Test fun loadingAndError() {
+        var ui by mutableStateOf(ready.copy(status = Status.ERROR, error = "Nessun flusso audio disponibile"))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithText("Audio non disponibile").assertExists()
+        shot("6-player-error")
+    }
+
+    @Test fun settings() {
+        var ui by mutableStateOf(ready)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
+        shot("7-settings")
+    }
+}

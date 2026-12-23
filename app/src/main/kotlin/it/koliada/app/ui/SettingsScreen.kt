@@ -9,10 +9,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.play.PlayerUi
-import it.koliada.app.play.PlayerViewModel
+import it.koliada.app.play.PlayerActions
 
 @Composable
-fun SettingsScreen(vm: PlayerViewModel, ui: PlayerUi) {
+fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
     Column(Modifier.fillMaxSize().padding(16.dp)) {
         Text("Opzioni", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
         Spacer(Modifier.height(12.dp))
@@ -27,7 +27,7 @@ fun SettingsScreen(vm: PlayerViewModel, ui: PlayerUi) {
         Text("Dimensione del testo", color = K.txt)
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             listOf("Piccolo", "Medio", "Grande").forEachIndexed { i, label ->
-                SegmentedButton(ui.textSize == i, { vm.setTextSize(i) }, SegmentedButtonDefaults.itemShape(i, 3)) { Text(label) }
+                SegmentedButton(ui.textSize == i, { vm.setTextSize(i) }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}, colors = koliadaSegmentColors()) { Text(label) }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -46,6 +46,6 @@ fun SettingsScreen(vm: PlayerViewModel, ui: PlayerUi) {
             color = K.mut, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
         )
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.1 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.1.1 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }

@@ -1,6 +1,13 @@
 package it.koliada.app.ui
 
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -14,6 +21,18 @@ object K {
     val txt = Color(0xFFEAF0F8)
     val mut = Color(0xFF8EA3BD)
 }
+
+/** Phosphor icon (MIT), see licenses/phosphor-icons.txt. */
+@Composable
+fun Ph(@DrawableRes id: Int, modifier: Modifier = Modifier, tint: Color = K.txt, size: Dp = 24.dp) {
+    Icon(painterResource(id), contentDescription = null, tint = tint, modifier = modifier.size(size))
+}
+
+@Composable
+fun koliadaSegmentColors() = androidx.compose.material3.SegmentedButtonDefaults.colors(
+    activeContainerColor = K.blue, activeContentColor = K.txt, activeBorderColor = K.blue,
+    inactiveContainerColor = K.card, inactiveContentColor = K.mut, inactiveBorderColor = K.card2,
+)
 
 @Composable
 fun KoliadaTheme(content: @Composable () -> Unit) {

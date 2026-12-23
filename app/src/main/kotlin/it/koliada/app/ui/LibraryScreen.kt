@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.koliada.app.R
 import it.koliada.app.data.Song
 import it.koliada.app.data.Songs
 
@@ -24,7 +25,7 @@ fun LibraryScreen(nowPlaying: Song?, isPlaying: Boolean, onOpen: (Song) -> Unit,
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Canti di Natale", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
-            Text("Колядки · Різдво 🎄", fontSize = 13.sp, color = K.mut)
+            Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(Songs.all, key = { it.id }) { s -> SongRow(s) { onOpen(s) } }
@@ -40,7 +41,7 @@ fun LibraryScreen(nowPlaying: Song?, isPlaying: Boolean, onOpen: (Song) -> Unit,
                 Modifier.fillMaxWidth().background(K.card2).clickable(onClick = onResume).padding(horizontal = 16.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(if (isPlaying) "▶" else "⏸", color = K.gold, fontSize = 18.sp)
+                Ph(if (isPlaying) R.drawable.ph_play_fill else R.drawable.ph_pause_fill, tint = K.gold)
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(nowPlaying.title, color = K.txt, fontWeight = FontWeight.SemiBold)
@@ -60,12 +61,14 @@ private fun SongRow(s: Song, onClick: () -> Unit) {
         Box(
             Modifier.size(54.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(0.5f to Color(0xFF2F6FC0), 0.5f to K.gold)),
             contentAlignment = Alignment.Center,
-        ) { Text(s.emoji, fontSize = 22.sp) }
+        ) { Ph(if (s.emoji == "tree") R.drawable.ph_tree_evergreen else R.drawable.ph_star_fill, tint = Color.White, size = 28.dp) }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(s.title, color = K.txt, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             Text("${s.titleTr} · ${s.titleIt}", color = K.mut, fontSize = 13.sp)
         }
-        Text(listOf("★ facile", "●●○", "●●●")[s.level - 1], color = K.gold, fontSize = 11.sp)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            repeat(3) { i -> Ph(if (i < s.level) R.drawable.ph_star_fill else R.drawable.ph_star, tint = K.gold, size = 14.dp) }
+        }
     }
 }

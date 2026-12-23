@@ -49,7 +49,22 @@ data class PlayerUi(
     val videoId: String? get() = candidates.getOrNull(index)?.videoId
 }
 
-class PlayerViewModel(app: Application) : AndroidViewModel(app) {
+/** What the screens can ask of the player; the ViewModel implements it, tests use a fake. */
+interface PlayerActions {
+    fun otherVersion()
+    fun retry()
+    fun togglePlay()
+    fun seekTo(ms: Long)
+    fun skip(deltaMs: Long)
+    fun tapLine(i: Int)
+    fun toggleSync()
+    fun clearMarks()
+    fun setMode(m: Mode)
+    fun setAccents(v: Boolean)
+    fun setTextSize(v: Int)
+}
+
+class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     val prefs = Prefs(app)
     private val _ui = MutableStateFlow(
         PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize),
@@ -135,20 +150,20 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         _ui.update { it.copy(status = Status.ERROR, error = lastErr?.message ?: "Nessun flusso audio disponibile") }
     }
 
-    fun otherVersion() {
+    override fun otherVersion() {
         val u = _ui.value
         if (u.candidates.size < 2) return
         loadJob?.cancel()
         loadJob = viewModelScope.launch { playIndex((u.index + 1) % u.candidates.size) }
     }
 
-    fun retry() { val s = _ui.value.song ?: return; _ui.update { it.copy(song = null) }; open(s) }
+    override fun retry() { val s = _ui.value.song ?: return; _ui.update { it.copy(song = null) }; open(s) }
 
-    fun togglePlay() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
-    fun seekTo(ms: Long) { controller?.seekTo(ms) }
-    fun skip(deltaMs: Long) { controller?.let { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) } }
+    override fun togglePlay() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
+    override fun seekTo(ms: Long) { controller?.seekTo(ms) }
+    override fun skip(deltaMs: Long) { controller?.let { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) } }
 
-    fun tapLine(i: Int) {
+    override fun tapLine(i: Int) {
         val u = _ui.value
         if (u.syncing) {
             val marks = u.marks.toMutableList().also { m -> m[i] = u.posMs }
@@ -161,9 +176,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         }
     }
 
-    fun toggleSync() = _ui.update { it.copy(syncing = !it.syncing, current = if (!it.syncing) 0 else it.current) }
+    override fun toggleSync() = _ui.update { it.copy(syncing = !it.syncing, current = if (!it.syncing) 0 else it.current) }
 
-    fun clearMarks() {
+    override fun clearMarks() {
         val u = _ui.value; val song = u.song ?: return
         val marks = List(song.lines.size) { -1L }
         persist(marks); _ui.update { it.copy(marks = marks) }
@@ -176,9 +191,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app) {
         prefs.saveMarks(song.id, vid, marks)
     }
 
-    fun setMode(m: Mode) { prefs.mode = m; _ui.update { it.copy(mode = m) } }
-    fun setAccents(v: Boolean) { prefs.showAccents = v; _ui.update { it.copy(showAccents = v) } }
-    fun setTextSize(v: Int) { prefs.textSize = v; _ui.update { it.copy(textSize = v) } }
+    override fun setMode(m: Mode) { prefs.mode = m; _ui.update { it.copy(mode = m) } }
+    override fun setAccents(v: Boolean) { prefs.showAccents = v; _ui.update { it.copy(showAccents = v) } }
+    override fun setTextSize(v: Int) { prefs.textSize = v; _ui.update { it.copy(textSize = v) } }
 
     override fun onCleared() { controller?.release() }
 }

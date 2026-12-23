@@ -18,7 +18,7 @@ object Songs {
         titleIt = "Buona sera a te",
         category = "Natale",
         level = 1,
-        emoji = "🎄",
+        emoji = "tree",
         query = "Добрий вечір тобі пане господарю колядка",
         note = "Colyadka tradizionale di Natale: si canta alla porta del padrone di casa, " +
             "portando l'annuncio che il Figlio di Dio è nato. Qui c'è la prima strofa.",
@@ -38,7 +38,7 @@ object Songs {
         titleIt = "Canto augurale di Capodanno",
         category = "Natale",
         level = 2,
-        emoji = "⭐",
+        emoji = "star",
         query = "Щедрик Щедрик щедрівочка колядка",
         note = "La щедрівка più famosa al mondo (Leontovyč, 1916), nota in inglese come «Carol of the Bells». " +
             "La rondinella annuncia al padrone di casa un anno prospero.",
