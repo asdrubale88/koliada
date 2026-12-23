@@ -1,0 +1,220 @@
+package it.koliada.app.ui
+
+import android.content.Intent
+import android.net.Uri
+import android.speech.tts.TextToSpeech
+import android.widget.Toast
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import it.koliada.app.data.Line
+import it.koliada.app.data.Mode
+import it.koliada.app.data.Word
+import it.koliada.app.data.stripAccents
+import it.koliada.app.play.PlayerUi
+import it.koliada.app.play.PlayerViewModel
+import it.koliada.app.play.Status
+import java.util.Locale
+
+private enum class Face { CY, TR, IT }
+
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+fun PlayerScreen(vm: PlayerViewModel, ui: PlayerUi, onBack: () -> Unit) {
+    val song = ui.song ?: return
+    val scale = listOf(0.85f, 1f, 1.2f)[ui.textSize]
+    val listState = rememberLazyListState()
+    var wordSheet by remember { mutableStateOf<Word?>(null) }
+    // Per-line face in single-language modes: tapping a line rotates it.
+    val rotation = remember(song.id, ui.mode) { mutableStateMapOf<Int, Int>() }
+
+    LaunchedEffect(ui.current) { if (ui.current in song.lines.indices) listState.animateScrollToItem((ui.current - 1).coerceAtLeast(0)) }
+
+    Column(Modifier.fillMaxSize()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            TextButton(onClick = onBack) { Text("‹ Canti", color = K.gold) }
+            Spacer(Modifier.weight(1f))
+            if (ui.candidates.size > 1) TextButton(onClick = vm::otherVersion) { Text("Altra versione", color = K.gold) }
+        }
+        Column(Modifier.padding(horizontal = 16.dp)) {
+            Text(song.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
+            Text(song.note, fontSize = 12.sp, color = K.mut, maxLines = 3)
+        }
+        Spacer(Modifier.height(8.dp))
+        AudioCard(vm, ui)
+        Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano").forEach { (m, label) ->
+                FilterChip(ui.mode == m, { vm.setMode(m) }, label = { Text(label, fontSize = 13.sp) },
+                    colors = FilterChipDefaults.filterChipColors(selectedContainerColor = K.blue, selectedLabelColor = K.txt, containerColor = K.card, labelColor = K.mut))
+            }
+        }
+        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
+            itemsIndexed(song.lines) { i, line ->
+                val cur = i == ui.current
+                val marked = ui.marks.getOrNull(i)?.let { it >= 0 } == true
+                Column(
+                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
+                        .background(if (cur) K.card2 else K.bg)
+                        .then(if (ui.syncing) Modifier.border(1.dp, if (marked) K.gold else K.mut.copy(alpha = .4f), RoundedCornerShape(12.dp)) else Modifier)
+                        .clickable {
+                            if (ui.mode != Mode.ALL && !ui.syncing && cur) rotation[i] = ((rotation[i] ?: 0) + 1) % 3
+                            vm.tapLine(i)
+                        }
+                        .padding(horizontal = 12.dp, vertical = 10.dp)
+                        .alpha(if (cur || ui.syncing) 1f else .55f),
+                ) {
+                    if (ui.mode == Mode.ALL) {
+                        LineFace(line, Face.CY, scale, ui.showAccents) { wordSheet = it }
+                        LineFace(line, Face.TR, scale, ui.showAccents) { wordSheet = it }
+                        LineFace(line, Face.IT, scale, ui.showAccents) { wordSheet = it }
+                    } else {
+                        val base = when (ui.mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
+                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents) { wordSheet = it }
+                    }
+                }
+            }
+            item { Spacer(Modifier.height(24.dp)) }
+        }
+        SyncBar(vm, ui)
+    }
+
+    wordSheet?.let { w -> WordSheet(w, ui.showAccents) { wordSheet = null } }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onWord: (Word) -> Unit) {
+    when (face) {
+        Face.IT -> Text(line.it, color = K.mut, fontSize = (15 * scale).sp)
+        else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            line.words.forEach { w ->
+                val text = if (face == Face.CY) w.cy else if (accents) w.tr else stripAccents(w.tr)
+                Text(
+                    text,
+                    color = if (face == Face.CY) K.txt else K.gold,
+                    fontSize = (if (face == Face.CY) 20 * scale else 17 * scale).sp,
+                    fontWeight = if (face == Face.CY) FontWeight.SemiBold else FontWeight.Normal,
+                    fontStyle = if (face == Face.TR) FontStyle.Italic else FontStyle.Normal,
+                    textDecoration = TextDecoration.Underline.takeIf { false },
+                    modifier = Modifier.clickable { onWord(w) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun AudioCard(vm: PlayerViewModel, ui: PlayerUi) {
+    val ctx = LocalContext.current
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(K.card).padding(12.dp)) {
+        when (ui.status) {
+            Status.LOADING, Status.IDLE -> Row(verticalAlignment = Alignment.CenterVertically) {
+                CircularProgressIndicator(Modifier.size(20.dp), color = K.gold, strokeWidth = 2.dp)
+                Spacer(Modifier.width(12.dp))
+                Text(if (ui.candidates.isEmpty()) "Cerco il video su YouTube…" else "Preparo l'audio…", color = K.mut)
+            }
+            Status.ERROR -> Column {
+                Text("Audio non disponibile", color = K.gold, fontWeight = FontWeight.SemiBold)
+                Text(ui.error ?: "", color = K.mut, fontSize = 12.sp, maxLines = 3)
+                Row {
+                    TextButton(vm::retry) { Text("Riprova", color = K.gold) }
+                    ui.videoId?.let { id ->
+                        TextButton({ ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=$id"))) }) { Text("Apri su YouTube", color = K.gold) }
+                    }
+                }
+            }
+            Status.READY -> {
+                Text(ui.videoTitle, color = K.txt, fontSize = 13.sp, maxLines = 1)
+                if (ui.uploader.isNotBlank()) Text(ui.uploader, color = K.mut, fontSize = 11.sp, maxLines = 1)
+                var drag by remember { mutableStateOf<Float?>(null) }
+                Slider(
+                    value = drag ?: if (ui.durMs > 0) ui.posMs.toFloat() / ui.durMs else 0f,
+                    onValueChange = { drag = it },
+                    onValueChangeFinished = { drag?.let { vm.seekTo((it * ui.durMs).toLong()) }; drag = null },
+                    colors = SliderDefaults.colors(thumbColor = K.gold, activeTrackColor = K.gold, inactiveTrackColor = Color2),
+                )
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("${fmt(ui.posMs)} / ${fmt(ui.durMs)}", color = K.mut, fontSize = 12.sp)
+                    Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text("⏪", fontSize = 22.sp, modifier = Modifier.clickable { vm.skip(-5000) })
+                        Box(Modifier.size(46.dp).clip(CircleShape).background(K.gold).clickable(onClick = vm::togglePlay), contentAlignment = Alignment.Center) {
+                            Text(if (ui.isPlaying) "⏸" else "▶", color = androidx.compose.ui.graphics.Color.Black, fontSize = 20.sp)
+                        }
+                        Text("⏩", fontSize = 22.sp, modifier = Modifier.clickable { vm.skip(5000) })
+                    }
+                    Spacer(Modifier.width(60.dp))
+                }
+            }
+        }
+    }
+}
+
+private val Color2 = androidx.compose.ui.graphics.Color(0xFF2B4466)
+
+@Composable
+private fun SyncBar(vm: PlayerViewModel, ui: PlayerUi) {
+    if (ui.status != Status.READY) return
+    val any = ui.marks.any { it >= 0 }
+    Row(Modifier.fillMaxWidth().background(K.card).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+        if (ui.syncing) {
+            Text("Ascolta e tocca ogni riga quando inizia", color = K.gold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            TextButton(vm::toggleSync) { Text("Fatto", color = K.gold) }
+        } else {
+            Text(if (any) "Il testo segue l'audio" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            if (any) TextButton(vm::clearMarks) { Text("Azzera", color = K.mut) }
+            TextButton(vm::toggleSync) { Text(if (any) "Risincronizza" else "Sincronizza", color = K.gold) }
+        }
+    }
+}
+
+private fun fmt(ms: Long): String { val s = ms / 1000; return "%d:%02d".format(s / 60, s % 60) }
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WordSheet(w: Word, accents: Boolean, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    var tts by remember { mutableStateOf<TextToSpeech?>(null) }
+    DisposableEffect(Unit) {
+        var engine: TextToSpeech? = null
+        engine = TextToSpeech(ctx) { status -> if (status == TextToSpeech.SUCCESS) tts = engine }
+        onDispose { engine.shutdown() }
+    }
+    val clean = w.cy.trim('«', '»', ',', '.', '!', '?', ':', ';')
+    ModalBottomSheet(onDismissRequest = onDismiss, containerColor = K.card) {
+        Column(Modifier.padding(horizontal = 20.dp).padding(bottom = 32.dp)) {
+            Text(clean, fontSize = 32.sp, fontWeight = FontWeight.Bold, color = K.txt)
+            Text(if (accents) w.tr else stripAccents(w.tr), fontSize = 22.sp, color = K.gold, fontStyle = FontStyle.Italic)
+            Spacer(Modifier.height(12.dp))
+            if (w.gloss.isNotBlank()) Text("Italiano: ${w.gloss}", color = K.txt, fontSize = 16.sp)
+            Spacer(Modifier.height(16.dp))
+            Button(
+                onClick = {
+                    val e = tts
+                    val ok = e != null && e.setLanguage(Locale("uk", "UA")).let { it >= TextToSpeech.LANG_AVAILABLE }
+                    if (ok) e!!.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "w") else
+                        Toast.makeText(ctx, "Voce ucraina non installata (Impostazioni → Sintesi vocale)", Toast.LENGTH_LONG).show()
+                },
+                colors = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = androidx.compose.ui.graphics.Color.Black),
+            ) { Text("🔊 Ascolta la parola") }
+        }
+    }
+}

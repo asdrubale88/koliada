@@ -7,12 +7,24 @@ Per ogni verso: **cirillico**, **pronuncia traslitterata in grafia italiana**, *
 Si tocca una riga per passare da una scrittura all'altra, si tocca una parola per il dettaglio.
 
 ## Stato
-Solo mockup: apri `mockups/index.html` nel browser.
+v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
+- Libreria con 2 canti: *Добрий вечір тобі* (prima strofa) e *Щедрик*.
+- Player: cirillico / pronuncia / italiano, tocca una riga per ruotare la scrittura, tocca una parola per il dettaglio (con voce ucraina del telefono, se installata).
+- Audio: cerca e risolve il video YouTube direttamente sul telefono con [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (niente server Piped/Invidious: quelle istanze pubbliche sono quasi tutte giù). Riproduzione in background con Media3.
+- Sincronizzazione testo/audio: si registra a mano («Sincronizza», tocca ogni riga quando inizia); salvata per canto e video.
+
+I mockup di partenza sono in `mockups/index.html`.
+
+## Build
+```bash
+./gradlew :app:assembleRelease   # app/build/outputs/apk/release/app-release.apk (firmata con la chiave debug)
+KOLIADA_LIVE=true ./gradlew :app:testDebugUnitTest   # test con rete: ricerca YouTube + flusso audio
+```
 
 ## Idee tecniche
 - Kotlin + Jetpack Compose + Material 3, riuso dello scheletro (tema, bottom bar, liste, modulo `core`) di Trenitaglia.
 - Testi in file JSON/LRC nell'app, una riga = `{t, cy, tr, it}` con timestamp per la sincronizzazione.
-- Audio: stream da YouTube tramite istanze Piped/Invidious (come SimpMusic e simili) con Media3/ExoPlayer in servizio foreground; fallback offline.
+- Audio: estrazione on-device come NewPipe/SimpMusic, Media3/ExoPlayer in servizio foreground; fallback offline da fare.
 - Testo sincronizzato col player, riga attiva evidenziata e scroll automatico.
 
 ## Da verificare

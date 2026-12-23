@@ -1,0 +1,184 @@
+package it.koliada.app.play
+
+import android.app.Application
+import android.content.ComponentName
+import android.content.Intent
+import android.net.Uri
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Player
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import it.koliada.app.data.Mode
+import it.koliada.app.data.Prefs
+import it.koliada.app.data.Song
+import it.koliada.app.net.Candidate
+import it.koliada.app.net.YouTube
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.guava.await
+import kotlinx.coroutines.launch
+
+enum class Status { IDLE, LOADING, READY, ERROR }
+
+data class PlayerUi(
+    val song: Song? = null,
+    val status: Status = Status.IDLE,
+    val error: String? = null,
+    val candidates: List<Candidate> = emptyList(),
+    val index: Int = 0,
+    val videoTitle: String = "",
+    val uploader: String = "",
+    val isPlaying: Boolean = false,
+    val posMs: Long = 0,
+    val durMs: Long = 0,
+    val current: Int = 0,
+    val mode: Mode = Mode.ALL,
+    val syncing: Boolean = false,
+    val marks: List<Long> = emptyList(),
+    val showAccents: Boolean = true,
+    val textSize: Int = 1,
+) {
+    val videoId: String? get() = candidates.getOrNull(index)?.videoId
+}
+
+class PlayerViewModel(app: Application) : AndroidViewModel(app) {
+    val prefs = Prefs(app)
+    private val _ui = MutableStateFlow(
+        PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize),
+    )
+    val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
+
+    private var controller: MediaController? = null
+    private var loadJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
+            controller = MediaController.Builder(app, token).buildAsync().await()
+            controller?.addListener(object : Player.Listener {
+                override fun onIsPlayingChanged(isPlaying: Boolean) = _ui.update { it.copy(isPlaying = isPlaying) }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) =
+                    _ui.update { it.copy(status = Status.ERROR, error = "Riproduzione non riuscita: ${error.errorCodeName}") }
+            })
+            while (true) {
+                controller?.let { c ->
+                    _ui.update { u ->
+                        val pos = c.currentPosition
+                        u.copy(posMs = pos, durMs = c.duration.coerceAtLeast(0), isPlaying = c.isPlaying, current = followLine(u, pos))
+                    }
+                }
+                delay(200)
+            }
+        }
+    }
+
+    /** With recorded line times the current line follows the audio; otherwise it stays where the person tapped. */
+    private fun followLine(u: PlayerUi, pos: Long): Int {
+        if (u.syncing || u.marks.none { it >= 0 } || u.status != Status.READY) return u.current
+        val idx = u.marks.indexOfLast { it in 0..pos }
+        return if (idx >= 0) idx else 0
+    }
+
+    fun open(song: Song) {
+        if (_ui.value.song?.id == song.id && _ui.value.status != Status.ERROR) return
+        _ui.update { it.copy(song = song, status = Status.LOADING, error = null, current = 0, candidates = emptyList(), index = 0, syncing = false, marks = emptyList(), posMs = 0, durMs = 0) }
+        controller?.stop(); controller?.clearMediaItems()
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch {
+            try {
+                val found = YouTube.search(song.query)
+                val saved = prefs.savedVideo(song.id)
+                val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
+                if (list.isEmpty()) throw IllegalStateException("Nessun video trovato")
+                _ui.update { it.copy(candidates = list) }
+                playIndex(0)
+            } catch (e: Exception) {
+                _ui.update { it.copy(status = Status.ERROR, error = e.message ?: e.javaClass.simpleName) }
+            }
+        }
+    }
+
+    private suspend fun playIndex(start: Int) {
+        val song = _ui.value.song ?: return
+        val list = _ui.value.candidates
+        var i = start
+        var lastErr: Exception? = null
+        // Skip videos that cannot be resolved (region lock, age gate, ...) and try the next one.
+        while (i < list.size) {
+            _ui.update { it.copy(index = i, status = Status.LOADING, error = null) }
+            try {
+                val a = YouTube.audio(list[i].videoId)
+                val c = controller ?: throw IllegalStateException("Player non pronto")
+                ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), PlaybackService::class.java))
+                c.setMediaItem(
+                    MediaItem.Builder().setUri(Uri.parse(a.url)).setMediaMetadata(
+                        MediaMetadata.Builder().setTitle(song.title).setArtist(a.uploader.ifBlank { "Koliada" }).build(),
+                    ).build(),
+                )
+                c.prepare(); c.play()
+                val vid = list[i].videoId
+                prefs.saveVideo(song.id, vid)
+                _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid, song.lines.size)) }
+                return
+            } catch (e: Exception) {
+                lastErr = e; i++
+            }
+        }
+        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.message ?: "Nessun flusso audio disponibile") }
+    }
+
+    fun otherVersion() {
+        val u = _ui.value
+        if (u.candidates.size < 2) return
+        loadJob?.cancel()
+        loadJob = viewModelScope.launch { playIndex((u.index + 1) % u.candidates.size) }
+    }
+
+    fun retry() { val s = _ui.value.song ?: return; _ui.update { it.copy(song = null) }; open(s) }
+
+    fun togglePlay() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
+    fun seekTo(ms: Long) { controller?.seekTo(ms) }
+    fun skip(deltaMs: Long) { controller?.let { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) } }
+
+    fun tapLine(i: Int) {
+        val u = _ui.value
+        if (u.syncing) {
+            val marks = u.marks.toMutableList().also { m -> m[i] = u.posMs }
+            persist(marks)
+            _ui.update { it.copy(marks = marks, current = (i + 1).coerceAtMost(marks.size - 1)) }
+        } else {
+            _ui.update { it.copy(current = i) }
+            val t = u.marks.getOrNull(i) ?: -1
+            if (t >= 0) controller?.seekTo(t)
+        }
+    }
+
+    fun toggleSync() = _ui.update { it.copy(syncing = !it.syncing, current = if (!it.syncing) 0 else it.current) }
+
+    fun clearMarks() {
+        val u = _ui.value; val song = u.song ?: return
+        val marks = List(song.lines.size) { -1L }
+        persist(marks); _ui.update { it.copy(marks = marks) }
+    }
+
+    private fun persist(marks: List<Long>) {
+        val u = _ui.value
+        val song = u.song ?: return
+        val vid = u.videoId ?: return
+        prefs.saveMarks(song.id, vid, marks)
+    }
+
+    fun setMode(m: Mode) { prefs.mode = m; _ui.update { it.copy(mode = m) } }
+    fun setAccents(v: Boolean) { prefs.showAccents = v; _ui.update { it.copy(showAccents = v) } }
+    fun setTextSize(v: Int) { prefs.textSize = v; _ui.update { it.copy(textSize = v) } }
+
+    override fun onCleared() { controller?.release() }
+}
