@@ -12,7 +12,9 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.graphics.asAndroidBitmap
+import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
+import it.koliada.app.data.lineAt
 import it.koliada.app.data.Songs
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.PlayerUi
@@ -52,6 +54,7 @@ class UiScreenshotTest {
         override fun tapLine(i: Int) = set(u.copy(current = i))
         override fun toggleSync() = set(u.copy(syncing = !u.syncing))
         override fun clearMarks() {}
+        override fun undoMark() {}
         override fun setMode(m: Mode) = set(u.copy(mode = m))
         override fun setAccents(v: Boolean) = set(u.copy(showAccents = v))
         override fun setTextSize(v: Int) = set(u.copy(textSize = v))
@@ -68,8 +71,26 @@ class UiScreenshotTest {
         song = Songs.all[1], status = Status.READY, videoTitle = "Хор Львівської національної опери - \"Щедрик\"",
         uploader = "Lviv National Opera", isPlaying = true, posMs = 34_000, durMs = 99_000, current = 3,
         candidates = listOf(it.koliada.app.net.Candidate("a", "", "", 99), it.koliada.app.net.Candidate("b", "", "", 99)),
-        marks = List(Songs.all[1].lines.size) { -1L },
+        marks = emptyList(),
     )
+
+    /** Lines repeat and verses come back: the line shown is the last one marked before the playhead. */
+    @Test fun marksFollowRepeatsAndAnyOrder() {
+        val m = listOf(Mark(13_000, 0), Mark(17_000, 1), Mark(20_000, 2), Mark(30_000, 3), Mark(34_000, 2), Mark(38_000, 3))
+        assertTrue(lineAt(m, 5_000) == null)
+        assertTrue(lineAt(m, 13_000) == 0)
+        assertTrue(lineAt(m, 25_000) == 2)
+        assertTrue(lineAt(m, 35_000) == 2) // refrain sung again
+        assertTrue(lineAt(m, 200_000) == 3)
+    }
+
+    @Test fun markedLinesShowTheirTimes() {
+        var ui by mutableStateOf(ready.copy(song = Songs.all[0], current = 2, marks = listOf(Mark(13_000, 0), Mark(17_000, 1), Mark(20_000, 2), Mark(30_000, 3), Mark(34_000, 2), Mark(38_000, 3))))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithText("Segue l'audio · 6 segni").assertExists()
+        shot("10-marked-times")
+    }
 
     @Test fun library() {
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Songs.all[1], true, {}, {}) } } }
@@ -99,7 +120,7 @@ class UiScreenshotTest {
         var ui by mutableStateOf(ready.copy(current = 3, syncing = true))
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
-        rule.onNodeWithText("Segna: inizia la riga 4").assertExists()
+        rule.onNodeWithText("Segna: riga 4").assertExists()
         rule.onNodeWithText("господаря").performClick() // line 3
         rule.waitForIdle()
         assertTrue("current=${ui.current}", ui.current == 3)

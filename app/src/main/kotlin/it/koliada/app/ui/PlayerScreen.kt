@@ -79,7 +79,8 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
             itemsIndexed(song.lines) { i, line ->
                 val cur = i == ui.current
                 val onWord: ((Word) -> Unit)? = if (ui.syncing) null else { w -> wordSheet = w }
-                val marked = ui.marks.getOrNull(i)?.let { it >= 0 } == true
+                val times = ui.marks.filter { it.line == i }.map { fmt(it.t) }
+                val marked = times.isNotEmpty()
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
                         .background(if (cur) K.card2 else K.bg)
@@ -91,10 +92,8 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                         .alpha(if (cur || ui.syncing) 1f else .55f),
                 ) {
-                  Box {
-                    val t = ui.marks.getOrNull(i) ?: -1L
-                    if (t >= 0) Text(fmt(t), color = K.gold, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopEnd))
-                    Column {
+                  Row {
+                    Column(Modifier.weight(1f)) {
                     if (ui.mode == Mode.ALL) {
                         LineFace(line, Face.CY, scale, ui.showAccents, onWord) 
                         LineFace(line, Face.TR, scale, ui.showAccents, onWord)
@@ -103,6 +102,9 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                         val base = when (ui.mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
                         LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord)
                     }
+                    }
+                    if (times.isNotEmpty()) Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
+                        times.take(5).forEach { Text(it, color = K.gold, fontSize = 11.sp) }
                     }
                   }
                 }
@@ -188,17 +190,18 @@ private val Color2 = androidx.compose.ui.graphics.Color(0xFF2B4466)
 @Composable
 private fun SyncBar(vm: PlayerActions, ui: PlayerUi) {
     if (ui.status != Status.READY) return
-    val any = ui.marks.any { it >= 0 }
+    val any = ui.marks.isNotEmpty()
     Row(Modifier.fillMaxWidth().background(K.card).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ui.syncing) {
             Button(
                 onClick = { vm.tapLine(ui.current) },
                 modifier = Modifier.weight(1f).height(52.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = androidx.compose.ui.graphics.Color.Black),
-            ) { Text("Segna: inizia la riga ${ui.current + 1}", fontWeight = FontWeight.Bold) }
+            ) { Text("Segna: riga ${ui.current + 1}", fontWeight = FontWeight.Bold) }
+            if (any) TextButton(vm::undoMark) { Text("Annulla", color = K.mut) }
             TextButton(vm::toggleSync) { Text("Fatto", color = K.gold) }
         } else {
-            Text(if (any) "Segue l'audio · ${ui.marks.count { it >= 0 }}/${ui.marks.size} righe" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text(if (any) "Segue l'audio · ${ui.marks.size} segni" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp, modifier = Modifier.weight(1f))
             if (any) TextButton(vm::clearMarks) { Text("Azzera", color = K.mut) }
             TextButton(vm::toggleSync) { Ph(R.drawable.ph_timer, tint = K.gold, size = 18.dp); Spacer(Modifier.width(6.dp)); Text(if (any) "Risincronizza" else "Sincronizza", color = K.gold) }
         }

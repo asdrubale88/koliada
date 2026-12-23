@@ -2,10 +2,16 @@ package it.koliada.app.data
 
 import android.content.Context
 import kotlinx.serialization.builtins.ListSerializer
-import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
 enum class Mode { ALL, CY, TR, IT }
+
+@Serializable
+data class Mark(val t: Long, val line: Int)
+
+/** The line that is being sung at [pos], or null before the first mark. */
+fun lineAt(marks: List<Mark>, pos: Long): Int? = marks.lastOrNull { it.t <= pos }?.line
 
 class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("koliada", Context.MODE_PRIVATE)
@@ -27,13 +33,12 @@ class Prefs(context: Context) {
     fun savedVideo(songId: String): String? = sp.getString("vid.$songId", null)
     fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()
 
-    /** Start time (ms) of every line, recorded by the person while listening; -1 = not set. */
-    fun marks(songId: String, videoId: String, lines: Int): List<Long> {
-        val raw = sp.getString("marks.$songId.$videoId", null) ?: return List(lines) { -1L }
-        val list = runCatching { json.decodeFromString(ListSerializer(Long.serializer()), raw) }.getOrNull()
-        return if (list != null && list.size == lines) list else List(lines) { -1L }
+    /** The person's own timing: "at this moment, this line starts" (lines can repeat, in any order). */
+    fun marks(songId: String, videoId: String): List<Mark> {
+        val raw = sp.getString("events.$songId.$videoId", null) ?: return emptyList()
+        return runCatching { json.decodeFromString(ListSerializer(Mark.serializer()), raw) }.getOrDefault(emptyList())
     }
 
-    fun saveMarks(songId: String, videoId: String, marks: List<Long>) =
-        sp.edit().putString("marks.$songId.$videoId", json.encodeToString(ListSerializer(Long.serializer()), marks)).apply()
+    fun saveMarks(songId: String, videoId: String, marks: List<Mark>) =
+        sp.edit().putString("events.$songId.$videoId", json.encodeToString(ListSerializer(Mark.serializer()), marks)).apply()
 }

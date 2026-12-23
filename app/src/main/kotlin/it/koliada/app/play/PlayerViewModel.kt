@@ -12,7 +12,9 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
+import it.koliada.app.data.lineAt
 import it.koliada.app.data.Prefs
 import it.koliada.app.data.Song
 import it.koliada.app.net.Candidate
@@ -42,7 +44,7 @@ data class PlayerUi(
     val current: Int = 0,
     val mode: Mode = Mode.ALL,
     val syncing: Boolean = false,
-    val marks: List<Long> = emptyList(),
+    val marks: List<Mark> = emptyList(),
     val showAccents: Boolean = true,
     val textSize: Int = 1,
 ) {
@@ -59,6 +61,7 @@ interface PlayerActions {
     fun tapLine(i: Int)
     fun toggleSync()
     fun clearMarks()
+    fun undoMark()
     fun setMode(m: Mode)
     fun setAccents(v: Boolean)
     fun setTextSize(v: Int)
@@ -97,9 +100,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     /** With recorded line times the current line follows the audio; otherwise it stays where the person tapped. */
     private fun followLine(u: PlayerUi, pos: Long): Int {
-        if (u.syncing || u.marks.none { it >= 0 } || u.status != Status.READY) return u.current
-        val idx = u.marks.indexOfLast { it in 0..pos }
-        return if (idx >= 0) idx else 0
+        if (u.syncing || u.marks.isEmpty() || u.status != Status.READY) return u.current
+        return lineAt(u.marks, pos) ?: 0
     }
 
     fun open(song: Song) {
@@ -141,7 +143,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 c.prepare(); c.play()
                 val vid = list[i].videoId
                 prefs.saveVideo(song.id, vid)
-                _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid, song.lines.size)) }
+                _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid)) }
                 return
             } catch (e: Exception) {
                 lastErr = e; i++
@@ -165,14 +167,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     override fun tapLine(i: Int) {
         val u = _ui.value
+        val song = u.song ?: return
         if (u.syncing) {
-            val marks = u.marks.toMutableList().also { m -> m[i] = u.posMs }
+            // A mark is "from now on, this line is sung". Lines may repeat and come in any order.
+            val marks = (u.marks + Mark(u.posMs, i)).sortedBy { it.t }
             persist(marks)
-            _ui.update { it.copy(marks = marks, current = (i + 1).coerceAtMost(marks.size - 1), syncing = marks.any { t -> t < 0 }) }
+            _ui.update { it.copy(marks = marks, current = (i + 1) % song.lines.size) }
         } else {
             _ui.update { it.copy(current = i) }
-            val t = u.marks.getOrNull(i) ?: -1
-            if (t >= 0) controller?.seekTo(t)
+            u.marks.firstOrNull { it.line == i }?.let { controller?.seekTo(it.t) }
         }
     }
 
@@ -181,7 +184,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         if (starting) {
             // New pass: forget the old times, restart from the beginning and play.
             val song = _ui.value.song ?: return
-            val empty = List(song.lines.size) { -1L }
+            val empty = emptyList<Mark>()
             persist(empty)
             controller?.let { it.seekTo(0); it.play() }
             _ui.update { it.copy(syncing = true, current = 0, marks = empty, posMs = 0) }
@@ -190,13 +193,21 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         }
     }
 
-    override fun clearMarks() {
-        val u = _ui.value; val song = u.song ?: return
-        val marks = List(song.lines.size) { -1L }
-        persist(marks); _ui.update { it.copy(marks = marks) }
+    override fun undoMark() {
+        val u = _ui.value
+        val last = u.marks.lastOrNull() ?: return
+        val marks = u.marks.dropLast(1)
+        persist(marks)
+        _ui.update { it.copy(marks = marks, current = last.line) }
+        controller?.seekTo((last.t - 1500).coerceAtLeast(0))
     }
 
-    private fun persist(marks: List<Long>) {
+    override fun clearMarks() {
+        val u = _ui.value; val song = u.song ?: return
+        persist(emptyList()); _ui.update { it.copy(marks = emptyList()) }
+    }
+
+    private fun persist(marks: List<Mark>) {
         val u = _ui.value
         val song = u.song ?: return
         val vid = u.videoId ?: return
