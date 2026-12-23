@@ -94,6 +94,19 @@ class UiScreenshotTest {
         shot("5-player-sync")
     }
 
+    /** Regression: while syncing, a tap on the words of a line must mark the line, not open the word sheet. */
+    @Test fun syncTapOnWordMarksTheLine() {
+        var ui by mutableStateOf(ready.copy(current = 3, syncing = true))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithText("Segna: inizia la riga 4").assertExists()
+        rule.onNodeWithText("господаря").performClick() // line 3
+        rule.waitForIdle()
+        assertTrue("current=${ui.current}", ui.current == 3)
+        rule.onNodeWithText("Ascolta la parola").assertDoesNotExist()
+        shot("8-player-syncing")
+    }
+
     @Test fun loadingAndError() {
         var ui by mutableStateOf(ready.copy(status = Status.ERROR, error = "Nessun flusso audio disponibile"))
         val fake = Fake({ ui }) { ui = it }

@@ -77,6 +77,7 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
         LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
             itemsIndexed(song.lines) { i, line ->
                 val cur = i == ui.current
+                val onWord: ((Word) -> Unit)? = if (ui.syncing) null else { w -> wordSheet = w }
                 val marked = ui.marks.getOrNull(i)?.let { it >= 0 } == true
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
@@ -90,12 +91,12 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                         .alpha(if (cur || ui.syncing) 1f else .55f),
                 ) {
                     if (ui.mode == Mode.ALL) {
-                        LineFace(line, Face.CY, scale, ui.showAccents) { wordSheet = it }
-                        LineFace(line, Face.TR, scale, ui.showAccents) { wordSheet = it }
-                        LineFace(line, Face.IT, scale, ui.showAccents) { wordSheet = it }
+                        LineFace(line, Face.CY, scale, ui.showAccents, onWord) 
+                        LineFace(line, Face.TR, scale, ui.showAccents, onWord)
+                        LineFace(line, Face.IT, scale, ui.showAccents, onWord)
                     } else {
                         val base = when (ui.mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
-                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents) { wordSheet = it }
+                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord)
                     }
                 }
             }
@@ -109,7 +110,7 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onWord: (Word) -> Unit) {
+private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onWord: ((Word) -> Unit)?) {
     when (face) {
         Face.IT -> Text(line.it, color = K.mut, fontSize = (15 * scale).sp)
         else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -122,7 +123,7 @@ private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onW
                     fontWeight = if (face == Face.CY) FontWeight.SemiBold else FontWeight.Normal,
                     fontStyle = if (face == Face.TR) FontStyle.Italic else FontStyle.Normal,
                     textDecoration = TextDecoration.Underline.takeIf { false },
-                    modifier = Modifier.clickable { onWord(w) },
+                    modifier = if (onWord != null) Modifier.clickable { onWord(w) } else Modifier,
                 )
             }
         }
@@ -183,7 +184,11 @@ private fun SyncBar(vm: PlayerActions, ui: PlayerUi) {
     val any = ui.marks.any { it >= 0 }
     Row(Modifier.fillMaxWidth().background(K.card).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
         if (ui.syncing) {
-            Text("Ascolta e tocca ogni riga quando inizia", color = K.gold, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Button(
+                onClick = { vm.tapLine(ui.current) },
+                modifier = Modifier.weight(1f).height(52.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = androidx.compose.ui.graphics.Color.Black),
+            ) { Text("Segna: inizia la riga ${ui.current + 1}", fontWeight = FontWeight.Bold) }
             TextButton(vm::toggleSync) { Text("Fatto", color = K.gold) }
         } else {
             Text(if (any) "Il testo segue l'audio" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp, modifier = Modifier.weight(1f))

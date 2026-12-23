@@ -176,7 +176,19 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         }
     }
 
-    override fun toggleSync() = _ui.update { it.copy(syncing = !it.syncing, current = if (!it.syncing) 0 else it.current) }
+    override fun toggleSync() {
+        val starting = !_ui.value.syncing
+        if (starting) {
+            // New pass: forget the old times, restart from the beginning and play.
+            val song = _ui.value.song ?: return
+            val empty = List(song.lines.size) { -1L }
+            persist(empty)
+            controller?.let { it.seekTo(0); it.play() }
+            _ui.update { it.copy(syncing = true, current = 0, marks = empty, posMs = 0) }
+        } else {
+            _ui.update { it.copy(syncing = false) }
+        }
+    }
 
     override fun clearMarks() {
         val u = _ui.value; val song = u.song ?: return
