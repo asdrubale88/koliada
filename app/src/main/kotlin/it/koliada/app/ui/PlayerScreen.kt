@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,7 +59,7 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
         }
         Column(Modifier.padding(horizontal = 16.dp)) {
             Text(song.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
-            Text(song.note, fontSize = 12.sp, color = K.mut, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            SongNote(song.note, song.noteUk)
         }
         Spacer(Modifier.height(8.dp))
         AudioCard(vm, ui)
@@ -90,6 +91,10 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                         .padding(horizontal = 12.dp, vertical = 10.dp)
                         .alpha(if (cur || ui.syncing) 1f else .55f),
                 ) {
+                  Box {
+                    val t = ui.marks.getOrNull(i) ?: -1L
+                    if (t >= 0) Text(fmt(t), color = K.gold, fontSize = 11.sp, modifier = Modifier.align(Alignment.TopEnd))
+                    Column {
                     if (ui.mode == Mode.ALL) {
                         LineFace(line, Face.CY, scale, ui.showAccents, onWord) 
                         LineFace(line, Face.TR, scale, ui.showAccents, onWord)
@@ -98,6 +103,8 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                         val base = when (ui.mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
                         LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord)
                     }
+                    }
+                  }
                 }
             }
             item { Spacer(Modifier.height(24.dp)) }
@@ -191,9 +198,28 @@ private fun SyncBar(vm: PlayerActions, ui: PlayerUi) {
             ) { Text("Segna: inizia la riga ${ui.current + 1}", fontWeight = FontWeight.Bold) }
             TextButton(vm::toggleSync) { Text("Fatto", color = K.gold) }
         } else {
-            Text(if (any) "Il testo segue l'audio" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp, modifier = Modifier.weight(1f))
+            Text(if (any) "Segue l'audio · ${ui.marks.count { it >= 0 }}/${ui.marks.size} righe" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp, modifier = Modifier.weight(1f))
             if (any) TextButton(vm::clearMarks) { Text("Azzera", color = K.mut) }
             TextButton(vm::toggleSync) { Ph(R.drawable.ph_timer, tint = K.gold, size = 18.dp); Spacer(Modifier.width(6.dp)); Text(if (any) "Risincronizza" else "Sincronizza", color = K.gold) }
+        }
+    }
+}
+
+@Composable
+private fun SongNote(it: String, uk: String) {
+    var open by remember { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().clickable { open = !open }.animateContentSize().padding(vertical = 4.dp)) {
+        if (!open) {
+            Text(it, fontSize = 12.sp, color = K.mut, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        } else {
+            Text("Italiano", fontSize = 11.sp, color = K.gold, fontWeight = FontWeight.SemiBold)
+            Text(it, fontSize = 13.sp, color = K.txt)
+            Spacer(Modifier.height(8.dp))
+            Text("Українською", fontSize = 11.sp, color = K.gold, fontWeight = FontWeight.SemiBold)
+            Text(uk, fontSize = 13.sp, color = K.txt)
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
+            Ph(if (open) R.drawable.ph_caret_up else R.drawable.ph_caret_down, tint = K.mut, size = 18.dp)
         }
     }
 }

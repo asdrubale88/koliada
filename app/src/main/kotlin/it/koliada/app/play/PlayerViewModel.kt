@@ -168,7 +168,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         if (u.syncing) {
             val marks = u.marks.toMutableList().also { m -> m[i] = u.posMs }
             persist(marks)
-            _ui.update { it.copy(marks = marks, current = (i + 1).coerceAtMost(marks.size - 1)) }
+            _ui.update { it.copy(marks = marks, current = (i + 1).coerceAtMost(marks.size - 1), syncing = marks.any { t -> t < 0 }) }
         } else {
             _ui.update { it.copy(current = i) }
             val t = u.marks.getOrNull(i) ?: -1

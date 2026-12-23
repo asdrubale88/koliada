@@ -107,6 +107,18 @@ class UiScreenshotTest {
         shot("8-player-syncing")
     }
 
+    @Test fun noteExpandsToItalianAndUkrainian() {
+        var ui by mutableStateOf(ready)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithText("Українською").assertDoesNotExist()
+        rule.onNodeWithText(Songs.all[1].note).performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Українською").assertExists()
+        rule.onNodeWithText(Songs.all[1].noteUk).assertExists()
+        shot("9-note-expanded")
+    }
+
     @Test fun loadingAndError() {
         var ui by mutableStateOf(ready.copy(status = Status.ERROR, error = "Nessun flusso audio disponibile"))
         val fake = Fake({ ui }) { ui = it }

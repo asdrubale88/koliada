@@ -22,6 +22,8 @@ object Songs {
         query = "Добрий вечір тобі пане господарю колядка",
         note = "Colyadka tradizionale di Natale: si canta alla porta del padrone di casa, " +
             "portando l'annuncio che il Figlio di Dio è nato. Qui c'è la prima strofa.",
+        noteUk = "Традиційна різдвяна колядка: її співають біля дверей господаря, сповіщаючи, " +
+            "що народився Син Божий. Тут — перша строфа.",
         lines = listOf(
             line("Добрий=Dòbryj=buona вечір=vècir=sera тобі,=tobì,=a_te", "Buona sera a te,"),
             line("пане=pàne=signore господарю,=hospodàriu,=padrone_di_casa", "signor padrone di casa,"),
@@ -42,6 +44,8 @@ object Songs {
         query = "Щедрик Щедрик щедрівочка колядка",
         note = "La щедрівка più famosa al mondo (Leontovyč, 1916), nota in inglese come «Carol of the Bells». " +
             "La rondinella annuncia al padrone di casa un anno prospero.",
+        noteUk = "Найвідоміша щедрівка у світі (Леонтович, 1916), англійською — «Carol of the Bells». " +
+            "Ластівка сповіщає господареві щасливий і багатий рік.",
         lines = listOf(
             line("Щедрик,=Shchèdryk,=canto_augurale щедрик,=shchèdryk,=canto_augurale щедрівочка,=shchedrìvotchka,=canzoncina", "Shchedryk, shchedryk, piccolo canto augurale,"),
             line("прилетіла=pryletìla=è_volata ластівочка=làstivotchka=rondinella", "è arrivata una rondinella"),
