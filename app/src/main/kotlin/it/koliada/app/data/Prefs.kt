@@ -34,8 +34,8 @@ class Prefs(context: Context) {
     fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()
 
     /** The person's own timing: "at this moment, this line starts" (lines can repeat, in any order). */
-    fun marks(songId: String, videoId: String): List<Mark> {
-        val raw = sp.getString("events.$songId.$videoId", null) ?: return emptyList()
+    fun marks(songId: String, videoId: String, preset: List<Mark> = emptyList()): List<Mark> {
+        val raw = sp.getString("events.$songId.$videoId", null) ?: return preset
         return runCatching { json.decodeFromString(ListSerializer(Mark.serializer()), raw) }.getOrDefault(emptyList())
     }
 

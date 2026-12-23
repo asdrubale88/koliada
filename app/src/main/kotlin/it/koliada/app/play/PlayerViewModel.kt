@@ -112,7 +112,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         loadJob = viewModelScope.launch {
             try {
                 val found = YouTube.search(song.query)
-                val saved = prefs.savedVideo(song.id)
+                val saved = song.videoId ?: prefs.savedVideo(song.id)
                 val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
                 if (list.isEmpty()) throw IllegalStateException("Nessun video trovato")
                 _ui.update { it.copy(candidates = list) }
@@ -143,9 +143,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 c.prepare(); c.play()
                 val vid = list[i].videoId
                 prefs.saveVideo(song.id, vid)
-                _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid)) }
+                _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid, if (vid == song.videoId) song.presetMarks else emptyList())) }
                 return
             } catch (e: Exception) {
+                android.util.Log.w("Koliada", "skip ${list[i].videoId}: ${e.javaClass.simpleName}: ${e.message}")
                 lastErr = e; i++
             }
         }

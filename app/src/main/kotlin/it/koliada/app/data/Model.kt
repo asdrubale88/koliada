@@ -22,6 +22,9 @@ data class Song(
     val note: String, // Italian
     val noteUk: String, // Ukrainian
     val lines: List<Line>,
+    /** A recording we know well, played first; its line times below are used until the person records their own. */
+    val videoId: String? = null,
+    val presetMarks: List<Mark> = emptyList(),
 )
 
 /** Removes the stress marks (à è ì ò ù ỳ) from a pronunciation string. */

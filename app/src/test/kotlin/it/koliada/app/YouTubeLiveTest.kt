@@ -16,6 +16,27 @@ class YouTubeLiveTest {
         }
     }
 
+    @Test fun presetMarksAreValid() {
+        Songs.all.filter { it.presetMarks.isNotEmpty() }.forEach { s ->
+            assertTrue("${s.id}: needs a videoId", s.videoId != null)
+            assertTrue("${s.id}: lines out of range", s.presetMarks.all { it.line in s.lines.indices })
+            assertTrue("${s.id}: marks not sorted", s.presetMarks.map { it.t }.zipWithNext().all { (a, b) -> a < b })
+            assertTrue("${s.id}: every line is marked", s.lines.indices.all { i -> s.presetMarks.any { it.line == i } })
+        }
+    }
+
+    /** The recordings we pin to a song must resolve (otherwise the app silently falls back to a search result). */
+    @Test fun pinnedVideosResolve() = runBlocking {
+        assumeTrue(System.getProperty("koliada.live") == "true" || System.getenv("KOLIADA_LIVE") == "true")
+        for (s in Songs.all.filter { it.videoId != null }) {
+            val a = YouTube.audio(s.videoId!!)
+            val c = URL(a.url).openConnection() as HttpURLConnection
+            c.setRequestProperty("Range", "bytes=0-1023")
+            println("${s.id}: pinned ${s.videoId} -> ${a.title} HTTP ${c.responseCode} ${c.contentType}")
+            assertTrue(c.responseCode in 200..206)
+        }
+    }
+
     /** Needs the network (and YouTube not blocking this IP): run with -Dkoliada.live=true. */
     @Test fun searchAndResolve() = runBlocking {
         assumeTrue(System.getProperty("koliada.live") == "true" || System.getenv("KOLIADA_LIVE") == "true")
