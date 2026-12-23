@@ -8,31 +8,95 @@ import kotlinx.serialization.json.Json
 enum class Mode { ALL, CY, TR, IT }
 
 @Serializable
-data class Mark(val t: Long, val line: Int)
+data class Mark(
+    val t: Long,
+    val line: Int,
+    /** -1: only the start of the line is known. 0..n-1: this word of the line starts here (0 also starts the line). */
+    val word: Int = -1,
+)
 
 /** The line that is being sung at [pos], or null before the first mark. */
 fun lineAt(marks: List<Mark>, pos: Long): Int? = marks.lastOrNull { it.t <= pos }?.line
 
+/** One pass over a line: its first mark and the marks up to the next line start (exclusive). */
+private fun occurrence(marks: List<Mark>, i: Int): IntRange {
+    var s = i
+    while (s > 0 && marks[s].word > 0) s--
+    var e = i + 1
+    while (e < marks.size && marks[e].word > 0) e++
+    return s until e
+}
+
 /**
- * Which word of the current line is being sung. We only know when each line starts, so the time
- * up to the next mark is shared among the words by their length (a good guess for a slow carol).
- * [leadMs] moves the highlight earlier inside the line (never into the previous one).
- * A line never lasts longer than [maxMsPerChar] per letter, so a long gap does not drag the last word.
+ * Which word of the current line is being sung. If the person marked every word of this pass,
+ * we know exactly. Otherwise we only know when the line starts, so the time up to the next line is
+ * shared among the words by their length (a good guess for a slow carol); a line never lasts
+ * longer than [maxMsPerChar] per letter, and [leadMs] moves the highlight earlier inside the line
+ * (never into the previous one).
  */
 fun activeWord(marks: List<Mark>, pos: Long, weights: List<Int>, maxMsPerChar: Long = 300, leadMs: Long = 0): Int? {
     val i = marks.indexOfLast { it.t <= pos }
     if (i < 0 || weights.isEmpty()) return null
-    val start = marks[i].t
+    val occ = occurrence(marks, i)
+    val group = marks.subList(occ.first, occ.last + 1)
+    if (group.size == weights.size && group.indices.all { group[it].word == it }) return marks[i].word
+    val start = marks[occ.first].t
     val total = weights.sumOf { it.coerceAtLeast(1) }.toLong()
     val natural = total * maxMsPerChar
-    val dur = minOf(marks.getOrNull(i + 1)?.let { it.t - start } ?: natural, natural).coerceAtLeast(1)
-    val elapsed = pos - start + leadMs // lead: highlight a little early, to make up for what we hear late
+    val dur = minOf(marks.getOrNull(occ.last + 1)?.let { it.t - start } ?: natural, natural).coerceAtLeast(1)
+    val elapsed = pos - start + leadMs
     var acc = 0L
     weights.forEachIndexed { w, weight ->
         acc += dur * weight.coerceAtLeast(1) / total
         if (elapsed < acc) return w
     }
     return weights.lastIndex
+}
+
+// --- Hand refinement: word marks, one pass of a line at a time ---
+
+/** Start of every pass of a line (with or without word marks), in time order. */
+fun lineStarts(marks: List<Mark>): List<Mark> = marks.filter { it.word <= 0 }
+
+private fun windowOf(seq: List<Mark>, occ: Int): LongRange = seq[occ].t until (seq.getOrNull(occ + 1)?.t ?: Long.MAX_VALUE)
+
+/**
+ * Records [mark] (a word start). The first word replaces everything the pass had before;
+ * returns the new marks and what was removed (so it can be undone).
+ */
+fun applyWordMark(marks: List<Mark>, seq: List<Mark>, occ: Int, mark: Mark): Pair<List<Mark>, List<Mark>> {
+    if (mark.word != 0) return (marks + mark).sortedBy { it.t } to emptyList()
+    val w = windowOf(seq, occ)
+    val removed = marks.filter { it.t in w }
+    return (marks - removed.toSet() + mark).sortedBy { it.t } to removed
+}
+
+/**
+ * Copies the word timing of pass [occ] onto the other passes of the same line that have no word marks
+ * (the refrain comes back many times). Offsets from the start of the line are kept, squeezed if the
+ * other pass is shorter.
+ */
+fun copyToRepeats(marks: List<Mark>, seq: List<Mark>, occ: Int, wordCount: Int): List<Mark> {
+    val line = seq[occ].line
+    val src = marks.filter { it.t in windowOf(seq, occ) && it.line == line && it.word >= 0 }.sortedBy { it.t }
+    if (src.size != wordCount) return marks
+    val offsets = src.map { it.t - src.first().t }
+    var out = marks
+    seq.forEachIndexed { j, st ->
+        if (j == occ || st.line != line) return@forEachIndexed
+        val w = windowOf(seq, j)
+        if (out.any { it.t in w && it.word >= 0 }) return@forEachIndexed
+        val room = (w.last.coerceAtMost(st.t + 600_000) - st.t).coerceAtLeast(1)
+        val scale = minOf(1.0, room * 0.9 / (offsets.last() + 400))
+        val added = offsets.mapIndexed { k, off -> Mark(st.t + (off * scale).toLong(), line, k) }
+        out = (out.filter { it.t !in w } + added).sortedBy { it.t }
+    }
+    return out
+}
+
+/** Marks as Kotlin source, ready to paste into `presetMarks`. */
+fun marksAsKotlin(marks: List<Mark>): String = marks.joinToString(",\n") {
+    if (it.word < 0) "Mark(${it.t}, ${it.line})" else "Mark(${it.t}, ${it.line}, ${it.word})"
 }
 
 class Prefs(context: Context) {

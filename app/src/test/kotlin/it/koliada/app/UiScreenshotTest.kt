@@ -58,6 +58,12 @@ class UiScreenshotTest {
         override fun setMode(m: Mode) = set(u.copy(mode = m))
         override fun setAccents(v: Boolean) = set(u.copy(showAccents = v))
         override fun setTextSize(v: Int) = set(u.copy(textSize = v))
+        override fun toggleRefine() = set(u.copy(refining = !u.refining))
+        override fun tapWord() {}
+        override fun skipPass() {}
+        override fun copyToRepeats() {}
+        override fun setSpeed(v: Float) = set(u.copy(speed = v))
+        override fun exportMarks() = ""
     }
 
     private fun shot(name: String) {

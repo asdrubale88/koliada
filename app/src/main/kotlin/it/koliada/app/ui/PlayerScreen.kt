@@ -80,8 +80,9 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
             itemsIndexed(song.lines) { i, line ->
                 val cur = i == ui.current
                 val onWord: ((Word) -> Unit)? = if (ui.syncing) null else { w -> wordSheet = w }
-                val active: Int? = if (cur && !ui.syncing && ui.status == Status.READY && ui.marks.isNotEmpty())
+                val active: Int? = if (cur && !ui.syncing && !ui.refining && ui.status == Status.READY && ui.marks.isNotEmpty())
                     activeWord(ui.marks, ui.posMs, line.words.map { w -> w.cy.count { it.isLetter() } }, leadMs = WORD_LEAD_MS) else null
+                val shown: Int? = if (ui.refining && cur) ui.refineWord else active
                 val times = ui.marks.filter { it.line == i }.map { fmt(it.t) }
                 val marked = times.isNotEmpty()
                 Column(
@@ -98,12 +99,12 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                   Row {
                     Column(Modifier.weight(1f)) {
                     if (ui.mode == Mode.ALL) {
-                        LineFace(line, Face.CY, scale, ui.showAccents, onWord, active)
-                        LineFace(line, Face.TR, scale, ui.showAccents, onWord, active)
+                        LineFace(line, Face.CY, scale, ui.showAccents, onWord, shown)
+                        LineFace(line, Face.TR, scale, ui.showAccents, onWord, shown)
                         LineFace(line, Face.IT, scale, ui.showAccents, onWord)
                     } else {
                         val base = when (ui.mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
-                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord, active)
+                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord, shown)
                     }
                     }
                     if (times.isNotEmpty()) Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
@@ -199,20 +200,41 @@ private val Color2 = androidx.compose.ui.graphics.Color(0xFF2B4466)
 @Composable
 private fun SyncBar(vm: PlayerActions, ui: PlayerUi) {
     if (ui.status != Status.READY) return
+    val ctx = LocalContext.current
     val any = ui.marks.isNotEmpty()
-    Row(Modifier.fillMaxWidth().background(K.card).padding(horizontal = 12.dp, vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-        if (ui.syncing) {
-            Button(
-                onClick = { vm.tapLine(ui.current) },
-                modifier = Modifier.weight(1f).height(52.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = androidx.compose.ui.graphics.Color.Black),
-            ) { Text("Segna: riga ${ui.current + 1}", fontWeight = FontWeight.Bold) }
+    val gold = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = androidx.compose.ui.graphics.Color.Black)
+    Column(Modifier.fillMaxWidth().background(K.card).padding(horizontal = 12.dp, vertical = 6.dp)) {
+        if (ui.syncing) Row(verticalAlignment = Alignment.CenterVertically) {
+            Button(onClick = { vm.tapLine(ui.current) }, modifier = Modifier.weight(1f).height(52.dp), colors = gold) {
+                Text("Segna: riga ${ui.current + 1}", fontWeight = FontWeight.Bold)
+            }
             if (any) TextButton(vm::undoMark) { Text("Annulla", color = K.mut) }
             TextButton(vm::toggleSync) { Text("Fatto", color = K.gold) }
+        } else if (ui.refining) {
+            val word = ui.song?.lines?.getOrNull(ui.current)?.words?.getOrNull(ui.refineWord)
+            Button(onClick = vm::tapWord, modifier = Modifier.fillMaxWidth().height(56.dp), colors = gold) {
+                Text("Segna: ${word?.cy ?: ""}", fontWeight = FontWeight.Bold, fontSize = 18.sp)
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                TextButton(vm::undoMark) { Text("Annulla", color = K.mut, fontSize = 13.sp) }
+                TextButton(vm::skipPass) { Text("Salta riga", color = K.mut, fontSize = 13.sp) }
+                TextButton({ vm.setSpeed(if (ui.speed < 1f) 1f else 0.75f) }) { Text(if (ui.speed < 1f) "0,75×" else "1×", color = K.gold, fontSize = 13.sp) }
+                if (ui.copyLine != null) TextButton(vm::copyToRepeats) { Text("Copia sulle ripetizioni", color = K.gold, fontSize = 13.sp) }
+                TextButton(vm::toggleRefine) { Text("Fatto", color = K.gold, fontSize = 13.sp) }
+            }
         } else {
-            Text(if (any) "Segue l'audio · ${ui.marks.size} segni" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp, modifier = Modifier.weight(1f))
-            if (any) TextButton(vm::clearMarks) { Text("Azzera", color = K.mut) }
-            TextButton(vm::toggleSync) { Ph(R.drawable.ph_timer, tint = K.gold, size = 18.dp); Spacer(Modifier.width(6.dp)); Text(if (any) "Risincronizza" else "Sincronizza", color = K.gold) }
+            Text(if (any) "Segue l'audio · ${ui.marks.size} segni" else "Il testo non è ancora sincronizzato", color = K.mut, fontSize = 12.sp)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End, verticalAlignment = Alignment.CenterVertically) {
+                if (any) {
+                    TextButton({
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, vm.exportMarks())
+                        ctx.startActivity(Intent.createChooser(send, "Esporta i tempi"))
+                    }) { Text("Esporta", color = K.mut, fontSize = 13.sp) }
+                    TextButton(vm::clearMarks) { Text("Azzera", color = K.mut, fontSize = 13.sp) }
+                    TextButton(vm::toggleRefine) { Text("Affina", color = K.gold, fontSize = 13.sp) }
+                }
+                TextButton(vm::toggleSync) { Ph(R.drawable.ph_timer, tint = K.gold, size = 18.dp); Spacer(Modifier.width(6.dp)); Text(if (any) "Rifai" else "Sincronizza", color = K.gold, fontSize = 13.sp) }
+            }
         }
     }
 }

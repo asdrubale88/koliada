@@ -14,7 +14,10 @@ import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
+import it.koliada.app.data.applyWordMark
 import it.koliada.app.data.lineAt
+import it.koliada.app.data.lineStarts
+import it.koliada.app.data.marksAsKotlin
 import it.koliada.app.data.Prefs
 import it.koliada.app.data.Song
 import it.koliada.app.net.Candidate
@@ -47,6 +50,12 @@ data class PlayerUi(
     val marks: List<Mark> = emptyList(),
     val showAccents: Boolean = true,
     val textSize: Int = 1,
+    val refining: Boolean = false,
+    /** While refining: the word the person has to mark next. */
+    val refineWord: Int = 0,
+    /** While refining: a line whose word timing could be copied onto its other passes. */
+    val copyLine: Int? = null,
+    val speed: Float = 1f,
 ) {
     val videoId: String? get() = candidates.getOrNull(index)?.videoId
 }
@@ -67,6 +76,12 @@ interface PlayerActions {
     fun setMode(m: Mode)
     fun setAccents(v: Boolean)
     fun setTextSize(v: Int)
+    fun toggleRefine()
+    fun tapWord()
+    fun skipPass()
+    fun copyToRepeats()
+    fun setSpeed(v: Float)
+    fun exportMarks(): String
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
@@ -102,7 +117,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     /** With recorded line times the current line follows the audio; otherwise it stays where the person tapped. */
     private fun followLine(u: PlayerUi, pos: Long): Int {
-        if (u.syncing || u.marks.isEmpty() || u.status != Status.READY) return u.current
+        if (u.syncing || u.refining || u.marks.isEmpty() || u.status != Status.READY) return u.current
         return lineAt(u.marks, pos) ?: 0
     }
 
@@ -181,6 +196,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
             val marks = (u.marks + Mark(u.posMs, i)).sortedBy { it.t }
             persist(marks)
             _ui.update { it.copy(marks = marks, current = (i + 1) % song.lines.size) }
+        } else if (u.refining) {
+            val k = refineSeq.indexOfFirst { it.line == i }
+            if (k >= 0) startPass(k)
         } else {
             _ui.update { it.copy(current = i) }
             u.marks.firstOrNull { it.line == i }?.let { controller?.seekTo(it.t) }
@@ -203,11 +221,92 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     override fun undoMark() {
         val u = _ui.value
+        if (u.refining) {
+            val step = refineLog.removeLastOrNull() ?: return
+            val marks = (u.marks - step.added + step.removed).sortedBy { it.t }
+            persist(marks)
+            refinePass = step.pass
+            _ui.update { it.copy(marks = marks, refineWord = step.word, current = refineSeq[step.pass].line, copyLine = null) }
+            controller?.seekTo((step.added.t - 1500).coerceAtLeast(0))
+            return
+        }
         val last = u.marks.lastOrNull() ?: return
         val marks = u.marks.dropLast(1)
         persist(marks)
         _ui.update { it.copy(marks = marks, current = last.line) }
         controller?.seekTo((last.t - 1500).coerceAtLeast(0))
+    }
+
+    // --- Refine: mark the start of each word, one pass of a line after the other ---
+
+    private data class Step(val removed: List<Mark>, val added: Mark, val pass: Int, val word: Int)
+    private var refineSeq: List<Mark> = emptyList()
+    private var refinePass = 0
+    private val refineLog = ArrayDeque<Step>()
+
+    private fun startPass(k: Int) {
+        refinePass = k
+        _ui.update { it.copy(refining = true, refineWord = 0, current = refineSeq[k].line) }
+        controller?.let { it.seekTo((refineSeq[k].t - 1500).coerceAtLeast(0)); it.play() }
+    }
+
+    override fun toggleRefine() {
+        val u = _ui.value
+        if (u.refining) {
+            controller?.setPlaybackSpeed(1f)
+            _ui.update { it.copy(refining = false, copyLine = null, speed = 1f) }
+            return
+        }
+        if (u.marks.isEmpty() || u.syncing) return
+        refineSeq = lineStarts(u.marks)
+        refineLog.clear()
+        controller?.setPlaybackSpeed(0.75f)
+        _ui.update { it.copy(speed = 0.75f, copyLine = null) }
+        startPass(refineSeq.indexOfLast { it.t <= u.posMs }.coerceAtLeast(0))
+    }
+
+    override fun tapWord() {
+        val u = _ui.value
+        val song = u.song ?: return
+        if (!u.refining || refinePass !in refineSeq.indices) return
+        val line = refineSeq[refinePass].line
+        val mark = Mark(u.posMs, line, u.refineWord)
+        val (marks, removed) = applyWordMark(u.marks, refineSeq, refinePass, mark)
+        refineLog.addLast(Step(removed, mark, refinePass, u.refineWord))
+        persist(marks)
+        if (u.refineWord + 1 < song.lines[line].words.size) {
+            _ui.update { it.copy(marks = marks, refineWord = it.refineWord + 1) }
+        } else {
+            val hasRepeats = refineSeq.withIndex().any { (j, st) -> j != refinePass && st.line == line }
+            _ui.update { it.copy(marks = marks, copyLine = line.takeIf { hasRepeats }) }
+            lastDonePass = refinePass
+            if (refinePass + 1 < refineSeq.size) {
+                refinePass++
+                _ui.update { it.copy(refineWord = 0, current = refineSeq[refinePass].line) }
+            } else toggleRefine()
+        }
+    }
+    private var lastDonePass = 0
+
+    override fun skipPass() {
+        if (!_ui.value.refining || refinePass + 1 >= refineSeq.size) return
+        startPass(refinePass + 1)
+    }
+
+    override fun copyToRepeats() {
+        val u = _ui.value
+        val song = u.song ?: return
+        val line = u.copyLine ?: return
+        val marks = it.koliada.app.data.copyToRepeats(u.marks, refineSeq, lastDonePass, song.lines[line].words.size)
+        persist(marks)
+        _ui.update { it.copy(marks = marks, copyLine = null) }
+    }
+
+    override fun setSpeed(v: Float) { controller?.setPlaybackSpeed(v); _ui.update { it.copy(speed = v) } }
+
+    override fun exportMarks(): String {
+        val u = _ui.value
+        return "// ${u.song?.id} ${u.videoId}\n" + marksAsKotlin(u.marks)
     }
 
     override fun clearMarks() {
