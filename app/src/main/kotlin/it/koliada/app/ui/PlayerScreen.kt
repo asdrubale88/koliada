@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
+import it.koliada.app.data.activeWord
 import it.koliada.app.data.Line
 import it.koliada.app.data.Mode
 import it.koliada.app.data.Word
@@ -49,7 +50,7 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
     // Per-line face in single-language modes: tapping a line rotates it.
     val rotation = remember(song.id, ui.mode) { mutableStateMapOf<Int, Int>() }
 
-    LaunchedEffect(ui.current) { if (ui.current in song.lines.indices) listState.animateScrollToItem((ui.current - 1).coerceAtLeast(0)) }
+    LaunchedEffect(ui.current) { if (ui.current in song.lines.indices) listState.animateScrollToItem(ui.current) }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -79,6 +80,8 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
             itemsIndexed(song.lines) { i, line ->
                 val cur = i == ui.current
                 val onWord: ((Word) -> Unit)? = if (ui.syncing) null else { w -> wordSheet = w }
+                val active: Int? = if (cur && !ui.syncing && ui.status == Status.READY && ui.marks.isNotEmpty())
+                    activeWord(ui.marks, ui.posMs, line.words.map { w -> w.cy.count { it.isLetter() } }) else null
                 val times = ui.marks.filter { it.line == i }.map { fmt(it.t) }
                 val marked = times.isNotEmpty()
                 Column(
@@ -95,12 +98,12 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                   Row {
                     Column(Modifier.weight(1f)) {
                     if (ui.mode == Mode.ALL) {
-                        LineFace(line, Face.CY, scale, ui.showAccents, onWord) 
-                        LineFace(line, Face.TR, scale, ui.showAccents, onWord)
+                        LineFace(line, Face.CY, scale, ui.showAccents, onWord, active)
+                        LineFace(line, Face.TR, scale, ui.showAccents, onWord, active)
                         LineFace(line, Face.IT, scale, ui.showAccents, onWord)
                     } else {
                         val base = when (ui.mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
-                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord)
+                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord, active)
                     }
                     }
                     if (times.isNotEmpty()) Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
@@ -120,11 +123,11 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onWord: ((Word) -> Unit)?) {
+private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onWord: ((Word) -> Unit)?, active: Int? = null) {
     when (face) {
         Face.IT -> Text(line.it, color = K.mut, fontSize = (15 * scale).sp)
         else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            line.words.forEach { w ->
+            line.words.forEachIndexed { wi, w ->
                 val text = if (face == Face.CY) w.cy else if (accents) w.tr else stripAccents(w.tr)
                 Text(
                     text,
@@ -133,7 +136,9 @@ private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onW
                     fontWeight = if (face == Face.CY) FontWeight.SemiBold else FontWeight.Normal,
                     fontStyle = if (face == Face.TR) FontStyle.Italic else FontStyle.Normal,
                     textDecoration = TextDecoration.Underline.takeIf { false },
-                    modifier = if (onWord != null) Modifier.clickable { onWord(w) } else Modifier,
+                    modifier = (if (onWord != null) Modifier.clickable { onWord(w) } else Modifier)
+                        .then(if (active == wi) Modifier.background(K.gold.copy(alpha = .28f), RoundedCornerShape(6.dp)) else Modifier)
+                        .alpha(if (active != null && wi > active) .6f else 1f),
                 )
             }
         }
