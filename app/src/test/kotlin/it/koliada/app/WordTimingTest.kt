@@ -23,4 +23,10 @@ class WordTimingTest {
         assertEquals(0, activeWord(marks, 20100, listOf(2, 3)))
         assertEquals(1, activeWord(marks, 25000, listOf(2, 3)))
     }
+
+    @Test fun leadMovesTheHighlightEarlier() {
+        // 3400ms line, weights 6/5/4: second word starts at ~1360ms; with 700ms lead it starts at ~660ms
+        assertEquals(0, activeWord(marks, 1000 + 500, w))
+        assertEquals(1, activeWord(marks, 1000 + 800, w, leadMs = 700))
+    }
 }

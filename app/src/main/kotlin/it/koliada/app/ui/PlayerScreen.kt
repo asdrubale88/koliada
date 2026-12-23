@@ -81,7 +81,7 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                 val cur = i == ui.current
                 val onWord: ((Word) -> Unit)? = if (ui.syncing) null else { w -> wordSheet = w }
                 val active: Int? = if (cur && !ui.syncing && ui.status == Status.READY && ui.marks.isNotEmpty())
-                    activeWord(ui.marks, ui.posMs, line.words.map { w -> w.cy.count { it.isLetter() } }) else null
+                    activeWord(ui.marks, ui.posMs, line.words.map { w -> w.cy.count { it.isLetter() } }, leadMs = WORD_LEAD_MS) else null
                 val times = ui.marks.filter { it.line == i }.map { fmt(it.t) }
                 val marked = times.isNotEmpty()
                 Column(
@@ -120,6 +120,9 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
 
     wordSheet?.let { w -> WordSheet(w, ui.showAccents) { wordSheet = null } }
 }
+
+/** Measured on the phone: the highlight came about 0.7 s after the word was sung. */
+private const val WORD_LEAD_MS = 700L
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
