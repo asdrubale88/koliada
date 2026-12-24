@@ -15,6 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.data.Decor
+import it.koliada.app.data.Scroll
+import it.koliada.app.data.SongDecor
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.PlayerActions
 
@@ -52,8 +54,8 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text("Neve nella home", color = K.txt)
-                Text("Si ferma da sola con il risparmio energetico", color = K.mut, fontSize = 12.sp)
+                Text("Neve", color = K.txt)
+                Text("Nella home e dentro i canti. Si ferma da sola con il risparmio energetico", color = K.mut, fontSize = 12.sp)
             }
             Switch(ui.snow, onCheckedChange = null)
         }
@@ -70,6 +72,16 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
                 }
             }
         }
+        Spacer(Modifier.height(24.dp))
+        Text("Dentro i canti", color = K.gold, fontWeight = FontWeight.SemiBold)
+        Choice(
+            "Scorrimento del testo", "Continuo: scende sempre, piano. Riga per riga: si muove quando comincia la riga dopo",
+            listOf(Scroll.CONTINUOUS to "Continuo", Scroll.BY_LINE to "Riga per riga"), ui.scroll, vm::setScroll,
+        )
+        Choice(
+            "Addobbi nel canto", "Ricchi: anche l'ornamento vicino al titolo e il paesaggio in basso",
+            listOf(SongDecor.RICH to "Ricchi", SongDecor.GARLAND to "Solo ghirlanda"), ui.songDecor, vm::setSongDecor, enabled = ui.decor != Decor.NONE,
+        )
         Spacer(Modifier.height(24.dp))
         Text("Come si legge", color = K.gold, fontWeight = FontWeight.SemiBold)
         Text(
@@ -94,6 +106,20 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.6.2 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.7.0 · versione di prova", color = K.mut, fontSize = 12.sp)
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun <T> Choice(title: String, hint: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, enabled: Boolean = true) {
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+        Text(title, color = K.txt)
+        Text(hint, color = K.mut, fontSize = 12.sp)
+        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
+            options.forEachIndexed { i, (value, label) ->
+                SegmentedButton(chosen == value, { onChoose(value) }, SegmentedButtonDefaults.itemShape(i, options.size), enabled = enabled, icon = {}, colors = koliadaSegmentColors()) { Text(label) }
+            }
+        }
     }
 }

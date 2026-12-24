@@ -1,0 +1,104 @@
+package it.koliada.app.ui
+
+import it.koliada.app.data.Mark
+import it.koliada.app.data.Songs
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class SongMotionTest {
+    private val row = 100f
+
+    private fun tops(n: Int) = List(n) { it * row }
+
+    /** The text at every frame of the whole song, with the player telling its position every 200 ms. */
+    private fun play(motion: SongMotion, seconds: Int, jitter: (Int) -> Long = { 0 }): List<Float> {
+        val ys = mutableListOf<Float>()
+        for (f in 0 until seconds * 60) {
+            val t = f * 1000.0 / 60
+            motion.position((t.toLong() / 200 * 200 + jitter(f / 12)).coerceAtLeast(0), true)
+            motion.frame(1000.0 / 60, true, 1f)
+            ys += motion.y
+        }
+        return ys
+    }
+
+    @Test fun refrainIsWrittenAgainAndMarksAreKept() {
+        val marks = listOf(Mark(1000, 0), Mark(2000, 1, 0), Mark(2500, 1, 1), Mark(3000, 0), Mark(4000, 3))
+        assertEquals(listOf(Pass(0, 1000), Pass(1, 2000), Pass(0, 3000), Pass(3, 4000), Pass(2, null)), passes(marks, 4))
+        assertEquals(listOf(Pass(0, null), Pass(1, null)), passes(emptyList(), 2))
+    }
+
+    /** What the person asked for: in every song with times, the text never goes back, not even by a pixel. */
+    @Test fun textOnlyGoesDown() {
+        for (song in Songs.all.filter { it.presetMarks.isNotEmpty() }) for (byLine in listOf(false, true)) {
+            val starts = passes(song.presetMarks, song.lines.size).mapNotNull { it.t }
+            val motion = SongMotion(starts, byLine)
+            motion.layout(tops(starts.size), starts.size * row)
+            // The position told by the player wobbles a little.
+            val ys = play(motion, song.seconds!!) { (it * 37 % 90 - 45).toLong() }
+            val steps = ys.zipWithNext { a, b -> b - a }
+            assertTrue("${song.id} goes back: ${steps.min()}", steps.min() >= -.001f)
+            assertTrue("${song.id} jumps: ${steps.max()}", steps.max() <= row * .06f)
+            assertEquals("${song.id} stops early", starts.size - 1, motion.pass)
+        }
+    }
+
+    @Test fun continuousReachesEachLineOnTimeWithoutStopping() {
+        val path = SongPath(listOf(1000, 3000, 8000, 9000), tops(4), 400f)
+        listOf(1000.0 to 0f, 3000.0 to 100f, 8000.0 to 200f, 9000.0 to 300f).forEach { (t, y) -> assertEquals(y, path.continuous(t), .01f) }
+        for (t in 1100..8900 step 100) assertTrue("stops at $t", path.continuous(t + 50.0) > path.continuous(t.toDouble()))
+    }
+
+    @Test fun byLineRestsWhileTheLineIsSung() {
+        val path = SongPath(listOf(1000, 3000, 8000), tops(3), 300f)
+        assertEquals(path.byLine(4000.0), path.byLine(7000.0), 0f)
+        assertEquals(150f, path.byLine(8000.0), .01f)
+        // Lines closer than a glide: still no jump.
+        val quick = SongPath(listOf(1000, 1300, 1500, 1500, 2600), tops(5), 500f)
+        val ys = (0..4000 step 10).map { quick.byLine(it.toDouble()) }
+        assertTrue(ys.zipWithNext { a, b -> b - a }.min() >= 0f)
+        assertEquals(400f, ys.last(), 0f)
+    }
+
+    @Test fun jumpToAnotherPointIsEased() {
+        val motion = SongMotion(List(20) { it * 5000L }, false)
+        motion.layout(tops(20), 2000f)
+        motion.position(1000, true)
+        val from = motion.y
+        motion.position(60_000, true)
+        val ys = List(60) { motion.frame(1000.0 / 60, true, 1f); motion.y }
+        assertTrue("starts abruptly", ys.first() - from < 20f)
+        assertEquals(12, motion.pass)
+        assertTrue(ys.last() > 1200f)
+        assertTrue(ys.zipWithNext { a, b -> b - a }.min() >= 0f)
+    }
+
+    @Test fun lookingAroundThenBackToTheSong() {
+        val motion = SongMotion(List(20) { it * 5000L }, false)
+        motion.layout(tops(20), 2000f)
+        motion.position(10_000, true)
+        motion.drag(-500f)
+        val looked = motion.y
+        fun run(s: Int, playing: Boolean) = repeat(s * 60) { f -> motion.position(motion.now, playing); motion.frame(1000.0 / 60, playing, 1f) }
+        run(5, false)
+        assertEquals("paused, it waits", looked, motion.y, 0f)
+        // A line being drawn again (the word mark moved on) must not bring the text back.
+        motion.layout(tops(20), 2000f)
+        run(2, true)
+        assertEquals(looked, motion.y, 0f)
+        run(3, true)
+        assertTrue("${motion.y}", motion.y in 250f..350f)
+        assertEquals("cannot be dragged past the end", 1900f, motion.run { drag(-99_999f); y }, 0f)
+    }
+
+    @Test fun pausingMovesNothing() {
+        val motion = SongMotion(List(20) { it * 5000L }, false)
+        motion.layout(tops(20), 2000f)
+        play(motion, 12)
+        val y = motion.y
+        motion.position(11_900, false)
+        assertTrue(motion.settled)
+        assertEquals(y, motion.y, 0f)
+    }
+}

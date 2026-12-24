@@ -7,8 +7,14 @@ import kotlinx.serialization.json.Json
 
 enum class Mode { ALL, CY, TR, IT }
 
-/** Christmas decorations of the library. */
+/** Christmas decorations of the library and of the songs. */
 enum class Decor { NONE, STELLA, PAGLIA, NOTTE, CARTA }
+
+/** How the text follows the audio: always moving, or resting on each line. */
+enum class Scroll { CONTINUOUS, BY_LINE }
+
+/** How many decorations there are inside a song: all of them, or only the garland. */
+enum class SongDecor { RICH, GARLAND }
 
 @Serializable
 data class Mark(
@@ -143,6 +149,14 @@ class Prefs(context: Context) {
     var decor: Decor
         get() = runCatching { Decor.valueOf(sp.getString("decor", "NOTTE")!!) }.getOrDefault(Decor.NOTTE)
         set(v) = sp.edit().putString("decor", v.name).apply()
+
+    var scroll: Scroll
+        get() = runCatching { Scroll.valueOf(sp.getString("scroll", "CONTINUOUS")!!) }.getOrDefault(Scroll.CONTINUOUS)
+        set(v) = sp.edit().putString("scroll", v.name).apply()
+
+    var songDecor: SongDecor
+        get() = runCatching { SongDecor.valueOf(sp.getString("songDecor", "RICH")!!) }.getOrDefault(SongDecor.RICH)
+        set(v) = sp.edit().putString("songDecor", v.name).apply()
 
     fun savedVideo(songId: String): String? = sp.getString("vid.$songId", null)
     fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()

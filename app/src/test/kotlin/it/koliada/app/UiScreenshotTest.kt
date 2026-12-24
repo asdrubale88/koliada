@@ -12,12 +12,16 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.click
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.graphics.asAndroidBitmap
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
+import it.koliada.app.data.Scroll
+import it.koliada.app.data.SongDecor
 import it.koliada.app.data.lineAt
 import it.koliada.app.data.Songs
 import it.koliada.app.play.PlayerActions
@@ -27,6 +31,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithContentDescription
 import it.koliada.app.data.Song
 import it.koliada.app.ui.K
@@ -77,6 +82,8 @@ class UiScreenshotTest {
         override fun clearCache() {}
         override fun setSnow(v: Boolean) = set(u.copy(snow = v))
         override fun setDecor(v: Decor) = set(u.copy(decor = v))
+        override fun setScroll(v: Scroll) = set(u.copy(scroll = v))
+        override fun setSongDecor(v: SongDecor) = set(u.copy(songDecor = v))
         override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 
@@ -117,6 +124,36 @@ class UiScreenshotTest {
         shot("11-times-menu")
     }
 
+    /** The song as it is sung, in every version and script, with the longest line of all the songs. */
+    @Test fun insideTheSong() {
+        val song = Songs.all.first { it.id == "dobryj-vechir" }
+        val long = Songs.all.first { it.id == "boh-sia-rozhdaie" }
+        val longMarks = long.lines.indices.map { Mark(8_000L + it * 7_000, it) }
+        var ui by mutableStateOf(ready.copy(song = song, marks = song.presetMarks, posMs = 41_500, durMs = 200_000, isPlaying = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        // "Радуйся!" is sung after every verse: here it is written each time.
+        assertTrue(rule.onAllNodesWithText("Радуйся!").fetchSemanticsNodes().size == 9)
+        for (d in Decor.entries) for (s in SongDecor.entries) {
+            ui = ui.copy(decor = d, songDecor = s)
+            rule.waitForIdle()
+            shot("13-song-${d.name.lowercase()}-${s.name.lowercase()}")
+        }
+        ui = ui.copy(song = long, marks = longMarks, posMs = 32_000, decor = Decor.STELLA, songDecor = SongDecor.RICH)
+        for (m in Mode.entries) {
+            ui = ui.copy(mode = m)
+            rule.waitForIdle()
+            shot("14-long-${m.name.lowercase()}")
+        }
+        ui = ui.copy(mode = Mode.ALL, posMs = 200_000)
+        rule.waitForIdle()
+        shot("15-song-end")
+        // A tap on a word opens its card, one beside the words goes to that pass of the line.
+        rule.onNodeWithText("щоб весело", substring = true).performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(30.dp.toPx(), 0f)) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Ascolta la parola").assertExists()
+    }
+
     @Test fun library() {
         var ui by mutableStateOf(ready.copy(song = null, status = Status.IDLE, isPlaying = false))
         val fake = Fake({ ui }) { ui = it }
@@ -152,12 +189,17 @@ class UiScreenshotTest {
         var ui by mutableStateOf(ready)
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
-        rule.onNodeWithText("Neve nella home").performScrollTo().performClick()
+        rule.onNodeWithText("Neve").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(!ui.snow)
         rule.onNodeWithText("Carta ritagliata").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(ui.decor == Decor.CARTA)
+        rule.onNodeWithText("Riga per riga").performScrollTo().performClick()
+        rule.onNodeWithText("Solo ghirlanda").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(ui.scroll == Scroll.BY_LINE && ui.songDecor == SongDecor.GARLAND)
+        shot("7b-settings-song")
     }
 
     @Test fun playerAndInteractions() {
@@ -183,7 +225,7 @@ class UiScreenshotTest {
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         rule.onNodeWithText("Segna: riga 4").assertExists()
-        rule.onNodeWithText("господаря").performClick() // line 3
+        rule.onNodeWithText("господаря", substring = true).performClick() // line 3
         rule.waitForIdle()
         assertTrue("current=${ui.current}", ui.current == 3)
         rule.onNodeWithText("Ascolta la parola").assertDoesNotExist()

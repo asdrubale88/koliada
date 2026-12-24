@@ -109,10 +109,11 @@ internal suspend fun snowTicks(onTick: (Float) -> Unit) {
 
 /**
  * Snow drawn on a layer of its own: a tick redraws only this layer, without recomposing anything.
+ * [calmFrom] is the height, in pixels, from which there is text to read: there the flakes are fainter and the big ones almost vanish.
  * It stands still while the app is in the background, with power saving on or with system animations off.
  */
 @Composable
-fun Snow(modifier: Modifier = Modifier) {
+fun Snow(modifier: Modifier = Modifier, calmFrom: () -> Float = { Float.POSITIVE_INFINITY }) {
     val density = LocalDensity.current
     val sprites = remember(density.density) { Depth.entries.map { sprite(it, density).asAndroidBitmap() } }
     val snow = remember { flakes() }
@@ -133,6 +134,7 @@ fun Snow(modifier: Modifier = Modifier) {
         val scale = this.density
         val w = size.width / scale
         val h = size.height / scale
+        val calm = calmFrom()
         val canvas = drawContext.canvas.nativeCanvas
         for (i in snow.indices) {
             val f = snow[i]
@@ -140,7 +142,8 @@ fun Snow(modifier: Modifier = Modifier) {
             val y = f.y(t, h) * scale
             val half = f.size * scale / 2
             if (y < -half || y > size.height + half) continue
-            paint.alpha = (f.alpha * 255).toInt()
+            val over = ((y - calm) / (90 * scale) + .33f).coerceIn(0f, 1f)
+            paint.alpha = (f.alpha * 255 * (1 - over * if (f.depth == Depth.NEAR) .85f else .5f)).toInt()
             box.set(x - half, y - half, x + half, y + half)
             val image = sprites[f.depth.ordinal]
             if (f.depth == Depth.NEAR) {

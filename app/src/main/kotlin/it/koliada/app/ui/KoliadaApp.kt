@@ -35,10 +35,10 @@ fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
         BackHandler(enabled = playerOpen) { playerOpen = false }
 
         Box(Modifier.fillMaxSize().background(K.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
-            // The library lets the snow fall behind the status bar and keeps clear of it by itself.
+            // The library and the songs let the snow fall behind the status bar and keep clear of it by themselves.
             val belowStatusBar = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             if (playerOpen && ui.song != null) {
-                Box(belowStatusBar) { PlayerScreen(vm, ui, onBack = { playerOpen = false }) }
+                PlayerScreen(vm, ui, onBack = { playerOpen = false })
             } else {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {

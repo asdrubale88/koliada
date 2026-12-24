@@ -79,7 +79,7 @@ private fun Hanging(@DrawableRes art: Int, @DrawableRes small: Int, top: Dp, mod
 
 /** A strip as wide as the screen: the picture keeps its size and repeats where the screen is wider. */
 @Composable
-private fun Frieze(@DrawableRes id: Int, modifier: Modifier, startAt: Dp = 0.dp, centered: Boolean = false) {
+internal fun Frieze(@DrawableRes id: Int, modifier: Modifier, startAt: Dp = 0.dp, centered: Boolean = false) {
     val art = painterResource(id)
     val h = with(LocalDensity.current) { art.intrinsicSize.height.toDp() }
     Canvas(modifier.fillMaxWidth().height(h).clipToBounds()) {

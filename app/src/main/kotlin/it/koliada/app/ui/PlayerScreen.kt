@@ -24,16 +24,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
-import it.koliada.app.data.activeWord
-import it.koliada.app.data.Line
+import it.koliada.app.data.Decor
 import it.koliada.app.data.Mode
+import it.koliada.app.data.SongDecor
 import it.koliada.app.data.Word
 import it.koliada.app.data.stripAccents
 import it.koliada.app.play.PlayerUi
@@ -41,136 +46,121 @@ import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.Status
 import java.util.Locale
 
-private enum class Face { CY, TR, IT }
-
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
     val song = ui.song ?: return
     val scale = listOf(0.85f, 1f, 1.2f)[ui.textSize]
     val listState = rememberLazyListState()
+    val density = LocalDensity.current
     var wordSheet by remember { mutableStateOf<Word?>(null) }
     var editor by remember { mutableStateOf(false) }
     // Per-line face in single-language modes: tapping a line rotates it.
     val rotation = remember(song.id, ui.mode) { mutableStateMapOf<Int, Int>() }
 
-    LaunchedEffect(ui.current) {
-        if (ui.current !in song.lines.indices) return@LaunchedEffect
+    // Once there are times the song is written out as it is sung and follows the audio. While they are being
+    // recorded or refined, or if there are none, each line is there once and the person moves through the list.
+    val recording = ui.syncing || ui.refining
+    val flowing = ui.marks.isNotEmpty() && !recording
+    LaunchedEffect(ui.current, flowing) {
+        if (flowing || ui.current !in song.lines.indices) return@LaunchedEffect
         listState.glideToLine(ui.current, song.lines.size)
     }
 
-    Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            TextButton(onClick = onBack) { Ph(R.drawable.ph_caret_left, tint = K.gold, size = 20.dp); Text("Canti", color = K.gold) }
-            Spacer(Modifier.weight(1f))
-            if (ui.status == Status.READY && !ui.syncing && !ui.refining) TextButton({ editor = !editor }) { Ph(R.drawable.ph_timer, tint = if (editor) K.gold else K.mut, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Tempi", color = if (editor) K.gold else K.mut) }
-            if (ui.candidates.size > 1) TextButton(onClick = vm::otherVersion) { Ph(R.drawable.ph_swap, tint = K.gold, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Altra versione", color = K.gold) }
-        }
-        Column(Modifier.padding(horizontal = 16.dp)) {
-            Text(song.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
-            SongNote(song.note, song.noteUk)
-        }
-        Spacer(Modifier.height(8.dp))
-        AudioCard(vm, ui)
-        val modes = listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-            modes.forEachIndexed { i, (m, label) ->
-                SegmentedButton(
-                    selected = ui.mode == m, onClick = { vm.setMode(m) },
-                    shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                    icon = {},
-                    colors = koliadaSegmentColors(),
-                    contentPadding = PaddingValues(horizontal = 4.dp),
-                ) { Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false) }
-            }
-        }
-        LazyColumn(Modifier.weight(1f).fillMaxWidth(), state = listState, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp)) {
-            itemsIndexed(song.lines) { i, line ->
-                val cur = i == ui.current
-                val onWord: ((Word) -> Unit)? = when {
-                    ui.syncing -> null
-                    ui.refining -> if (cur) { w -> vm.selectWord(line.words.indexOfFirst { it === w }) } else null
-                    else -> { w -> wordSheet = w }
+    val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    val rich = ui.songDecor == SongDecor.RICH && ui.decor != Decor.NONE
+    var textTop by remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+    Box(Modifier.fillMaxSize()) {
+        if (ui.snow) Snow(Modifier.fillMaxSize()) { textTop }
+        Column(Modifier.fillMaxSize().padding(top = top)) {
+            // As in the library: a ready image, so that a snow frame does not draw all of this again.
+            Column(if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier) {
+                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    TextButton(onClick = onBack) { Ph(R.drawable.ph_caret_left, tint = K.gold, size = 20.dp); Text("Canti", color = K.gold) }
+                    Spacer(Modifier.weight(1f))
+                    if (ui.status == Status.READY && !ui.syncing && !ui.refining) TextButton({ editor = !editor }) { Ph(R.drawable.ph_timer, tint = if (editor) K.gold else K.mut, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Tempi", color = if (editor) K.gold else K.mut) }
+                    if (ui.candidates.size > 1) TextButton(onClick = vm::otherVersion) { Ph(R.drawable.ph_swap, tint = K.gold, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Altra versione", color = K.gold) }
                 }
-                val active: Int? = if (cur && !ui.syncing && !ui.refining && ui.status == Status.READY && ui.marks.isNotEmpty())
-                    activeWord(ui.marks, ui.posMs, line.words.map { w -> w.cy.count { it.isLetter() } }, leadMs = WORD_LEAD_MS) else null
-                val shown: Int? = if (ui.refining && cur) ui.refineWord else active
-                val times = ui.marks.filter { it.line == i && it.word <= 0 }.map { fmt(it.t) }
-                val marked = times.isNotEmpty()
-                // Background and brightness cross-fade: switching them in one frame read as a flash.
-                val bg by animateColorAsState(if (cur) K.card2 else K.card2.copy(alpha = 0f), tween(350), label = "lineBg")
-                val lineAlpha by animateFloatAsState(if (cur || ui.syncing) 1f else .55f, tween(350), label = "lineAlpha")
-                Column(
-                    Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
-                        .background(bg)
-                        .then(if (ui.syncing) Modifier.border(1.dp, if (marked) K.gold else K.mut.copy(alpha = .4f), RoundedCornerShape(12.dp)) else Modifier)
-                        .clickable {
+                Box(Modifier.fillMaxWidth()) {
+                    if (rich) HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(end = 12.dp))
+                    Column(Modifier.padding(horizontal = 16.dp).padding(end = if (rich) ORNAMENT else 0.dp)) {
+                        Text(song.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
+                        SongNote(song.note, song.noteUk)
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                AudioCard(vm, ui)
+                val modes = listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+                    modes.forEachIndexed { i, (m, label) ->
+                        SegmentedButton(
+                            selected = ui.mode == m, onClick = { vm.setMode(m) },
+                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                            icon = {},
+                            colors = koliadaSegmentColors(),
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                        ) { Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false) }
+                    }
+                }
+            }
+            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds().onGloballyPositioned { textTop = it.positionInParent().y + with(density) { top.toPx() } }) {
+                val garland = ui.decor != Decor.NONE && !recording
+                // No landscape where it would take the place of the text.
+                val ground = rich && !recording && maxHeight >= 300.dp
+                if (ground) Ground(ui.decor)
+                val times = !flowing && ui.marks.isNotEmpty()
+                val sizes = rememberLineSizes(song, ui.mode, scale, ui.showAccents, maxWidth - if (flowing) 32.dp else if (times || ui.syncing) 96.dp else 48.dp)
+                val edges = if (recording) Modifier else Modifier.fadeEdges(garland, ground, if (flowing) .66f else 1f)
+                if (flowing) SongFlow(vm, ui, song, sizes, { wordSheet = it }, edges)
+                else LazyColumn(Modifier.fillMaxSize().then(edges), state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (garland) GARLAND else 4.dp, bottom = 4.dp)) {
+                    itemsIndexed(song.lines) { i, line ->
+                        val cur = i == ui.current
+                        val onWord: ((Word) -> Unit)? = when {
+                            ui.syncing -> null
+                            ui.refining -> if (cur) { w -> vm.selectWord(line.words.indexOfFirst { it === w }) } else null
+                            else -> { w -> wordSheet = w }
+                        }
+                        val onTap = {
                             if (ui.mode != Mode.ALL && !ui.syncing && cur) rotation[i] = ((rotation[i] ?: 0) + 1) % 3
                             vm.tapLine(i)
                         }
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .alpha(lineAlpha),
-                ) {
-                  Row {
-                    Column(Modifier.weight(1f)) {
-                    if (ui.mode == Mode.ALL) {
-                        LineFace(line, Face.CY, scale, ui.showAccents, onWord, shown)
-                        LineFace(line, Face.TR, scale, ui.showAccents, onWord, shown)
-                        LineFace(line, Face.IT, scale, ui.showAccents, onWord)
-                    } else {
-                        val base = when (ui.mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
-                        LineFace(line, Face.entries[(base + (rotation[i] ?: 0)) % 3], scale, ui.showAccents, onWord, shown)
+                        val marked = ui.marks.filter { it.line == i && it.word <= 0 }.map { fmt(it.t) }
+                        // Background and brightness cross-fade: switching them in one frame read as a flash.
+                        val bg by animateColorAsState(if (cur) K.card2 else K.card2.copy(alpha = 0f), tween(350), label = "lineBg")
+                        val lineAlpha by animateFloatAsState(if (cur || ui.syncing) 1f else .62f, tween(350), label = "lineAlpha")
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
+                                .background(bg)
+                                .then(if (ui.syncing) Modifier.border(1.dp, if (marked.isNotEmpty()) K.gold else K.mut.copy(alpha = .4f), RoundedCornerShape(12.dp)) else Modifier)
+                                .clickable(onClick = onTap)
+                                .padding(horizontal = 12.dp, vertical = 10.dp)
+                                .alpha(lineAlpha),
+                        ) {
+                            Column(Modifier.weight(1f)) {
+                                LineFaces(line, ui.mode, rotation[i] ?: 0, sizes[i], ui.showAccents, onWord, onTap, if (ui.refining && cur) ui.refineWord else null)
+                            }
+                            if (marked.isNotEmpty()) Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
+                                marked.take(2).forEach { Text(it, color = K.gold, fontSize = 11.sp) }
+                                if (marked.size > 2) Text("+${marked.size - 2}", color = K.mut, fontSize = 11.sp)
+                            }
+                        }
                     }
-                    }
-                    if (times.isNotEmpty()) Column(Modifier.padding(start = 8.dp), horizontalAlignment = Alignment.End) {
-                        times.take(2).forEach { Text(it, color = K.gold, fontSize = 11.sp) }
-                        if (times.size > 2) Text("+${times.size - 2}", color = K.mut, fontSize = 11.sp)
-                    }
-                  }
+                    // Room below the last line, so that it too can reach the top.
+                    item { Spacer(Modifier.fillParentMaxHeight(.75f)) }
                 }
+                if (garland) Garland(ui.decor)
             }
-            // Room below the last line, so that it too can reach the top.
-            item { Spacer(Modifier.fillParentMaxHeight(.75f)) }
+            if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) SyncBar(vm, ui) { editor = false }
         }
-        if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) SyncBar(vm, ui) { editor = false }
     }
 
     wordSheet?.let { w -> WordSheet(w, ui.showAccents) { wordSheet = null } }
 }
 
-/** Measured on the phone: the highlight came about 0.7 s after the word was sung. */
-private const val WORD_LEAD_MS = 700L
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onWord: ((Word) -> Unit)?, active: Int? = null) {
-    when (face) {
-        Face.IT -> Text(line.it, color = K.mut, fontSize = (15 * scale).sp)
-        else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            line.words.forEachIndexed { wi, w ->
-                val text = if (face == Face.CY) w.cy else if (accents) w.tr else stripAccents(w.tr)
-                val mark by animateFloatAsState(if (active == wi) .28f else 0f, tween(160), label = "mark")
-                val dim by animateFloatAsState(if (active != null && wi > active) .6f else 1f, tween(160), label = "dim")
-                Text(
-                    text,
-                    color = if (face == Face.CY) K.txt else K.gold,
-                    fontSize = (if (face == Face.CY) 20 * scale else 17 * scale).sp,
-                    fontWeight = if (face == Face.CY) FontWeight.SemiBold else FontWeight.Normal,
-                    fontStyle = if (face == Face.TR) FontStyle.Italic else FontStyle.Normal,
-                    textDecoration = TextDecoration.Underline.takeIf { false },
-                    modifier = (if (onWord != null) Modifier.clickable { onWord(w) } else Modifier)
-                        .background(K.gold.copy(alpha = mark), RoundedCornerShape(6.dp))
-                        .alpha(dim),
-                )
-            }
-        }
-    }
-}
-
 @Composable
 private fun AudioCard(vm: PlayerActions, ui: PlayerUi) {
     val ctx = LocalContext.current
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(K.card).padding(12.dp)) {
+    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (ui.snow) K.card.copy(alpha = .72f) else K.card).padding(12.dp)) {
         when (ui.status) {
             Status.LOADING, Status.IDLE -> Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), color = K.gold, strokeWidth = 2.dp)

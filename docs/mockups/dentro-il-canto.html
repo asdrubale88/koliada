@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Dentro il canto</title>
+<meta name="claude:search" content="Mockup animato della schermata del canto di Koliada, app di canti di Natale ucraini: karaoke su un telefono blu notte con neve e addobbi. Il testo scorre sempre verso il basso e i ritornelli sono riscritti ogni volta. In cima si sceglie tra tre versioni con nome. Si possono provare quattro canti, due tipi di scorrimento, addobbi, neve, dimensione delle righe e le viste Tutto, Кирилиця, Pronuncia, Italiano.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0D1B2E;--card:#16273F;--card2:#1D3351;--gold:#F2C94C;--txt:#EAF0F8;--mut:#8EA3BD}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#050b14;color:var(--txt);font:16px/1.5 Roboto,"Noto Sans",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #fff;outline-offset:2px}
+svg{fill:currentColor;display:block;flex:none}
+header{max-width:796px;margin:auto;padding:24px 0 0}
+header p{margin:10px 0 0;color:#c3d0e0;font-size:15px;line-height:1.4;min-height:2.8em}
+#ver button{min-height:52px;font-size:15px}
+.more{font-size:22px;font-weight:700;margin-top:0}
+main{display:flex;justify-content:center;align-items:center;gap:56px;padding:20px 24px 32px;max-width:980px;margin:auto}
+.phone{position:relative;flex:none;width:390px;height:844px;background:var(--bg);border-radius:36px;box-shadow:0 0 0 1px #2b4466,0 0 0 9px #02060c,0 0 0 10px #233755;overflow:hidden;display:flex;flex-direction:column}
+.phone>*{position:relative;z-index:1}
+#snow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+.bar{display:flex;align-items:center;gap:18px;padding:14px 18px 4px;color:var(--mut);font-size:14px;font-weight:500}
+.bar span{display:flex;align-items:center;gap:6px}.bar #other{color:var(--gold)}.bar span:first-child{color:var(--gold);margin-right:auto}
+.head{padding:2px 16px 8px;min-height:76px}
+.rich .head{padding-right:92px}
+#hang{position:absolute;right:14px;top:0;display:none}.rich #hang{display:block}
+.head b{display:block;font-size:20px;line-height:1.25}
+.head p{margin:4px 0 0;font-size:12px;line-height:17px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.audio{margin:0 16px;background:#16273Fb8;border-radius:14px;padding:8px 12px 10px}
+.audio small{display:block;font-size:13px}
+.audio input{width:100%;height:28px;margin:0;accent-color:var(--gold);display:block}
+.audio div{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;font-size:12px;color:var(--mut)}
+.audio div>div{display:flex;gap:14px}.audio button{width:44px;height:44px;display:grid;place-items:center;color:var(--txt)}
+#play{background:var(--gold);color:#000;border-radius:50%}
+.seg{display:flex;border:1px solid var(--card2);border-radius:22px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;min-height:44px;font-size:14px;line-height:1.2;color:#a3b5cc;padding:4px 6px}
+.seg button+button{border-left:1px solid var(--card2)}
+.seg [aria-pressed=true]{background:#2f6fb5;color:#fff;font-weight:500}
+.four{display:grid;grid-template-columns:1fr 1fr}.four button:nth-child(3){border-left:0}.four button:nth-child(n+3){border-top:1px solid var(--card2)}
+#mode{margin:8px 16px 0}#mode button{min-height:40px;font-size:12.5px}
+#stage{flex:1;overflow:hidden;touch-action:none;cursor:grab}
+#garland{position:absolute;left:0;top:0;width:100%;height:46px;overflow:hidden;z-index:2;pointer-events:none}
+#garland svg,#ground svg{position:absolute}
+#ground{position:absolute;left:0;right:0;bottom:0;height:90px;opacity:.6;pointer-events:none;display:none}.rich #ground{display:block}
+.off #garland,.off #ground{display:none}
+#view{position:absolute;inset:0;overflow:hidden;-webkit-mask:linear-gradient(#0000 26px,#000 70px,#000 72%,#0004 96%,#0000);mask:linear-gradient(#0000 26px,#000 70px,#000 72%,#0004 96%,#0000)}
+.rich #view{-webkit-mask:linear-gradient(#0000 26px,#000 70px,#000 64%,#0000 calc(100% - 58px));mask:linear-gradient(#0000 26px,#000 70px,#000 64%,#0000 calc(100% - 58px))}
+.off #view{-webkit-mask:linear-gradient(#0000,#000 34px,#000 72%,#0004 96%,#0000);mask:linear-gradient(#0000,#000 34px,#000 72%,#0004 96%,#0000)}
+#track{position:absolute;left:0;right:0;top:0;will-change:transform}
+.row{display:block;width:100%;text-align:left;padding:11px 16px;opacity:.62;transition:opacity .45s;font-weight:400}
+.row.cur{opacity:1}.row.past{opacity:.3}
+.cy,.tr{display:block;white-space:nowrap;line-height:1.3}
+.cy{font-weight:600}.tr{color:var(--gold);font-style:italic}
+.it{display:block;color:#a3b5cc;font-size:15px;line-height:1.35;margin-top:2px;text-wrap:balance}
+.one .cy,.one .tr,.one .it{white-space:normal;text-wrap:balance;margin:0;line-height:1.28}
+.one .it{color:var(--txt);font-weight:500}.one .row{padding:15px 16px}
+.w{border-radius:6px;transition:background .16s,opacity .16s;box-decoration-break:clone}
+.w.on{background:#F2C94C47}.w.next{opacity:.62}
+.end{display:grid;place-items:center;padding-top:24px}
+aside{width:350px}
+h1{font-size:28px;line-height:1.1;margin:0 0 12px}
+aside p{color:#a3b5cc;margin:0 0 8px;font-size:15px}
+h2{font-size:15px;font-weight:500;margin:16px 0 6px}
+@media(max-width:820px){header{max-width:390px;padding:14px 12px 0}h1{font-size:22px;margin-bottom:8px}#ver button{font-size:14px;padding:6px 4px}header p{font-size:14px;margin-top:8px}
+main{flex-direction:column;gap:32px;padding:14px 0 40px}
+.phone{width:min(390px,calc(100vw - 24px));height:clamp(600px,calc(100svh - 200px),844px)}aside{width:auto;max-width:390px;padding:0 20px}}
+</style></head><body>
+<header>
+ <h1>Scegli la versione</h1>
+ <div class="seg" id="ver"><button data-v="river,rich">Continuo, addobbi ricchi</button><button data-v="river,light">Continuo, solo ghirlanda</button><button data-v="step,rich">Riga per riga, addobbi ricchi</button></div>
+ <p id="what" aria-live="polite"></p>
+</header>
+<main>
+<section class="phone" id="phone" aria-label="Anteprima dell'app">
+ <canvas id="snow" aria-hidden="true"></canvas>
+ <div class="bar"><span id="back"></span><span id="tempi"></span><span id="other"></span></div>
+ <div class="head"><b id="title"></b><p id="note"></p><div id="hang" aria-hidden="true"></div></div>
+ <div class="audio"><small>Video del canto su YouTube</small><input type="range" id="seek" min="0" step="100" aria-label="Posizione nel canto"><div><span id="time"></span><div><button id="rew" aria-label="Indietro di 5 secondi"></button><button id="play"></button><button id="fwd" aria-label="Avanti di 5 secondi"></button></div></div></div>
+ <div class="seg" id="mode"><button data-v="all">Tutto</button><button data-v="cy">Кирилиця</button><button data-v="tr">Pronuncia</button><button data-v="it">Italiano</button></div>
+ <div id="stage"><div id="ground" aria-hidden="true"></div><div id="view"><div id="track"></div></div><div id="garland" aria-hidden="true"></div></div>
+</section>
+<aside>
+ <h2 class="more">Altre prove</h2>
+ <p>Scorre da solo con i tempi dell'app, senza audio. Tocca una riga per andarci, trascina per guardare avanti.</p>
+ <h2>Canto</h2>
+ <div class="seg four" id="song"></div>
+ <h2>Scorrimento</h2>
+ <div class="seg" id="flow"><button data-v="river">Continuo</button><button data-v="step">Riga per riga</button></div>
+ <h2>Righe lunghe, in «Tutto»</h2>
+ <div class="seg" id="fit"><button data-v="line">Si stringe solo la riga</button><button data-v="song">Tutto il canto uguale</button></div>
+ <h2>Addobbi</h2>
+ <div class="seg" id="deco"><button data-v="rich">Ricchi</button><button data-v="light">Solo ghirlanda</button><button data-v="off">Nessuno</button></div>
+ <h2>Tema degli addobbi</h2>
+ <div class="seg four" id="theme"><button data-v="stella">Stella dei cantori</button><button data-v="paglia">Paglia</button><button data-v="notte">Leopoli di notte</button><button data-v="carta">Carta ritagliata</button></div>
+ <h2>Neve</h2>
+ <div class="seg" id="flakes"><button data-v="soft">Lieve sul testo</button><button data-v="full">Piena</button><button data-v="off">Spenta</button></div>
+</aside>
+</main>
+<script>{
+const songs=[{"label":"Добрий вечір","title":"Добрий вечір тобі","note":"Colyadka tradizionale di Natale: si canta alla porta del padrone di casa, portando l'annuncio che il Figlio di Dio è nato. Ogni strofa finisce con lo stesso ritornello.","sec":200,"lines":[[[["Добрий","Dòbryj"],["вечір","vècir"],["тобі,","tobì,"]],"Buona sera a te,"],[[["пане","pàne"],["господарю,","hospodàriu,"]],"signor padrone di casa,"],[[["Радуйся!","Ràdujsia!"]],"rallegrati!"],[[["Ой","Oj"],["радуйся,","ràdujsia,"],["земле,","zèmle,"]],"Oh, rallegrati, o terra,"],[[["Син","Syn"],["Божий","Bòzhyj"],["народився!","narodỳvsia!"]],"il Figlio di Dio è nato!"],[[["Застеляйте","Zasteliàjte"],["столи","stòly"]],"Ricoprite le tavole"],[[["та","ta"],["все","vse"],["килимами.","kylymàmy."]],"di tappeti ovunque."],[[["Та","Ta"],["кладіть","kladìt'"],["калачі","kalacì"]],"E mettete i kalachi (i pani rituali)"],[[["з","z"],["ярої","iàroji"],["пшениці.","pshenỳtsi."]],"di grano primaverile."],[[["Бо","Bo"],["прийдуть","prỳjdut'"],["до","do"],["тебе","tebè"]],"Perché verranno da te"],[[["три","try"],["празники","pràznyky"],["в","v"],["гості.","hòsti."]],"tre feste in visita."],[[["А","A"],["що","shcho"],["перший","pèrshyj"],["празник","pràznyk"]],"E la prima festa è"],[[["Рождество","Rozhdestvò"],["Христове.","Khrystòve."]],"il Natale di Cristo."],[[["А","A"],["що","shcho"],["другий","drùhyj"],["празник","pràznyk"]],"E la seconda festa è"],[[["Святого","Sviatòho"],["Василя.","Vasỳlia."]],"quella di san Basilio."],[[["А","A"],["що","shcho"],["третій","trètij"],["празник","pràznyk"]],"E la terza festa è"],[[["Святе","Sviatè"],["Водохреща.","Vodokhrèshcha."]],"la santa Epifania."],[[["Хай","Khaj"],["святкує","sviatkùie"],["з","z"],["нами","nàmy"]],"Che festeggi con noi"],[[["вся","vsia"],["наша","nàsha"],["родина.","rodỳna."]],"tutta la nostra famiglia."],[[["Вся","Vsia"],["наша","nàsha"],["родина,","rodỳna,"]],"Tutta la nostra famiglia,"],[[["славна","slàvna"],["Україна.","Ukrajìna."]],"la gloriosa Ucraina."]],"marks":[[6786,0,0],[7793,0,1],[8594,0,2],[10253,1,0],[11056,1,1],[13678,2,0],[16949,3,0],[17349,3,1],[18756,3,2],[20478,4,0],[21280,4,1],[23937,4,2],[27043,5,0],[28767,5,1],[30377,6,0],[30988,6,1],[31546,6,2],[34541,2,0],[37426,3,0],[37826,3,1],[39233,3,2],[40616,4,0],[41418,4,1],[44075,4,2],[47301,7,0],[47701,7,1],[48505,7,2],[50626,8,0],[50827,8,1],[51628,8,2],[54711,2,0],[57588,3,0],[57988,3,1],[59395,3,2],[60794,4,0],[61596,4,1],[64253,4,2],[67903,9,0],[67984,9,1],[68787,9,2],[69188,9,3],[71057,10,0],[71458,10,1],[72665,10,2],[72665,10,3],[75020,2,0],[77945,3,0],[78345,3,1],[79752,3,2],[81089,4,0],[81891,4,1],[84548,4,2],[88159,11,0],[88268,11,1],[88668,11,2],[89470,11,3],[90877,12,0],[92495,12,1],[95130,2,0],[98161,3,0],[98561,3,1],[99968,3,2],[101346,4,0],[102148,4,1],[104805,4,2],[108394,13,0],[108793,13,1],[109194,13,2],[109806,13,3],[111615,14,0],[112420,14,1],[115427,2,0],[118409,3,0],[118809,3,1],[120216,3,2],[121580,4,0],[122382,4,1],[125039,4,2],[128594,15,0],[128996,15,1],[129335,15,2],[130137,15,3],[131744,16,0],[132806,16,1],[135809,2,0],[138708,3,0],[139108,3,1],[140515,3,2],[141834,4,0],[142636,4,1],[145293,4,2],[148844,17,0],[148911,17,1],[149511,17,2],[151118,17,3],[151984,18,0],[152386,18,1],[153388,18,2],[155924,2,0],[158920,3,0],[159320,3,1],[160727,3,2],[162092,4,0],[162894,4,1],[165551,4,2],[169052,19,0],[169854,19,1],[170089,19,2],[172103,20,0],[173216,20,1],[176207,2,0],[179166,3,0],[179566,3,1],[180973,3,2],[182324,4,0],[183126,4,1],[185783,4,2]]},{"label":"Нова радість","title":"Нова радість стала","note":"Una delle colyadke più amate: annuncia la nuova gioia della nascita di Cristo, con la stella sulla grotta, i pastori in ginocchio e gli auguri al padrone di casa e all'Ucraina. Ogni strofa ripete i due versi finali.","sec":171,"lines":[[[["Нова","Nòva"],["радість","ràdist'"],["стала,","stàla,"]],"Una nuova gioia è sorta,"],[[["Яка","Iakà"],["не","ne"],["бувала:","buvàla:"]],"come non c'era mai stata:"],[[["Над","Nad"],["вертепом","vertèpom"],["зірка","zìrka"],["ясна","iasnà"]],"sopra la grotta la stella luminosa"],[[["На","Na"],["весь","ves'"],["світ","svit"],["засіяла.","zasiiàla."]],"ha brillato su tutto il mondo."],[[["Де","De"],["Христос","Khrystòs"],["родився,","rodỳvsia,"]],"Dove Cristo è nato,"],[[["З","Z"],["Діви","Dìvy"],["воплотився,","voplotỳvsia,"]],"si è incarnato dalla Vergine,"],[[["Як","Iak"],["чоловік","tcholovìk"],["пеленами","pelenàmy"]],"come un uomo, di fasce"],[[["Убого","Ubòho"],["оповився.","opovỳvsia."]],"poveramente avvolto."],[[["Пастушки","Pastùshky"],["з","z"],["ягнятком","iahniàtkom"]],"I pastorelli con l'agnellino"],[[["Перед","Pèred"],["тим","tym"],["дитятком","dytiàtkom"]],"davanti a quel bambinello"],[[["На","Na"],["колінця","kolintsià"],["припадають,","prypadàiut',"]],"si prostrano in ginocchio,"],[[["Царя-Бога","Tsarià-Bòha"],["вихваляють.","vykhvaliàiut'."]],"lodano il Re-Dio."],[[["Ой","Oj"],["ти,","ty,"],["Царю,","Tsariù,"],["Царю,","Tsariù,"]],"Oh tu, Re, Re,"],[[["Небесний","Nebèsnyj"],["Владарю,","Vladariù,"]],"celeste Sovrano,"],[[["Даруй","Darùj"],["літа","lìta"],["щасливії","shchaslỳvii"]],"concedi anni felici"],[[["Цього","Tsioho"],["дому","dòmu"],["господарю.","hospodariù."]],"al padrone di questa casa."],[[["Даруй","Darùj"],["господарю,","hospodariù,"]],"Concedi al padrone,"],[[["Його","Iohò"],["господині,","hospodỳni,"]],"alla sua padrona,"],[[["Нашій","Nàshij"],["славній","slàvnij"],["Україні.","Ukrajìni."]],"alla nostra gloriosa Ucraina."]],"marks":[[11330,0,-1],[16384,1,-1],[21550,2,-1],[26765,3,-1],[31690,2,-1],[36956,3,-1],[42069,4,-1],[47134,5,-1],[52348,6,-1],[57607,7,-1],[62640,6,-1],[67790,7,-1],[72866,8,-1],[78067,9,-1],[83287,10,-1],[88404,11,-1],[93530,10,-1],[98712,11,-1],[103770,12,-1],[108940,13,-1],[114078,14,-1],[119270,15,-1],[124307,14,-1],[129582,15,-1],[134733,16,-1],[139821,17,-1],[144929,14,-1],[150224,18,-1],[155156,14,-1],[160301,18,-1]]},{"label":"Во Вифлеємі","title":"Во Вифлеємі нині новина","note":"Una delle colyadke più lunghe e più amate: la notizia della nascita, i pastori, i tre re e infine una preghiera per l'Ucraina. Le strofe hanno parole d'altri tempi. I tempi delle righe sono approssimativi: con «Tempi» e «Affina» puoi renderli precisi.","sec":258,"lines":[[[["Во","Vo"],["Вифлеємі","Vyfleiemì"],["нині","nỳni"],["новина:","novỳna:"]],"A Betlemme oggi c'è una notizia:"],[[["Пречиста","Prechỳsta"],["Діва","Dìva"],["зродила","zrodỳla"],["Сина.","Sỳna."]],"la purissima Vergine ha dato alla luce il Figlio."],[[["В","V"],["яслах","iàslakh"],["сповитий,","spovỳtyj,"],["поміж","pòmizh"],["бидляти","bydliàty"]],"Fasciato nella mangiatoia, tra gli animali"],[[["спочив","spotchỳv"],["на","na"],["сіні","sinì"],["Бог","Bokh"],["необнятий.","neobniàtyj."]],"riposò sul fieno Dio, l'Immenso."],[[["Вже","Vzhe"],["херувими","kheruvỳmy"],["славу","slàvu"],["співають,","spivàiut',"]],"Già i cherubini cantano gloria,"],[[["ангельські","ànhel's'ki"],["хори","khòry"],["Бога","Bòha"],["вітають.","vitàiut'."]],"le schiere degli angeli salutano Dio."],[[["Пастир","Pastỳr"],["убогий","ubòhyj"],["несе,","nesè,"],["що","shcho"],["може,","mòzhe,"]],"Il povero pastore porta ciò che può,"],[[["щоб","shchob"],["обдарити","obdarỳty"],["Дитятко","Dytiàtko"],["Боже.","Bòzhe."]],"per fare dono al Bambino divino."],[[["А","A"],["ясна","iasnà"],["зоря","zorià"],["світу","svìtu"],["голосить:","holosỳt':"]],"E la stella chiara annuncia al mondo:"],[[["Месія","Mesìia"],["радість,","ràdist',"],["щастя","shchàstia"],["приносить.","prynosỳt'."]],"il Messia porta gioia e felicità."],[[["До","Do"],["Вифлеєма","Vyfleiemà"],["спішіть","spishìt'"],["всі","vsi"],["нині,","nỳni"]],"A Betlemme affrettatevi tutti oggi,"],[[["Бога","Bòha"],["витайте","vytàjte"],["в","v"],["бідній","bìdnij"],["Дитині.","Dytỳni."]],"salutate Dio nel povero Bambino."],[[["За","Za"],["світлом","svìtlom"],["зірки","zìrky"],["десь","des'"],["аж","azh"],["зі","zi"],["сходу","skhòdu"],["йдуть","jdut'"]],"Seguendo la luce della stella, da lontano, dall'oriente vengono"],[[["три","try"],["владики","vladỳky"],["княжого","kniàzhoho"],["роду.","ròdu."]],"tre sovrani di stirpe principesca."],[[["Золото,","Zòloto,"],["дари,","darỳ"],["кадило,","kadỳlo,"],["миро","mỳro"]],"Oro, doni, incenso, mirra"],[[["враз","vraz"],["з","z"],["серцем","sèrtsem"],["чистим","tchỳstym"],["несуть","nesùt'"],["в","v"],["офіру.","ofìru."]],"portano insieme, con cuore puro, in offerta."],[[["Марія","Marìia"],["мати","màty"],["Сина","Sỳna"],["леліє,","lelìie,"]],"Maria, la madre, accarezza il Figlio,"],[[["Йосиф","Iòsyf"],["старенький","starènkyj"],["пелени","pelenỳ"],["гріє.","hrìie."]],"il vecchio Giuseppe scalda le fasce."],[[["А","A"],["цар","tsar"],["всесвіта","vsesvìta"],["в","v"],["зимні","zỳmni"],["і","i"],["болю","bòliu"]],"E il Re dell'universo, nel freddo e nel dolore,"],[[["благословить","blahoslovỳt'"],["нас","nas"],["на","na"],["ліпшу","lìpshu"],["долю.","dòliu."]],"ci benedirà per un destino migliore."],[[["Ісусе","Isùse"],["милий,","mỳlyj,"],["ми","my"],["не","ne"],["багаті,","bahàti,"]],"Caro Gesù, noi non siamo ricchi,"],[[["золота,","zolotà,"],["дарів","darìv"],["не","ne"],["можем","mòzhem"],["дати.","dàty."]],"oro e doni non possiamo darti."],[[["Но","No"],["дар","dar"],["цінніший","tsìnnishyj"],["несем","nesèm"],["від","vid"],["мира,","mỳra,"]],"Ma portiamo un dono più prezioso del mondo:"],[[["це","tse"],["віра","vìra"],["серця,","sèrtsia,"],["це","tse"],["любов","liubòv"],["щира.","shchỳra."]],"è la fede del cuore, è l'amore sincero."],[[["Глянь","Hliàn'"],["оком","òkom"],["щирим,","shchỳrym,"],["о","o"],["Божий","Bòzhyj"],["Сину,","Sỳnu,"]],"Guarda con occhio benevolo, o Figlio di Dio,"],[[["на","na"],["нашу","nàshu"],["землю,","zèmliu,"],["на","na"],["Україну:","Ukrajìnu:"]],"la nostra terra, l'Ucraina:"],[[["зійшли","zijshlì"],["їй","ijì"],["з","z"],["неба","nèba"],["дар","dar"],["превеликий,","prevelỳkyj,"]],"mandale dal cielo un dono immenso,"],[[["щоб","shchob"],["тя","tia"],["славила","slàvyla"],["во","vo"],["вічні","vìchni"],["віки.","vìky."]],"perché ti glorifichi per i secoli eterni."]],"marks":[[11600,0,-1],[16000,1,-1],[20600,2,-1],[26000,3,-1],[29900,2,-1],[34500,3,-1],[41000,4,-1],[45500,5,-1],[50760,6,-1],[55000,7,-1],[60000,6,-1],[64500,7,-1],[80119,8,-1],[85000,9,-1],[89960,10,-1],[94500,11,-1],[99500,10,-1],[104000,11,-1],[109500,12,-1],[114920,13,-1],[119500,14,-1],[124719,15,-1],[129000,14,-1],[134480,15,-1],[148720,16,-1],[152500,17,-1],[158500,18,-1],[162500,19,-1],[169000,18,-1],[173000,19,-1],[177000,20,-1],[184000,21,-1],[187800,22,-1],[194000,23,-1],[199000,22,-1],[203000,23,-1],[207500,24,-1],[213000,25,-1],[217500,26,-1],[221500,27,-1],[227500,26,-1],[232000,27,-1]]},{"label":"Бог ся рождає","title":"Бог ся рождає","note":"Colyadka antica, con parole d'altri tempi: gli angeli si stupiscono, i pastori s'inginocchiano, Giuseppe culla il Bambino e i tre re portano i doni. Il ritornello («Ангели чудяться…») torna dopo ogni strofa. Il testo è ricostruito da una trascrizione automatica del video: qualche parola, soprattutto «ось смутно пасеться», è incerta.","sec":276,"lines":[[[["Бог","Bokh"],["ся","sia"],["рождає,","rozhdàie,"],["хто","khto"],["ж","zh"],["його","iohò"],["може","mòzhe"],["знати?","znàty?"]],"Dio nasce: chi mai può conoscerlo?"],[[["Ісусу","Isùsu"],["ім’я,","imià,"],["Марія","Marìia"],["му","mu"],["мати.","màty."]],"Gesù è il suo nome, Maria è sua madre."],[[["Ангели","Ànhely"],["чудяться,","tchùdiatsia,"],["рожденого","rozhdènoho"],["бояться,","boiàtsia,"]],"Gli angeli si stupiscono, temono il Nato,"],[[["а","a"],["він","vin"],["стоїть,","stoìt',"],["трясеться,","triasèt'sia,"],["ось","os'"],["смутно","smùtno"],["пасеться,","pasèt'sia,"]],"e lui sta tremando, ecco, triste e smarrito,"],[[["пастирі","pàstyri"],["клячуть,","kliàtchut',"],["плоті","plòti"],["Бога","Bòha"],["бачуть,","bàtchut',"]],"i pastori s'inginocchiano, nella carne vedono Dio,"],[[["тут","tut"],["же,","zhe"],["тут","tut"],["же,","zhe"],["тут","tut"],["же,","zhe"],["тут","tut"]],"proprio qui, proprio qui, proprio qui,"],[[["Марія","Marìia"],["му","mu"],["мати","màty"],["прекрасно","prekràsno"],["співає,","spivàie,"]],"Maria, sua madre, canta bellamente,"],[[["хор","khor"],["ангельський","ànhel's'kyj"],["їй","ijì"],["допомагає.","dopomahàie."]],"e il coro degli angeli l'aiuta."],[[["Тут","Tut"],["Йосип","Iòsyp"],["старенький","starènkyj"],["колише","kolìshe"],["дитятко:","dytiàtko:"]],"Qui il vecchio Giuseppe culla il Bambino:"],[[["«Люляй","«Liuliàj"],["же,","zhe"],["люляй,","liuliàj,"],["мале","màle"],["дитятко».","dytiàtko»."]],"«Ninna nanna, ninna nanna, piccolo bimbo»."],[[["Три","Try"],["царі","tsarì"],["к","k"],["вертепу","vertèpu"],["приходять,","prykhòdiat',"]],"Tre re arrivano alla grotta,"],[[["ливан","lyvàn"],["і","i"],["смирно,","smỳrno,"],["золото","zòloto"],["приносять.","prynòsiat'."]],"portano incenso, mirra e oro."],[[["І","I"],["ми","my"],["до","do"],["нього","nòho"],["нині","nỳni"],["прибігаймо,","prybihàjmo,"]],"E noi corriamo ora da lui,"],[[["рожденому","rozhdènomu"],["Богу","Bòhu"],["хвалу","khvalù"],["й","j"],["честь","tchest'"],["віддаймо,","viddàjmo,"]],"rendiamo lode e onore al Dio nato,"],[[["щоб","shchob"],["весело","vèselo"],["було","bulò"],["всім.","vsim."]],"perché tutti siano lieti."]],"marks":[[8000,0,-1],[15800,1,-1],[23600,2,-1],[31400,3,-1],[39200,4,-1],[47000,5,-1],[54800,6,-1],[62600,7,-1],[70400,8,-1],[78200,9,-1],[86000,2,-1],[93800,3,-1],[101600,4,-1],[109400,5,-1],[117200,6,-1],[125000,7,-1],[132800,10,-1],[140600,11,-1],[148400,2,-1],[156200,3,-1],[164000,4,-1],[171800,5,-1],[179600,6,-1],[187400,7,-1],[195200,12,-1],[203000,13,-1],[210800,14,-1],[218600,2,-1],[226400,3,-1],[234200,4,-1],[242000,5,-1],[249800,6,-1],[257600,7,-1]]}];
+const ico={"tree": "M230.32,187.09l-46-59.09H208a8,8,0,0,0,6.34-12.88l-80-104a8,8,0,0,0-12.68,0l-80,104A8,8,0,0,0,48,128H71.64l-46,59.09A8,8,0,0,0,32,200h88v40a8,8,0,0,0,16,0V200h88a8,8,0,0,0,6.32-12.91ZM48.36,184l46-59.09A8,8,0,0,0,88,112H64.25L128,29.12,191.75,112H168a8,8,0,0,0-6.31,12.91L207.64,184Z", "star": "M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z", "play": "M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z", "pause": "M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z", "x": "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z", "timer": "M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm0,176a80,80,0,1,1,80-80A80.09,80.09,0,0,1,128,216ZM173.66,90.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32l40-40A8,8,0,0,1,173.66,90.34ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z"};
+Object.assign(ico,{back:"M165.66,202.34a8,8,0,0,1-11.32,11.32l-80-80a8,8,0,0,1,0-11.32l80-80a8,8,0,0,1,11.32,11.32L91.31,128Z"});
+const $=i=>document.getElementById(i), svg=(n,s,f)=>`<svg width="${s}" height="${s}" viewBox="0 0 256 256" aria-hidden="true"${f?' style="transform:scaleX(-1)"':''}><path d="${ico[n]}"/></svg>`;
+ico.swap="M224,48V152a16,16,0,0,1-16,16H99.31l10.35,10.34a8,8,0,0,1-11.32,11.32l-24-24a8,8,0,0,1,0-11.32l24-24a8,8,0,0,1,11.32,11.32L99.31,152H208V48H96v8a8,8,0,0,1-16,0V48A16,16,0,0,1,96,32H208A16,16,0,0,1,224,48ZM168,192a8,8,0,0,0-8,8v8H48V104H156.69l-10.35,10.34a8,8,0,0,0,11.32,11.32l24-24a8,8,0,0,0,0-11.32l-24-24a8,8,0,0,0-11.32,11.32L156.69,88H48a16,16,0,0,0-16,16V208a16,16,0,0,0,16,16H160a16,16,0,0,0,16-16v-8A8,8,0,0,0,168,192Z";
+ico.fwd="M248,128a15.7,15.7,0,0,1-7.300,13.300L151.800,198a16,16,0,0,1-24.800-13.300V71.300A16,16,0,0,1,151.800,58l88.900,56.700A15.700,15.700,0,0,1,248,128ZM128,128a15.700,15.700,0,0,1-7.300,13.300L31.800,198A16,16,0,0,1,7,184.700V71.300A16,16,0,0,1,31.800,58l88.900,56.700A15.700,15.700,0,0,1,128,128Z";
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const S={song:'0',mode:'all',flow:'river',fit:'line',deco:'rich',theme:'stella',flakes:'soft'};
+const clock=ms=>Math.floor(ms/60000)+':'+String(Math.floor(ms/1000)%60).padStart(2,'0');
+
+/* Decorazioni: SVG fermi, disegnati una volta sola. */
+const turn=(n,f)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${i*360/n})">${f(i)}</g>`).join('');
+const thread=(x,y)=>`<path d="M${x} 0V${y}" stroke="#8a7a4a" stroke-width=".8"/>`;
+/* Zvizda: la stella a otto punte dei cantori, con pompon e nastri. */
+const zvizda=(x,y)=>`<g transform="translate(${x} ${y})">
+<g fill="none" stroke-width="2.6" stroke-linecap="round">${[['#D8344A',-9,-13],['#F2C94C',-3,-4],['#4A90D9',3,5],['#3FA66B',9,14]].map(([c,a,b],i)=>`<path stroke="${c}" d="M${a} 18Q${a-5} 34 ${b} ${i%3?53:47}"/>`).join('')}</g>
+${turn(8,i=>`<path fill="${i%2?'#F2C94C':'#D8344A'}" d="M0-36L-6.5-15L0-10Z"/><path fill="${i%2?'#C99A24':'#A11F35'}" d="M0-36L6.5-15L0-10Z"/><circle cy="-37" r="2.6" fill="${i%2?'#D8344A':'#FFF3D0'}"/>`)}
+<circle r="15.5" fill="#F2C94C"/><circle r="13" fill="#2F6FC0"/>${turn(8,()=>'<path fill="#FFF3D0" d="M0-10L2-3.5L0 0L-2-3.5Z"/>')}<circle r="2" fill="#D8344A"/></g>`;
+/* Pavuk: il ragno di paglia, fatto di ottaedri appesi. */
+const octa=(x,y,s)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#E6CC82" stroke-width="1.1" stroke-linejoin="round"><path d="M0 0L${-s} ${s*1.2}L0 ${s*2.4}L${s} ${s*1.2}ZM0 0L${-s*.3} ${s*1.45}L0 ${s*2.4}M${-s} ${s*1.2}L${-s*.3} ${s*1.45}L${s} ${s*1.2}"/><circle cy="${s*2.4}" r="1.5" fill="#D8344A" stroke="none"/></g>`;
+const pavuk=(x,y)=>thread(x,y)+octa(x,y,13)+octa(x-13,y+15.6,6)+octa(x+13,y+15.6,6)+octa(x,y+31.2,7);
+const strawStar=(x,y)=>thread(x,y-13)+`<g transform="translate(${x} ${y})">${turn(12,i=>`<path d="M0 0V${i%2?-9:-13}" stroke="#E6CC82" stroke-width="1.5" stroke-linecap="round"/>`)}<circle r="5" fill="none" stroke="#D8344A" stroke-width="1.3"/></g>`;
+/* Didukh: il covone di grano della Vigilia, in fondo all'elenco. */
+const didukh=()=>{let a='';for(let i=-7;i<=7;i++){const x=60+i*7,y=14+Math.abs(i)*2.6,b=60+i*1.7;a+=`<path d="M${b} 72Q${b} 46 ${x} ${y}" fill="none" stroke="${i%2?'#D9B65C':'#B8923C'}" stroke-width="1.6"/><g transform="translate(${x} ${y}) rotate(${i*6})" fill="${i%2?'#F0D58A':'#D9B65C'}"><ellipse cy="-5" rx="1.8" ry="4"/><ellipse cx="-2.6" cy="1" rx="1.6" ry="3.6" transform="rotate(-20)"/><ellipse cx="2.6" cy="1" rx="1.6" ry="3.6" transform="rotate(20)"/></g>`}
+for(let i=-6;i<=6;i++)a+=`<path d="M${60+i*1.9} 78L${60+i*4.6+Math.sign(i)*4} 112" stroke="${i%2?'#D9B65C':'#B8923C'}" stroke-width="2"/>`;
+return `<svg class="foot" width="120" height="114" viewBox="0 0 120 114" aria-hidden="true">${a}<rect x="45" y="69" width="30" height="11" rx="2" fill="#F6EBD2"/><path d="M47 74.5l3.5-3.5 3.5 3.5-3.5 3.5zM56.5 74.5l3.5-3.5 3.5 3.5-3.5 3.5zM66 74.5l3.5-3.5 3.5 3.5-3.5 3.5z" fill="#D8344A"/></svg>`};
+const star8=s=>`<svg width="${s}" height="${s}" viewBox="-13 -13 26 26" aria-hidden="true">${turn(8,i=>`<path d="M0-12L3-5L0 0L-3-5Z" opacity="${i%2?.8:1}"/>`)}</svg>`;
+const strawIcon=s=>`<svg width="${s}" height="${s}" viewBox="-13 -13 26 26" aria-hidden="true">${turn(12,i=>`<path d="M0-2V${i%2?-8:-12}" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`)}<circle r="4.5" fill="none" stroke="#fff" stroke-width="1.3"/></svg>`;
+/* Vytynanka: carta bianca ritagliata, i vuoti sono veri buchi. */
+const paper='#F3EEE2';
+const rosette=turn(8,i=>`<path fill-rule="evenodd" d="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z"/>`);
+const paperIcon=s=>`<svg width="${s}" height="${s}" viewBox="-13 -13 26 26" aria-hidden="true">${rosette}</svg>`;
+const hung=(w,x)=>`<svg style="right:8px;top:0" width="${w}" height="112" viewBox="0 0 ${w} 112">${x}</svg>`;
+
+/* Leopoli di notte: collina del Castello, chiesa dei Domenicani, municipio, cattedrale latina, torre Korniakt. */
+const lit=(...p)=>p.map(([x,y])=>`<rect x="${x}" y="${y}" width="2.6" height="4.2" rx=".6"/>`).join('');
+const skyline=()=>`<svg style="left:0;bottom:8px" width="100%" height="84" viewBox="0 0 390 84" preserveAspectRatio="xMidYMax slice">
+<path fill="#152A47" d="M0 84V56Q34 30 62 34L63 24H64.5L65 34Q100 42 130 62L390 58V84Z"/>
+<g fill="#24446F"><path d="M88 84V56H94V50Q94 34 112 32V26H116V32Q134 34 134 50V56H140V84Z"/><path d="M178 84V60H190V18H188V14H192V10H208V14H212V18H210V60H224V84Z"/><path d="M199.3 10V0H200.7V10Z"/><path d="M262 84V58L282 44V26H280Q281 18 287 15V6H288.5V15Q295 18 296 26H294V44L310 56V84Z"/><path d="M340 84V34H338L341 28Q342 20 348 17V9H349.3V17Q355 20 356 28L359 34H357V84Z"/></g>
+<path fill="#1D3860" d="M0 84V64L12 54L24 64V60L36 50L48 60V66L60 56L72 66V84ZM66 84V68L80 58L94 68V84ZM138 84V66L150 56L162 66V62L172 53L182 62V84ZM222 84V64L234 54L246 64V68L256 60L266 68V84ZM306 84V66L317 57L328 66V84ZM354 84V62L366 52L378 62V68L390 59V84Z"/>
+<g fill="none" stroke="#E9F1FB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 64L12 54L24 64M24 60L36 50L48 60M48 66L60 56L72 66M72 63.5L80 58L94 68M138 66L150 56L162 66M162 62L172 53L182 62M222 64L234 54L246 64M246 68L256 60L266 68M306 66L317 57L328 66M354 62L366 52L378 62M378 68L390 59"/><path d="M96 43Q101 33 114 32Q127 33 132 43M192 10H208M282 24Q283 18 287.8 16Q293 18 294 24M342 26Q343 20 348.6 18Q354 20 355 26"/></g>
+<circle cx="200" cy="27" r="4" fill="#F2C94C"/>
+<g fill="#F2C94C">${lit([10,68],[34,65],[41,72],[58,71],[78,72],[108,60],[116,60],[148,70],[153,70],[170,67],[195,40],[202,40],[195,52],[232,69],[238,75],[254,74],[286,34],[284,62],[290,62],[315,71],[346,42],[346,54],[364,67],[370,74])}</g></svg>
+<svg style="right:16px;top:6px" width="56" height="70" viewBox="-42 -42 84 105">${zvizda(0,0)}</svg>`;
+/* Case di piazza Rynok, in fondo all'elenco. */
+const rynok=()=>{let a='',x=4;for(const [w,t,c,k] of [[44,34,'#B8505A',0],[40,24,'#D9A84A',1],[48,30,'#4F8A74',0],[42,20,'#5C7FB8',1],[46,32,'#C7825A',0],[40,26,'#8A6BA3',1]]){
+  const m=x+w/2;a+=`<path fill="${c}" d="M${x} 96V${t+14}${k?`L${m} ${t-4}`:`H${x+7}V${t+5}H${x+14}V${t-3}H${x+w-14}V${t+5}H${x+w-7}V${t+14}`}H${x+w}${k?'':''}V96Z"/>`.replace(/L(\S+) (\S+)H(\S+)V96/,(q,u,v,z)=>`L${u} ${v}L${z} ${t+14}V96`);
+  a+=`<path fill="none" stroke="#F1F6FC" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="${k?`M${x+1} ${t+13}L${m} ${t-4}L${x+w-1} ${t+13}`:`M${x+1} ${t+13}H${x+6}M${x+8} ${t+4}H${x+13}M${x+15} ${t-4}H${x+w-15}M${x+w-13} ${t+4}H${x+w-8}M${x+w-6} ${t+13}H${x+w-1}`}"/>`;
+  for(let r=0;r<3;r++)for(let i=0;i<3;i++)a+=r===2&&i===1?`<path fill="#3A2430" d="M${m-4.5} 96V${84}Q${m} 78 ${m+4.5} 84V96Z"/>`:`<rect x="${x+w*(.2+.3*i)-3}" y="${t+21+r*(72-t)/3}" width="6" height="8.5" rx="1" fill="${(i+r+x)%3?'#FFE39A':'#2A3A55'}"/>`;
+  x+=w+1}
+  return `<svg class="foot" width="274" height="104" viewBox="0 0 274 104" aria-hidden="true">${a}<path d="M4 98.5H270" stroke="#F1F6FC" stroke-width="5" stroke-linecap="round"/></svg>`};
+
+/* Festone di carta lungo il bordo alto, e un albero della vita con due uccelli. */
+const lace=()=>{let a='';for(let i=0;i<9;i++)a+=`<g transform="translate(${i*46-12} 0)"><path fill-rule="evenodd" d="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z"/></g>`;
+  return `<svg style="left:0;top:0" width="390" height="42" viewBox="0 0 390 42" fill="${paper}">${a}</svg><svg style="right:18px;top:50px" width="50" height="50" viewBox="-13 -13 26 26" fill="${paper}">${rosette}</svg>`};
+const half='<path d="M.4 19H-3V100H.4Z"/><path d="M0 100H-20Q-18 92-3 91V78Q-22 80-34 66Q-18 62-3 72V58Q-20 58-29 45Q-14 42-3 52V38Q-14 36-20 25Q-8 24-3 32V20L-8 12L0 0Z"/><path d="M-32 60Q-44 60-50 50L-62 46L-51 43Q-46 36-39 42Q-34 47-26 40Q-25 54-32 60Z"/><circle cx="-24" cy="84" r="4"/><circle cx="-36" cy="32" r="3.5"/>';
+const holes='<path d="M-9 70Q-18 71-25 67Q-16 66-9 70ZM-9 50Q-17 50-22 47Q-14 46-9 50ZM-36 54Q-41 53-43 49Q-38 48-36 54Z"/><circle cx="-24" cy="84" r="1.5"/><circle cx="-47" cy="44.5" r="1"/>';
+const lifeTree=()=>`<svg class="foot" width="138" height="108" viewBox="-69 -2 138 108" aria-hidden="true">${[1,-1].map(s=>`<g transform="scale(${s} 1)"><g fill="${paper}">${half}</g><g fill="#0D1B2E">${holes}</g></g>`).join('')}<path fill="#0D1B2E" d="M0 8L-3 13L0 18L3 13Z"/></svg>`;
+
+const themes={
+  stella:{icon:star8,head:()=>hung(154,'<g class="small">'+strawStar(14,30)+'</g>'+thread(68,12)+zvizda(68,50)+pavuk(130,12)),foot:didukh},
+  paglia:{icon:strawIcon,head:()=>hung(154,'<g class="small">'+strawStar(12,46)+'</g>'+strawStar(136,34)+strawStar(38,24)+thread(86,6)+octa(86,6,22)+octa(64,32.4,9)+octa(108,32.4,9)+octa(86,58.8,11)+octa(75,72,5)+octa(97,72,5)+octa(86,85.2,5)),foot:didukh},
+  notte:{icon:star8,head:skyline,foot:rynok},
+  carta:{icon:paperIcon,head:lace,foot:lifeTree}};
+
+
+/* Addobbi della schermata del canto: ghirlanda sopra il testo, pendente accanto al titolo, paesaggio in basso. */
+const at=(x,y,s,a)=>`<g transform="translate(${x} ${y}) scale(${s})">${a}</g>`;
+const cord=(c,w)=>{let d='M-10 4';for(let i=0;i<5;i++)d+=`q43 ${w} 86 0`;return `<path d="${d}" fill="none" stroke="${c}" stroke-width="1.3"/>`};
+const wide=a=>`<svg width="100%" height="46" viewBox="0 0 390 46" preserveAspectRatio="xMidYMin slice">${a}</svg>`;
+const bulbs=()=>{let a='';for(let i=0;i<5;i++)for(const [f,y] of [[.2,12],[.5,17],[.8,12]]){const c=['#F2C94C','#E4556A','#6FB1F0'][(i*3+Math.round(f*3))%3];a+=`<circle cx="${-10+86*(i+f)}" cy="${y}" r="7" fill="${c}" opacity=".18"/><circle cx="${-10+86*(i+f)}" cy="${y}" r="3" fill="${c}"/>`}return a};
+const knots=f=>[0,1,2,3].map(i=>at(76+86*i,4,1,f(i))).join('');
+const single=(w,h,x)=>`<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${x}</svg>`;
+const put=(s,css)=>s.replace('<svg',`<svg style="${css}"`).replace('class="foot"','');
+const hills='<svg style="left:0;bottom:0" width="100%" height="60" viewBox="0 0 390 60" preserveAspectRatio="none"><path fill="#294a75" d="M0 60V34Q90 4 190 30T390 18V60Z"/><path fill="#c9d9ec" d="M0 60V46Q110 24 220 44T390 38V60Z"/></svg>';
+const extra={
+ stella:{garland:()=>wide(cord('#8a7a4a',26)+bulbs()+knots(()=>at(0,17,.36,zvizda(0,0)))),hang:()=>single(76,84,thread(38,12)+at(38,38,.78,zvizda(0,0))),ground:()=>hills+put(didukh(),'right:14px;bottom:6px;width:80px;height:76px')},
+ paglia:{garland:()=>wide(cord('#b8923c',24)+knots(i=>i%2?octa(0,0,12):strawStar(0,17))),hang:()=>single(76,84,strawStar(14,30)+pavuk(48,8)),ground:()=>hills+put(didukh(),'right:14px;bottom:6px;width:80px;height:76px')},
+ notte:{garland:()=>wide(cord('#3d5f8d',26)+bulbs()),hang:()=>single(76,84,thread(38,12)+at(38,38,.78,zvizda(0,0))),ground:()=>skyline().split('</svg>')[0].replace('bottom:8px','bottom:0')+'</svg>'},
+ carta:{garland:()=>lace().split('</svg>')[0]+'</svg>',hang:()=>`<svg width="70" height="70" viewBox="-13 -13 26 26" fill="${paper}">${rosette}</svg>`,ground:()=>put(lifeTree(),'right:14px;bottom:0;width:96px;height:75px')}};
+
+/* Le righe nell'ordine in cui si cantano: ogni segno di inizio riga diventa una riga nuova. */
+function unroll(s){
+ const rows=[];
+ for(const [t,l,w] of s.marks){if(w<=0)rows.push({t,l,ws:w===0?[t]:[]});else rows.at(-1).ws.push(t)}
+ rows.forEach((r,i)=>{r.end=rows[i+1]?.t??Math.min(s.sec*1000,r.t+6000);
+  const n=s.lines[r.l][0].map(w=>w[0].replace(/[^\p{L}]/gu,'').length||1);
+  if(r.ws.length!==n.length){const sum=n.reduce((a,b)=>a+b),d=Math.min(r.end-r.t,sum*300);let a=0;r.ws=n.map(k=>{const v=r.t+d*a/sum-(a?700:0);a+=k;return Math.max(r.t,v)})}});
+ return rows;
+}
+let rows=[],ys=[],slopes=[],els=[],T=0,dur=1,playing=!still.matches,shown=0,cur=-2,word=-2,peek=0,peekAt=0,H=400;
+const base={all:[21,17.5],cy:30,tr:28,it:26};
+const pen=document.createElement('canvas').getContext('2d');
+const width=(f,t)=>{pen.font=f;return pen.measureText(t).width};
+function build(){
+ const s=songs[S.song],m=S.mode;
+ rows=unroll(s);dur=s.sec*1000;
+ const room=$('stage').clientWidth-34;
+ const max=s.lines.map(([w])=>Math.min(24,20*room/width('600 20px Roboto',w.map(x=>x[0]).join(' ')),20*room/width('italic 16.7px Roboto',w.map(x=>x[1]).join(' '))));
+ const all=Math.min(...max);
+ $('track').className=m==='all'?'':'one';
+ $('track').innerHTML=rows.map((r,i)=>{const [w,it]=s.lines[r.l],c=S.fit==='song'?all:Math.min(22,max[r.l]);
+  const face=(k,cls,size)=>`<span class="${cls}" style="font-size:${size.toFixed(2)}px">${w.map(x=>`<span class="w">${x[k]}</span>`).join(' ')}</span>`;
+  return `<button class="row" data-i="${i}">${m==='all'||m==='cy'?face(0,'cy',m==='cy'?base.cy:c):''}${m==='all'||m==='tr'?face(1,'tr',m==='tr'?base.tr:c*.835):''}${m==='all'||m==='it'?`<span class="it"${m==='it'?` style="font-size:${base.it}px"`:''}>${it}</span>`:''}</button>`}).join('')+`<div class="end">${S.deco==='off'?'':themes[S.theme].foot()}</div>`;
+ els=[...$('track').querySelectorAll('.row')];measure();cur=word=-2;
+}
+function measure(){
+ H=$('stage').clientHeight;
+ ys=els.map(e=>e.offsetTop);
+ /* Curva monotona (Fritsch-Carlson): passa da ogni inizio riga e non torna mai indietro. */
+ const n=rows.length,d=[];for(let i=0;i<n-1;i++)d.push((ys[i+1]-ys[i])/(rows[i+1].t-rows[i].t));
+ slopes=rows.map((_,i)=>i===0?d[0]:i===n-1?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));
+}
+const ease=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+function place(t){
+ const n=rows.length;let i=rows.findLastIndex(r=>r.t<=t);
+ if(S.flow==='step'){const j=rows.findLastIndex(r=>r.t-450<=t);return j<=0?ys[0]:ys[j-1]+(ys[j]-ys[j-1])*ease((t-rows[j].t+450)/900)}
+ if(i<0)return ys[0]-Math.min(70,(rows[0].t-t)*slopes[0]);
+ if(i===n-1)return ys[i]+(els[i].offsetHeight+40)*ease((t-rows[i].t)/9000);
+ const h=rows[i+1].t-rows[i].t,u=(t-rows[i].t)/h,a=u*u,b=a*u;
+ return ys[i]*(2*b-3*a+1)+slopes[i]*h*(b-2*a+u)+ys[i+1]*(3*a-2*b)+slopes[i+1]*h*(b-a);
+}
+function paint(dt){
+ const want=place(T);shown+=(want-shown)*(dt?1-Math.exp(-dt*9):1);
+ if(performance.now()-peekAt>2500)peek*=Math.exp(-dt*4);
+ $('track').style.transform=`translate3d(0,${(H*.36-shown-peek).toFixed(2)}px,0)`;
+ const c=rows.findLastIndex(r=>r.t<=T);
+ if(c!==cur){cur=c;word=-2;els.forEach((e,i)=>{e.className='row'+(i===c?' cur':i<c?' past':'');if(i!==c)for(const w of e.querySelectorAll('.w'))w.className='w'})}
+ if(c>=0){const k=T>rows[c].end+800?-1:rows[c].ws.findLastIndex(t=>t<=T);if(k!==word){word=k;for(const f of els[c].querySelectorAll('.cy,.tr'))[...f.children].forEach((w,i)=>w.className='w'+(i===k?' on':k>=0&&i>k?' next':''))}}
+ if(document.activeElement!==$('seek')||playing)$('seek').value=T;
+ $('time').textContent=clock(T)+' / '+clock(dur);
+}
+function go(t){T=Math.max(0,Math.min(dur,t));peek=0}
+function start(){const s=songs[S.song];$('title').textContent=s.title;$('note').textContent=s.note;build();$('seek').max=dur;T=Math.max(0,rows[0].t-1500);shown=place(T);paint(0)}
+function dress(){$('phone').className='phone '+S.deco;const x=extra[S.theme];$('garland').innerHTML=x.garland();$('hang').innerHTML=x.hang();$('ground').innerHTML=x.ground()}
+const what={'river,rich':'Il testo scorre piano senza fermarsi. Ghirlanda, ornamento in alto, paesaggio in basso.','river,light':'Il testo scorre piano senza fermarsi. Solo la ghirlanda: si vedono più righe.','step,rich':'Il testo sta fermo e scivola a ogni nuova riga. Addobbi come nella prima.'};
+function controls(){const v=S.flow+','+S.deco;for(const b of $('ver').children)b.setAttribute('aria-pressed',b.dataset.v===v);
+ $('what').textContent=what[v]||'Una tua combinazione, scelta in «Altre prove».';
+for(const g of ['song','mode','flow','fit','deco','theme','flakes'])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v===S[g]);
+ $('play').innerHTML=svg(playing?'pause':'play',22);$('play').setAttribute('aria-label',playing?'Pausa':'Ascolta')}
+
+/* Tre sprite disegnati una volta sola, poi soltanto copiati a ogni fotogramma. */
+const dpr=Math.min(devicePixelRatio||1,3);
+function sprite(size,paint){const c=document.createElement('canvas');c.width=c.height=Math.ceil(size*dpr);const g=c.getContext('2d');g.scale(dpr,dpr);g.translate(size/2,size/2);paint(g,size/2);return c}
+const dot=soft=>(g,r)=>{const f=g.createRadialGradient(0,0,0,0,0,r);f.addColorStop(0,'#fff');f.addColorStop(soft,'#fff');f.addColorStop(1,'#fff0');g.fillStyle=f;g.fillRect(-r,-r,2*r,2*r)};
+const crystal=(g,r)=>{g.strokeStyle='#fff';g.lineCap='round';g.lineWidth=1.3;for(let i=0;i<6;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-r+1);g.moveTo(-r*.3,-r*.82);g.lineTo(0,-r*.55);g.lineTo(r*.3,-r*.82);g.stroke()}};
+const kinds={
+  far:{img:sprite(8,dot(.3)),size:[3,4.5],speed:[16,24],sway:[5,10],alpha:[.35,.55]},
+  mid:{img:sprite(14,dot(.45)),size:[5.5,8],speed:[28,40],sway:[10,18],alpha:[.55,.8]},
+  near:{img:sprite(22,crystal),size:[14,20],speed:[42,58],sway:[16,28],alpha:[.65,.9]}};
+let seed=24;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},pick=([a,b])=>a+(b-a)*rnd();
+/* Ogni sei fiocchi: uno vicino, due medi, tre lontani. */
+const flakes=Array.from({length:54},(_,i)=>{const kind=['near','far','mid','far','mid','far'][i%6],k=kinds[kind];
+  return{kind,x:rnd(),y:rnd(),size:pick(k.size),v:pick(k.speed),sway:pick(k.sway),a:pick(k.alpha),w:.5+rnd()*.6,p:rnd()*6.28,spin:(rnd()-.5)*.8}});
+
+
+const cv=$('snow'),g=cv.getContext('2d');let W=0,HH=0,sky=20,top0=0;
+function snow(){
+ g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,cv.width,cv.height);if(S.flakes==='off')return;
+ for(const f of flakes.slice(0,36)){const m=24,y=(f.y*(HH+2*m)+f.v*sky)%(HH+2*m)-m,x=f.x*W+f.sway*Math.sin(f.w*sky+f.p),a=f.kind==='near'?f.spin*sky:0;
+  /* Sul testo i fiocchi si attenuano, i cristalli grandi quasi spariscono. */
+  const over=S.flakes==='soft'?ease((y-top0+30)/90):0,k=1-over*(f.kind==='near'?.85:.5);
+  const c=Math.cos(a)*dpr,s=Math.sin(a)*dpr;g.setTransform(c,s,-s,c,x*dpr,y*dpr);g.globalAlpha=f.a*k;g.drawImage(kinds[f.kind].img,-f.size/2,-f.size/2,f.size,f.size)}
+}
+function resize(){const r=$('phone');W=r.clientWidth;HH=r.clientHeight;top0=$('stage').offsetTop;cv.width=Math.round(W*dpr);cv.height=Math.round(HH*dpr);build();shown=place(T);paint(0);snow()}
+let last=0;
+function tick(now){requestAnimationFrame(tick);const dt=Math.min((now-last)/1000,.1);last=now;
+ if(playing){T+=dt*1000;if(T>=dur){T=dur;playing=false;controls()}}
+ if(!still.matches)sky+=dt;paint(dt);snow()}
+
+$('song').innerHTML=songs.map((s,i)=>`<button data-v="${i}">${s.label}</button>`).join('');
+$('back').innerHTML=svg('back',18)+'Canti';$('tempi').innerHTML=svg('timer',18)+'Tempi';$('other').innerHTML=svg('swap',18)+'Altra versione';$('rew').innerHTML=svg('fwd',26,1);$('fwd').innerHTML=svg('fwd',26);
+for(const k of ['song','mode','flow','fit','deco','theme','flakes'])$(k).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[k]=b.dataset.v;controls();
+ if(k==='song')start();else if(k==='flakes')snow();else{if(k==='deco'||k==='theme')dress();if(k!=='flow'){top0=$('stage').offsetTop;build();shown=place(T);paint(0)}}};
+$('ver').onclick=e=>{const b=e.target.closest('button');if(!b)return;[S.flow,S.deco]=b.dataset.v.split(',');controls();dress();top0=$('stage').offsetTop;build();shown=place(T);paint(0)};
+$('play').onclick=()=>{if(T>=dur)go(0);playing=!playing;controls()};
+$('rew').onclick=()=>go(T-5000);$('fwd').onclick=()=>go(T+5000);$('seek').oninput=e=>go(+e.target.value);
+let drag=null,moved=0;const st=$('stage');
+st.onpointerdown=e=>{drag=e.clientY;moved=0};
+addEventListener('pointermove',e=>{if(drag===null)return;const d=drag-e.clientY;drag=e.clientY;moved+=Math.abs(d);if(moved>6){peek+=d;peekAt=performance.now()}});
+for(const n of ['pointerup','pointercancel'])addEventListener(n,()=>drag=null);
+st.addEventListener('wheel',e=>{e.preventDefault();peek+=e.deltaY;peekAt=performance.now()},{passive:false});
+$('track').onclick=e=>{const b=e.target.closest('.row');if(b&&moved<=6)go(rows[b.dataset.i].t)};
+still.addEventListener('change',()=>{if(still.matches){playing=false;controls()}});
+dress();controls();start();
+const ro=new ResizeObserver(resize);ro.observe($('phone'));
+document.fonts.load('600 20px Roboto','жa').then(()=>document.fonts.load('italic 17px Roboto','aỳ')).then(()=>document.fonts.ready).then(resize);
+requestAnimationFrame(t=>{last=t;tick(t)});
+}</script></body></html>
