@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cover star. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="26dp"
+    android:height="26dp"
+    android:viewportWidth="26"
+    android:viewportHeight="26">
+    <group android:translateX="13" android:translateY="13">
+        <group android:rotation="0">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+        <group android:rotation="45">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+        <group android:rotation="90">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+        <group android:rotation="135">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+        <group android:rotation="180">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+        <group android:rotation="225">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+        <group android:rotation="270">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+        <group android:rotation="315">
+            <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+                android:pathData="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z" />
+        </group>
+    </group>
+</vector>

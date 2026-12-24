@@ -10,8 +10,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.graphics.asAndroidBitmap
+import it.koliada.app.data.Decor
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
 import it.koliada.app.data.lineAt
@@ -71,6 +75,8 @@ class UiScreenshotTest {
         override fun setTitleMode(m: Mode) = set(u.copy(titleMode = m))
         override fun playSong(song: Song) = set(u.copy(song = song, status = Status.READY, isPlaying = !(u.song?.id == song.id && u.isPlaying)))
         override fun clearCache() {}
+        override fun setSnow(v: Boolean) = set(u.copy(snow = v))
+        override fun setDecor(v: Decor) = set(u.copy(decor = v))
         override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 
@@ -126,6 +132,32 @@ class UiScreenshotTest {
         rule.onNodeWithContentDescription("Chiudi").assertDoesNotExist()
         rule.onNodeWithText("Italiano").performClick()
         rule.onNodeWithText("Buona sera a te").assertExists()
+    }
+
+    /** Every set of decorations, at the top and at the end of the list. */
+    @Test fun decorations() {
+        var ui by mutableStateOf(ready.copy(song = null, status = Status.IDLE, isPlaying = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(fake, ui, {}, {}) } } }
+        Decor.entries.forEach { d ->
+            ui = ui.copy(decor = d)
+            rule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+            shot("12-decor-${d.name.lowercase()}")
+            rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size)
+            shot("12-decor-${d.name.lowercase()}-end")
+        }
+    }
+
+    @Test fun christmasSettings() {
+        var ui by mutableStateOf(ready)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
+        rule.onNodeWithText("Neve nella home").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(!ui.snow)
+        rule.onNodeWithText("Carta ritagliata").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(ui.decor == Decor.CARTA)
     }
 
     @Test fun playerAndInteractions() {

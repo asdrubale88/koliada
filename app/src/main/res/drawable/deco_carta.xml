@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cut paper festoon (vytynanka), repeats every 414. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="414dp"
+    android:height="42dp"
+    android:viewportWidth="414"
+    android:viewportHeight="42">
+    <group android:translateX="12" android:translateY="0">
+        <group android:translateX="-12" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="34" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="80" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="126" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="172" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="218" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="264" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="310" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+        <group android:translateX="356" android:translateY="0">
+            <path android:fillColor="#FFF3EEE2" android:fillType="evenOdd"
+                android:pathData="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z" />
+        </group>
+    </group>
+</vector>
