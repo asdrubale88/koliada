@@ -14,13 +14,13 @@ import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -38,14 +38,21 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
@@ -71,6 +78,7 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
     val density = LocalDensity.current
     var wordSheet by remember { mutableStateOf<Word?>(null) }
     var editor by remember { mutableStateOf(false) }
+    var note by remember { mutableStateOf(false) }
     // Per-line face in single-language modes: tapping a line rotates it.
     val rotation = remember(song.id, ui.mode) { mutableStateMapOf<Int, Int>() }
 
@@ -91,32 +99,25 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
     val lit = remember { Animatable(if (arriving) 0f else 1f) }
     LaunchedEffect(Unit) { lit.animateTo(1f, tween(1600, easing = LinearEasing)) }
     val swing = rememberSwing(ui, arriving)
-    val growing = { opening?.growing == true }
     Box(Modifier.fillMaxSize()) {
         if (ui.snow && opening == null) Snow(Modifier.fillMaxSize()) { textTop }
         Column(Modifier.fillMaxSize().padding(top = top)) {
             // As in the library: a ready image, so that a snow frame does not draw all of this again.
             Column(if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier) {
-                Row(Modifier.entering(opening, 0).fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    TextButton(onClick = onBack) { Ph(R.drawable.ph_caret_left, tint = K.gold, size = 20.dp); Text("Canti", color = K.gold) }
-                    Spacer(Modifier.weight(1f))
-                    if (ui.status == Status.READY && !ui.syncing && !ui.refining) TextButton({ editor = !editor }) { Ph(R.drawable.ph_timer, tint = if (editor) K.gold else K.mut, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Tempi", color = if (editor) K.gold else K.mut) }
-                    if (ui.candidates.size > 1) TextButton(onClick = vm::otherVersion) { Ph(R.drawable.ph_swap, tint = K.gold, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Altra versione", color = K.gold) }
+                Column(Modifier.entering(opening, 0).part(opening?.screen, Part.BOX).fillMaxWidth()) {
+                    TopRow(
+                        vm, ui, song, onBack, note, { note = !note }, editor, { editor = !editor },
+                        canTime = ui.status == Status.READY && !ui.syncing && !ui.refining, canSwap = ui.candidates.size > 1,
+                        title = Modifier.part(opening?.screen, Part.TITLE) { opening?.growing == true },
+                    )
+                    AnimatedVisibility(
+                        note,
+                        enter = if (ui.calm) expandVertically(tween(250)) + fadeIn(tween(250)) else EnterTransition.None,
+                        exit = if (ui.calm) shrinkVertically(tween(200)) + fadeOut(tween(150)) else ExitTransition.None,
+                    ) { SongNote(song, ui) { note = false } }
                 }
-                Box(Modifier.entering(opening, 1).part(opening?.screen, Part.BOX).fillMaxWidth()) {
-                    if (rich) HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(end = 12.dp), swing)
-                    Column(Modifier.padding(horizontal = 16.dp).padding(end = if (rich) ORNAMENT else 0.dp)) {
-                        Text(song.title, Modifier.part(opening?.screen, Part.TITLE, growing), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
-                        // Only when the title has landed above it.
-                        Box(Modifier.graphicsLayer { alpha = if (growing()) ease((opening!!.progress - .74f) / .2f) else 1f }) { SongNote(song.note, song.noteUk) }
-                    }
-                }
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.entering(opening, 2)) { AudioCard(vm, ui, opening) }
-                val modes = listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
-                Segments(modes, ui.mode, vm::setMode, ui.calm, Modifier.entering(opening, 3).padding(horizontal = 16.dp, vertical = 4.dp), 12.sp)
             }
-            BoxWithConstraints(Modifier.weight(1f).entering(opening, 4).fillMaxWidth().clipToBounds().onGloballyPositioned { textTop = it.positionInParent().y + with(density) { top.toPx() }; opening?.textTop = textTop }) {
+            BoxWithConstraints(Modifier.weight(1f).entering(opening, 1).fillMaxWidth().clipToBounds().onGloballyPositioned { textTop = it.positionInParent().y + with(density) { top.toPx() }; opening?.textTop = textTop }) {
                 val garland = ui.decor != Decor.NONE && !recording
                 // No landscape where it would take the place of the text.
                 val ground = rich && !recording && maxHeight >= 300.dp
@@ -165,10 +166,22 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                     // Room below the last line, so that it too can reach the top.
                     item { Spacer(Modifier.fillParentMaxHeight(.75f)) }
                 }
-                if (garland) Garland(ui.decor) { lit.value }
+                if (garland) Garland(ui.decor, free = if (rich) 80.dp else 0.dp) { lit.value }
+                if (rich && !recording) {
+                    // White on white it would be lost: over the paper lace it hangs lower.
+                    val drop = if (ui.decor == Decor.CARTA) 32.dp else 0.dp
+                    val small = Modifier.graphicsLayer { scaleX = .62f; scaleY = .62f; transformOrigin = TransformOrigin(1f, 0f) }
+                    HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(top = drop, end = 10.dp).then(small), swing)
+                }
             }
-            if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) Box(Modifier.entering(opening, 5)) { SyncBar(vm, ui) { editor = false } }
-            NextBar(vm, ui, song)
+            Column(
+                Modifier.entering(opening, 3).fillMaxWidth().background(K.card, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 4.dp),
+            ) {
+                if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) SyncBar(vm, ui) { editor = false }
+                NextBar(vm, ui, song)
+                Player(vm, ui, opening)
+            }
         }
     }
 
@@ -176,9 +189,10 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
 }
 
 @Composable
-private fun AudioCard(vm: PlayerActions, ui: PlayerUi, opening: SongOpening?) {
+private fun Player(vm: PlayerActions, ui: PlayerUi, opening: SongOpening?) {
     val ctx = LocalContext.current
-    Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (ui.snow) K.card.copy(alpha = .72f) else K.card).padding(12.dp)) {
+    // As tall while the audio is being prepared: the text does not move when it is ready.
+    Column(Modifier.fillMaxWidth().heightIn(min = 90.dp).padding(horizontal = 16.dp, vertical = 4.dp), verticalArrangement = Arrangement.Center) {
         when (ui.status) {
             Status.LOADING, Status.IDLE -> Row(verticalAlignment = Alignment.CenterVertically) {
                 CircularProgressIndicator(Modifier.size(20.dp), color = K.gold, strokeWidth = 2.dp)
@@ -196,11 +210,9 @@ private fun AudioCard(vm: PlayerActions, ui: PlayerUi, opening: SongOpening?) {
                 }
             }
             Status.READY -> {
-                Text(ui.videoTitle, color = K.txt, fontSize = 13.sp, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                if (ui.uploader.isNotBlank()) Text(ui.uploader, color = K.mut, fontSize = 11.sp, maxLines = 1)
                 var drag by remember { mutableStateOf<Float?>(null) }
                 Slider(
-                    modifier = Modifier.part(opening?.screen, Part.LINE),
+                    modifier = Modifier.part(opening?.screen, Part.LINE).height(32.dp),
                     value = drag ?: if (ui.durMs > 0) ui.posMs.toFloat() / ui.durMs else 0f,
                     onValueChange = { drag = it },
                     onValueChangeFinished = { drag?.let { vm.seekTo((it * ui.durMs).toLong()) }; drag = null },
@@ -253,7 +265,7 @@ private fun NextBar(vm: PlayerActions, ui: PlayerUi, song: Song) {
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Tra poco", color = K.mut, fontSize = 12.sp)
-                Text(titleIn(next, ui.titleMode, ui.showAccents), color = K.txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                Text(titleIn(next, ui.titleMode, ui.showAccents), color = K.txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
             TextButton(vm::cancelNext) { Text("Annulla", color = K.mut) }
             TextButton({ vm.move(1) }) { Text("Vai ora", color = K.gold) }
@@ -261,14 +273,14 @@ private fun NextBar(vm: PlayerActions, ui: PlayerUi, song: Song) {
     }
 }
 
-private val Color2 = androidx.compose.ui.graphics.Color(0xFF2B4466)
+private val Color2 = Color(0xFF2B4466)
 
 @Composable
 private fun SyncBar(vm: PlayerActions, ui: PlayerUi, onClose: () -> Unit) {
     if (ui.status != Status.READY) return
     val ctx = LocalContext.current
     val any = ui.marks.isNotEmpty()
-    val gold = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = androidx.compose.ui.graphics.Color.Black)
+    val gold = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = Color.Black)
     Column(Modifier.fillMaxWidth().background(K.card).padding(horizontal = 12.dp, vertical = 6.dp)) {
         if (ui.syncing) Row(verticalAlignment = Alignment.CenterVertically) {
             Button(onClick = { vm.tapLine(ui.current) }, modifier = Modifier.weight(1f).height(52.dp), colors = gold) {
@@ -308,21 +320,74 @@ private fun SyncBar(vm: PlayerActions, ui: PlayerUi, onClose: () -> Unit) {
     }
 }
 
+/** Everything the song needs besides the player, in one row. Buttons that cannot be used keep their place, so the title never moves. */
 @Composable
-private fun SongNote(it: String, uk: String) {
-    var open by remember { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().clickable { open = !open }.animateContentSize().padding(vertical = 4.dp)) {
-        if (!open) {
-            Text(it, fontSize = 12.sp, color = K.mut, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-        } else {
-            Text("Italiano", fontSize = 11.sp, color = K.gold, fontWeight = FontWeight.SemiBold)
-            Text(it, fontSize = 13.sp, color = K.txt)
-            Spacer(Modifier.height(8.dp))
-            Text("Українською", fontSize = 11.sp, color = K.gold, fontWeight = FontWeight.SemiBold)
-            Text(uk, fontSize = 13.sp, color = K.txt)
+private fun TopRow(
+    vm: PlayerActions, ui: PlayerUi, song: Song, onBack: () -> Unit, note: Boolean, onNote: () -> Unit,
+    editor: Boolean, onEditor: () -> Unit, canTime: Boolean, canSwap: Boolean, title: Modifier,
+) {
+    Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        TopButton(R.drawable.ph_caret_left, "Torna ai canti", onClick = onBack)
+        Row(
+            Modifier.weight(1f).heightIn(min = 48.dp).clickable(onClickLabel = if (note) "Chiudi la descrizione" else "Apri la descrizione", role = Role.Button, onClick = onNote),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            SongTitle(song.title, title.weight(1f, fill = false))
+            Ph(if (note) R.drawable.ph_caret_up else R.drawable.ph_caret_down, Modifier.padding(start = 3.dp), K.mut, 16.dp)
         }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Center) {
-            Ph(if (open) R.drawable.ph_caret_up else R.drawable.ph_caret_down, tint = K.mut, size = 18.dp)
+        TopButton(R.drawable.ph_timer, "Tempi", if (editor) K.gold else K.mut, canTime, onEditor)
+        TopButton(R.drawable.ph_swap, "Altra versione", enabled = canSwap, onClick = vm::otherVersion)
+        Box {
+            var open by remember { mutableStateOf(false) }
+            TopButton(R.drawable.ph_list, "Viste") { open = true }
+            DropdownMenu(open, { open = false }, shape = RoundedCornerShape(20.dp), containerColor = K.card2) {
+                Text("Cosa mostrare", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = K.mut, fontSize = 13.sp)
+                listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano").forEach { (mode, label) ->
+                    val chosen = mode == ui.mode
+                    Box(
+                        Modifier.padding(horizontal = 8.dp).widthIn(min = 200.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+                            .background(if (chosen) K.gold else Color.Transparent)
+                            .selectable(chosen, role = Role.RadioButton) { vm.setMode(mode); open = false }.padding(horizontal = 14.dp),
+                        contentAlignment = Alignment.CenterStart,
+                    ) { Text(label, color = if (chosen) Color.Black else K.txt, fontSize = 16.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }
+                }
+            }
+        }
+    }
+}
+
+private val TOP_BUTTON = 40.dp
+
+/** What the row takes from the width of the title: its margins, four buttons and the arrow. */
+internal val TITLE_SIDES = 8.dp + TOP_BUTTON * 4 + 19.dp
+
+/** One line for most songs; the longest titles take two, in the same height. */
+@Composable
+internal fun SongTitle(text: String, modifier: Modifier) =
+    Text(text, modifier, maxLines = 2, overflow = TextOverflow.Ellipsis, style = LocalTextStyle.current.merge(SONG_TITLE))
+
+internal val SONG_TITLE = TextStyle(color = K.txt, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
+
+@Composable
+private fun TopButton(icon: Int, label: String, tint: Color = K.gold, enabled: Boolean = true, onClick: () -> Unit) {
+    Box(
+        Modifier.size(TOP_BUTTON, 48.dp).clip(CircleShape).clickable(enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Ph(icon, tint = if (enabled) tint else tint.copy(alpha = .35f), size = 22.dp) }
+}
+
+/** The story of the song in both languages, and which video is playing. */
+@Composable
+private fun SongNote(song: Song, ui: PlayerUi, onClose: () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = "Chiudi la descrizione", onClick = onClose).padding(horizontal = 16.dp, vertical = 4.dp)) {
+        listOf("Italiano" to song.note, "Українською" to song.noteUk).forEach { (language, text) ->
+            Text(language, fontSize = 11.sp, color = K.gold, fontWeight = FontWeight.SemiBold)
+            Text(text, Modifier.padding(bottom = 8.dp), fontSize = 13.sp, color = K.txt)
+        }
+        if (ui.status == Status.READY) {
+            Text("Video", fontSize = 11.sp, color = K.gold, fontWeight = FontWeight.SemiBold)
+            Text(listOf(ui.videoTitle, ui.uploader).filter { it.isNotBlank() }.joinToString(" · "), Modifier.padding(bottom = 4.dp), fontSize = 13.sp, color = K.mut)
         }
     }
 }
@@ -354,8 +419,8 @@ private fun WordSheet(w: Word, accents: Boolean, onDismiss: () -> Unit) {
                     if (ok) e!!.speak(clean, TextToSpeech.QUEUE_FLUSH, null, "w") else
                         Toast.makeText(ctx, "Voce ucraina non installata (Impostazioni → Sintesi vocale)", Toast.LENGTH_LONG).show()
                 },
-                colors = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = androidx.compose.ui.graphics.Color.Black),
-            ) { Ph(R.drawable.ph_speaker_high, tint = androidx.compose.ui.graphics.Color.Black, size = 20.dp); Spacer(Modifier.width(8.dp)); Text("Ascolta la parola") }
+                colors = ButtonDefaults.buttonColors(containerColor = K.gold, contentColor = Color.Black),
+            ) { Ph(R.drawable.ph_speaker_high, tint = Color.Black, size = 20.dp); Spacer(Modifier.width(8.dp)); Text("Ascolta la parola") }
         }
     }
 }

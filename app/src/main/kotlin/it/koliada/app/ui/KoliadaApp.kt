@@ -107,7 +107,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Uni
             NavBar(pill, tab, ui.calm) { tab = it }
         }
         if (inSong) {
-            Box(Modifier.fillMaxSize().songLayer(opening).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+            Box(Modifier.fillMaxSize().songLayer(opening)) {
                 // The next song may start with the screen open: nothing of the one before must stay.
                 key(song.id) { PlayerScreen(vm, ui, opening::hide, opening) }
             }

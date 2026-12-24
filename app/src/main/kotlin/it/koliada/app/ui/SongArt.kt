@@ -27,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import it.koliada.app.R
 import it.koliada.app.data.Decor
@@ -36,16 +37,13 @@ import kotlin.math.ceil
 
 internal val GARLAND = 46.dp
 internal val GROUND = 90.dp
-/** Room kept free beside the title for the hanging ornament. */
-internal val ORNAMENT = 80.dp
-
 private val straw = Color(0xFFE6CC82)
 private val red = Color(0xFFD8344A)
 private val lights = listOf(Color(0xFFF2C94C), Color(0xFFE4556A), Color(0xFF6FB1F0))
 
-/** A garland along the upper edge of the text. As [lit] goes from 0 to 1 it comes down and its lights turn on one by one. */
+/** A garland along the upper edge of the text, leaving the last [free] of it without pendants. As [lit] goes from 0 to 1 it comes down and its lights turn on one by one. */
 @Composable
-internal fun Garland(decor: Decor, modifier: Modifier = Modifier, lit: () -> Float = { 1f }) {
+internal fun Garland(decor: Decor, modifier: Modifier = Modifier, free: Dp = 0.dp, lit: () -> Float = { 1f }) {
     if (decor == Decor.NONE) return
     @Suppress("NAME_SHADOWING") val modifier = modifier.graphicsLayer { translationY = -GARLAND.toPx() * (1 - ease(lit() / .25f)) }
     if (decor == Decor.CARTA) { Frieze(R.drawable.deco_carta, modifier, startAt = (-12).dp); return }
@@ -70,7 +68,7 @@ internal fun Garland(decor: Decor, modifier: Modifier = Modifier, lit: () -> Flo
                 drawCircle(color.copy(alpha = .18f * on), 7.dp.toPx(), at)
                 drawCircle(color.copy(alpha = .15f + .85f * on), 3.dp.toPx(), at)
             }
-            if (i > 0) when (decor) {
+            if (i > 0 && x < size.width - free.toPx()) when (decor) {
                 Decor.STELLA -> {
                     val s = Size(30.dp.toPx(), 37.5.dp.toPx())
                     translate(x - s.width / 2, top + 2.dp.toPx()) { with(star) { draw(s) } }

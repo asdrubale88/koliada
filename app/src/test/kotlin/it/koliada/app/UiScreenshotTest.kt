@@ -4,7 +4,9 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
+import androidx.compose.ui.test.isPopup
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onAllNodesWithText
@@ -109,8 +111,8 @@ class UiScreenshotTest {
         override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 
-    private fun shot(name: String) {
-        val bmp = rule.onRoot().captureToImage().asAndroidBitmap()
+    private fun shot(name: String, of: SemanticsNodeInteraction = rule.onRoot()) {
+        val bmp = of.captureToImage().asAndroidBitmap()
         val f = File("build/screenshots/$name.png").also { it.parentFile.mkdirs() }
         f.outputStream().use { bmp.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         assertTrue(f.length() > 2000)
@@ -140,7 +142,7 @@ class UiScreenshotTest {
         // Once the times exist, the editing bar stays out of the way until "Tempi" is pressed.
         rule.onNodeWithText("Segue l'audio · 6 segni").assertDoesNotExist()
         shot("10-marked-times")
-        rule.onNodeWithText("Tempi").performClick()
+        rule.onNodeWithContentDescription("Tempi").performClick()
         rule.onNodeWithText("Segue l'audio · 6 segni").assertExists()
         rule.onNodeWithText("Affina").assertExists()
         shot("11-times-menu")
@@ -298,11 +300,18 @@ class UiScreenshotTest {
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         shot("2-player-all")
+        rule.onNodeWithText("Pronuncia").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Viste").performClick()
+        rule.waitForIdle()
+        shot("2b-views-menu", rule.onNode(isPopup()))
         rule.onNodeWithText("Pronuncia").performClick()
         rule.waitForIdle()
         assertTrue(ui.mode == Mode.TR)
+        rule.onNodeWithText("Pronuncia").assertDoesNotExist()
         shot("3-player-pronunciation")
+        rule.onNodeWithContentDescription("Viste").performClick()
         rule.onNodeWithText("Кирилиця").performClick()
+        rule.waitForIdle()
         shot("4-player-cyrillic")
         rule.onNodeWithText("Sincronizza").performClick()
         rule.waitForIdle()
@@ -328,10 +337,11 @@ class UiScreenshotTest {
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         rule.onNodeWithText("Українською").assertDoesNotExist()
-        rule.onNodeWithText(Songs.byId("shchedryk")!!.note).performClick()
+        rule.onNodeWithText(Songs.byId("shchedryk")!!.title).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Українською").assertExists()
         rule.onNodeWithText(Songs.byId("shchedryk")!!.noteUk).assertExists()
+        rule.onNodeWithText("Lviv National Opera", substring = true).assertExists()
         shot("9-note-expanded")
     }
 
@@ -341,6 +351,9 @@ class UiScreenshotTest {
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         rule.onNodeWithText("Audio non disponibile").assertExists()
         shot("6-player-error")
+        ui = ready.copy(song = Songs.all.maxBy { it.title.length }, status = Status.LOADING)
+        rule.waitForIdle()
+        shot("6b-long-title-loading")
     }
 
     @Test fun settings() {
@@ -394,7 +407,7 @@ class UiScreenshotTest {
         assertTrue(state.song == Songs.all[2])
         state = state.copy(nextIn = 5)
         rule.waitForIdle()
-        rule.onNodeWithText("Canti").performClick()
+        rule.onNodeWithContentDescription("Torna ai canti").performClick()
         rule.waitForIdle()
         assertTrue("leaving the song stops the countdown", state.nextIn == null)
     }
@@ -407,18 +420,18 @@ class UiScreenshotTest {
         for (o in Opening.entries) {
             state = state.copy(opening = o)
             rule.waitForIdle()
-            rule.onNodeWithText("Tempi").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Tempi").assertDoesNotExist()
             rule.mainClock.autoAdvance = false
             rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) }
             for ((i, ms) in listOf(120L, 100L, 100L, 150L).withIndex()) { rule.mainClock.advanceTimeBy(ms); shot("17-open-${o.name.lowercase()}-$i") }
             rule.mainClock.autoAdvance = true
             rule.waitForIdle()
-            rule.onNodeWithText("Tempi").assertExists()
+            rule.onNodeWithContentDescription("Tempi").assertExists()
             rule.onNodeWithText("Opzioni").assertDoesNotExist()
             shot("17-open-${o.name.lowercase()}-end")
-            rule.onNodeWithText("Canti").performClick()
+            rule.onNodeWithContentDescription("Torna ai canti").performClick()
             rule.waitForIdle()
-            rule.onNodeWithText("Tempi").assertDoesNotExist()
+            rule.onNodeWithContentDescription("Tempi").assertDoesNotExist()
             rule.onNodeWithText("Opzioni").assertExists()
         }
     }
@@ -443,7 +456,7 @@ class UiScreenshotTest {
             state = state.copy(opening = o)
             rule.waitForIdle()
             check("$o open") { rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) } }
-            check("$o close") { rule.onNodeWithText("Canti").performClick() }
+            check("$o close") { rule.onNodeWithContentDescription("Torna ai canti").performClick() }
         }
     }
 
@@ -479,8 +492,33 @@ class UiScreenshotTest {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         assertTrue(ui().song?.id == Songs.all[1].id)
-        rule.onNodeWithText("Altra versione").assertExists()
+        rule.onNodeWithContentDescription("Altra versione").assertExists()
         rule.onNodeWithText("Opzioni").assertDoesNotExist()
+    }
+
+    /** A title that takes two lines in the song has one in the bar and in the row: it must leave them on one line. */
+    @Test fun openingWithALongTitle() {
+        val song = Songs.all.maxBy { it.title.length }
+        var state by mutableStateOf(singing.copy(song = song, marks = song.presetMarks, snow = false))
+        val fake = Fake({ state }) { state = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, state) { fake.playSong(it) } } }
+        fun frames(name: String) {
+            for ((i, ms) in listOf(48L, 48L, 64L, 64L, 80L).withIndex()) { rule.mainClock.advanceTimeBy(ms); shot("22-long-$name-$i") }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) }
+        frames("bar")
+        rule.onNodeWithContentDescription("Torna ai canti").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onAllNodesWithText(song.title)[0].performClick()
+        frames("row")
+        rule.onNodeWithContentDescription("Tempi").assertExists()
     }
 
     /** The finger opens the song by pulling the bar up and closes it by pulling the title down; a short pull goes back. */
@@ -488,14 +526,14 @@ class UiScreenshotTest {
         app(singing)
         fun pull(from: Float, to: Float, ms: Long) { rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * .4f, height * from), androidx.compose.ui.geometry.Offset(width * .4f, height * to), ms) }; rule.waitForIdle() }
         pull(.84f, .75f, 900)
-        rule.onNodeWithText("Tempi").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Tempi").assertDoesNotExist()
         pull(.84f, .3f, 500)
-        rule.onNodeWithText("Tempi").assertExists()
+        rule.onNodeWithContentDescription("Tempi").assertExists()
         rule.onNodeWithText("Opzioni").assertDoesNotExist()
-        pull(.1f, .15f, 900)
-        rule.onNodeWithText("Tempi").assertExists()
-        pull(.1f, .7f, 500)
-        rule.onNodeWithText("Tempi").assertDoesNotExist()
+        pull(.03f, .08f, 900)
+        rule.onNodeWithContentDescription("Tempi").assertExists()
+        pull(.03f, .7f, 500)
+        rule.onNodeWithContentDescription("Tempi").assertDoesNotExist()
         // Pulled down, the bar goes away with the song.
         pull(.84f, .95f, 300)
         rule.onNodeWithContentDescription("Chiudi").assertDoesNotExist()
@@ -506,7 +544,7 @@ class UiScreenshotTest {
         rule.mainClock.autoAdvance = false
         rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) }
         rule.mainClock.advanceTimeBy(64)
-        rule.onNodeWithText("Tempi").assertExists()
+        rule.onNodeWithContentDescription("Tempi").assertExists()
         rule.onNodeWithText("Opzioni").assertDoesNotExist()
         rule.mainClock.autoAdvance = true
     }

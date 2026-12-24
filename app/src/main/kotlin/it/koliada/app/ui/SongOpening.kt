@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
@@ -43,20 +44,23 @@ import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import it.koliada.app.data.Decor
 import it.koliada.app.data.Opening
 import it.koliada.app.data.Song
-import it.koliada.app.data.SongDecor
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
 import kotlin.math.PI
@@ -265,22 +269,43 @@ internal fun Flight(o: SongOpening, ui: PlayerUi, song: Song) {
         })
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val rich = ui.songDecor == SongDecor.RICH && ui.decor != Decor.NONE
             val small = titleIn(song, ui.titleMode, ui.showAccents)
-            val fly: @Composable (String, () -> Float) -> Unit = { text, light ->
-                Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt, modifier = Modifier
-                    .widthIn(max = maxWidth - 32.dp - if (rich) ORNAMENT else 0.dp)
-                    .graphicsLayer {
-                        val a = o.source.rect(Part.TITLE, o.library) ?: Rect.Zero
-                        val b = o.screen.rect(Part.TITLE, o.song) ?: a
-                        transformOrigin = TransformOrigin(0f, 0f)
-                        scaleX = mix(if (fromBar) .7f else .8f, 1f, way()); scaleY = scaleX
-                        translationX = mix(a.left, b.left, way()); translationY = mix(a.top, b.top, way())
-                        alpha = light()
-                    })
+            val room = maxWidth - TITLE_SIDES
+            val base = LocalTextStyle.current
+            val ruler = rememberTextMeasurer()
+            val roomPx = with(LocalDensity.current) { room.roundToPx() }
+            val arrived = remember(song.title, roomPx, base, ruler) { ruler.measure(song.title, base.merge(SONG_TITLE), constraints = Constraints(maxWidth = roomPx)) }
+            val wraps = arrived.lineCount > 1
+            val same = small == song.title
+            val start = if (fromBar) 14f else 16f
+            val left = base.merge(TextStyle(color = K.txt, fontSize = start.sp, fontWeight = if (fromBar) FontWeight.SemiBold else FontWeight.Bold))
+            val leftBase = remember(small, left, ruler) { ruler.measure(small, left).firstBaseline }
+            // Two copies of a title fly with their first lines on the same baseline, so that one can become the other.
+            fun Modifier.flying(size: Float, baseline: Float, light: () -> Float) = graphicsLayer {
+                val a = o.source.rect(Part.TITLE, o.library) ?: Rect.Zero
+                val b = o.screen.rect(Part.TITLE, o.song) ?: a
+                transformOrigin = TransformOrigin(0f, 0f)
+                scaleX = mix(start, 17f, way()) / size; scaleY = scaleX
+                translationX = mix(a.left, b.left, way())
+                translationY = mix(a.top + leftBase, b.top + arrived.firstBaseline, way()) - baseline * scaleY
+                alpha = light()
             }
-            if (small != song.title) fly(small) { 1 - (o.progress * 2.2f).coerceIn(0f, 1f) }
-            fly(song.title) { if (small == song.title) 1f else (o.progress * 2.2f - .6f).coerceIn(0f, 1f) }
+            // Written otherwise in the bar or in the row, in another script or on fewer lines: a copy just as it is there leaves,
+            // and becomes the title of the song only when nothing is left under its second line.
+            if (!same || wraps) Text(
+                small, style = left, maxLines = if (fromBar) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.flying(start, leftBase) { 1 - if (same) ease((o.progress - .3f) / .1f) else (o.progress * 2.2f).coerceIn(0f, 1f) }
+                    .layout { text, limits ->
+                        // On the way back the library is laid out after this: reading the progress looks again at every frame.
+                        o.progress
+                        val width = o.source.rect(Part.TITLE, o.library)?.width?.toInt() ?: limits.maxWidth
+                        val placed = text.measure(Constraints(maxWidth = width))
+                        layout(placed.width, placed.height) { placed.place(0, 0) }
+                    },
+            )
+            SongTitle(song.title, Modifier.widthIn(max = room).flying(17f, arrived.firstBaseline) {
+                if (!same) (o.progress * 2.2f - .6f).coerceIn(0f, 1f) else if (wraps) ease((o.progress - .25f) / .1f) else 1f
+            })
         }
 
         val ready = ui.status == Status.READY
