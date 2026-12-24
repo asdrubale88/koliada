@@ -11,6 +11,7 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Libreria con 2 canti: *Добрий вечір тобі* (prima strofa) e *Щедрик*.
 - Player: cirillico / pronuncia / italiano, tocca una riga per ruotare la scrittura, tocca una parola per il dettaglio (con voce ucraina del telefono, se installata).
 - Audio: cerca e risolve il video YouTube direttamente sul telefono con [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (niente server Piped/Invidious: quelle istanze pubbliche sono quasi tutte giù). Riproduzione in background con Media3.
+- Neve e decorazioni natalizie nella libreria (Leopoli di notte, stella dei cantori, paglia, carta ritagliata), da scegliere o spegnere in «Opzioni».
 - Sincronizzazione testo/audio: si registra a mano («Sincronizza», tocca ogni riga quando inizia); salvata per canto e video.
 
 I mockup di partenza sono in `mockups/index.html`.
