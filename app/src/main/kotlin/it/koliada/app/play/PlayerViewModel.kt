@@ -40,6 +40,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 
 enum class Status { IDLE, LOADING, READY, ERROR }
 
@@ -78,6 +81,18 @@ data class PlayerUi(
 /** What the screens can ask of the player; the ViewModel implements it, tests use a fake. */
 const val NO_AUDIO_MESSAGE = "Non riesco a scaricare l'audio. Controlla la connessione e riprova."
 const val BLOCKED_MESSAGE = "YouTube ha bloccato la richiesta (\"conferma che non sei un bot\"). Di solito passa in pochi minuti: riprova, oppure apri il video su YouTube."
+
+const val OFFLINE_MESSAGE = "Sembra che manchi la connessione. Senza rete partono solo le canzoni già salvate sul telefono."
+
+/** What to tell the person about a failure: never the technical, English text of the libraries. */
+fun errorMessage(e: Throwable): String {
+    val causes = generateSequence(e) { it.cause }.take(10).toList()
+    return when {
+        YouTube.isBotCheck(e) -> BLOCKED_MESSAGE
+        causes.any { it is UnknownHostException || it is ConnectException || it is NoRouteToHostException } -> OFFLINE_MESSAGE
+        else -> NO_AUDIO_MESSAGE
+    }
+}
 
 interface PlayerActions {
     fun otherVersion()
@@ -126,8 +141,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private var playingKey: String? = null
     private var playingUrl = ""
     private var fromCache = false
-    private var refreshed = false
-    private var mirrored = false
+    private var ladder = Ladder()
     private val downloading = mutableSetOf<String>()
 
     init {
@@ -143,7 +157,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                     android.util.Log.w("Koliada", "playback: ${error.errorCodeName} ${error.cause?.message} (format $playingKey)")
                     val at = controller?.currentPosition ?: 0
                     loadJob?.cancel()
-                    loadJob = viewModelScope.launch { recover(at) }
+                    val refused = error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS
+                    loadJob = viewModelScope.launch { recover(at, refused) }
                 }
             })
             refreshCacheSize()
@@ -187,13 +202,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 val found = if (song.videoId != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
                 val saved = song.videoId ?: prefs.savedVideo(song.id)
                 val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
-                if (list.isEmpty()) throw IllegalStateException("Nessun video trovato")
+                if (list.isEmpty()) {
+                    _ui.update { it.copy(status = Status.ERROR, error = "Nessun video trovato") }
+                    return@launch
+                }
                 _ui.update { it.copy(candidates = list) }
                 playIndex(0)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(status = Status.ERROR, error = if (YouTube.isBotCheck(e)) BLOCKED_MESSAGE else e.message ?: e.javaClass.simpleName) }
+                android.util.Log.w("Koliada", "open: ${e.javaClass.simpleName}: ${e.message}")
+                _ui.update { it.copy(status = Status.ERROR, error = errorMessage(e)) }
             }
         }
     }
@@ -206,7 +225,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         // Skip videos that cannot be resolved (region lock, age gate, ...) and try the next one.
         while (i < list.size) {
             _ui.update { it.copy(index = i, status = Status.LOADING, error = null) }
-            queue.clear(); refreshed = false; mirrored = false; fromCache = false; playingKey = null
+            queue.clear(); ladder = Ladder(); fromCache = false; playingKey = null
             val vid = list[i].videoId
             try {
                 val local = withContext(Dispatchers.IO) { AudioCache.saved(getApplication(), vid) }
@@ -233,7 +252,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 lastErr = e; i++
             }
         }
-        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.message ?: NO_AUDIO_MESSAGE) }
+        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.let(::errorMessage) ?: NO_AUDIO_MESSAGE) }
     }
 
     private fun next(videoId: String, at: Long) {
@@ -264,7 +283,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     }
 
     /** The player gave up on an address: move down the ladder without bothering the person. */
-    private suspend fun recover(at: Long) {
+    private suspend fun recover(at: Long, refused: Boolean) {
         val u = _ui.value
         val vid = u.videoId ?: return
         _ui.update { it.copy(status = Status.LOADING, error = null) }
@@ -275,16 +294,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 playIndex(u.index)
                 return
             }
-            if (queue.isEmpty() && !refreshed) {
-                refreshed = true
-                runCatching { YouTube.audio(vid) }.getOrNull()?.let { audio = it; queue.addAll(it.streams) }
+            var step = ladder.next(refused, queue.isNotEmpty())
+            while (step == Ladder.Step.NEW_ADDRESS || step == Ladder.Step.MIRROR) {
+                android.util.Log.i("Koliada", "recover: $step")
+                val found = if (step == Ladder.Step.MIRROR) YouTube.mirrors(vid) else runCatching { YouTube.audio(vid) }.getOrNull()
+                currentCoroutineContext().ensureActive()
+                if (found != null) { audio = found; queue.clear(); queue.addAll(found.streams) }
+                step = ladder.next(refused = false, formatsLeft = queue.isNotEmpty())
             }
-            if (queue.isEmpty() && !mirrored) {
-                mirrored = true
-                YouTube.mirrors(vid)?.let { audio = it; queue.addAll(it.streams) }
-            }
-            currentCoroutineContext().ensureActive()
-            if (queue.isNotEmpty()) next(vid, at)
+            if (step == Ladder.Step.NEXT_FORMAT) next(vid, at)
             else if (u.index + 1 < u.candidates.size) playIndex(u.index + 1)
             else _ui.update { it.copy(status = Status.ERROR, error = NO_AUDIO_MESSAGE) }
         } catch (e: CancellationException) {
