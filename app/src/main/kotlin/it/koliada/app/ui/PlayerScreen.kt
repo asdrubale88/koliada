@@ -49,6 +49,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -363,7 +364,9 @@ internal val TITLE_SIDES = 8.dp + TOP_BUTTON * 4 + 19.dp
 /** One line for most songs; the longest titles take two, in the same height. */
 @Composable
 internal fun SongTitle(text: String, modifier: Modifier) =
-    Text(text, modifier, color = K.txt, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    Text(text, modifier, maxLines = 2, overflow = TextOverflow.Ellipsis, style = LocalTextStyle.current.merge(SONG_TITLE))
+
+internal val SONG_TITLE = TextStyle(color = K.txt, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
 
 @Composable
 private fun TopButton(icon: Int, label: String, tint: Color = K.gold, enabled: Boolean = true, onClick: () -> Unit) {

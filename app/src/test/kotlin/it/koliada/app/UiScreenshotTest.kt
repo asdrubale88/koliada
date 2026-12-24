@@ -496,6 +496,31 @@ class UiScreenshotTest {
         rule.onNodeWithText("Opzioni").assertDoesNotExist()
     }
 
+    /** A title that takes two lines in the song has one in the bar and in the row: it must leave them on one line. */
+    @Test fun openingWithALongTitle() {
+        val song = Songs.all.maxBy { it.title.length }
+        var state by mutableStateOf(singing.copy(song = song, marks = song.presetMarks, snow = false))
+        val fake = Fake({ state }) { state = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, state) { fake.playSong(it) } } }
+        fun frames(name: String) {
+            for ((i, ms) in listOf(48L, 48L, 64L, 64L, 80L).withIndex()) { rule.mainClock.advanceTimeBy(ms); shot("22-long-$name-$i") }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+        }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) }
+        frames("bar")
+        rule.onNodeWithContentDescription("Torna ai canti").performClick()
+        rule.waitForIdle()
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(4)
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        rule.onAllNodesWithText(song.title)[0].performClick()
+        frames("row")
+        rule.onNodeWithContentDescription("Tempi").assertExists()
+    }
+
     /** The finger opens the song by pulling the bar up and closes it by pulling the title down; a short pull goes back. */
     @Test fun pullingTheBarAndTheTitle() {
         app(singing)
