@@ -303,10 +303,16 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         val url = playingUrl
         android.util.Log.i("Koliada", "saving $key")
         viewModelScope.launch {
-            withContext(Dispatchers.IO) {
-                runCatching { AudioCache.download(getApplication(), vid, url, AudioCache.Saved(key, a.title, a.uploader)) }
-                    .onSuccess { android.util.Log.i("Koliada", "saved $key") }
-                    .onFailure { android.util.Log.w("Koliada", "not saved $key: ${it.message}") }
+            // A short network drop should not cost the copy: what was already fetched is kept between attempts.
+            for (wait in listOf(0L, 5_000L, 20_000L)) {
+                delay(wait)
+                val done = withContext(Dispatchers.IO) {
+                    runCatching { AudioCache.download(getApplication(), vid, url, AudioCache.Saved(key, a.title, a.uploader)) }
+                        .onSuccess { android.util.Log.i("Koliada", "saved $key") }
+                        .onFailure { android.util.Log.w("Koliada", "not saved $key: ${it.message}") }
+                        .isSuccess
+                }
+                if (done) break
             }
             downloading.remove(key)
             refreshCacheSize()
