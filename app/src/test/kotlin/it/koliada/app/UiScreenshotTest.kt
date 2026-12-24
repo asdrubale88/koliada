@@ -14,6 +14,8 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
+import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
@@ -150,6 +152,10 @@ class UiScreenshotTest {
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         // "Радуйся!" is sung after every verse: here it is written each time.
         assertTrue(rule.onAllNodesWithText("Радуйся!").fetchSemanticsNodes().size == 9)
+        ui = ui.copy(posMs = 0)
+        rule.waitForIdle()
+        shot("16-song-intro")
+        ui = ui.copy(posMs = 41_500)
         for (d in Decor.entries) for (s in SongDecor.entries) {
             ui = ui.copy(decor = d, songDecor = s)
             rule.waitForIdle()
@@ -168,6 +174,40 @@ class UiScreenshotTest {
         rule.onNodeWithText("щоб весело", substring = true).performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(30.dp.toPx(), 0f)) }
         rule.waitForIdle()
         rule.onNodeWithText("Ascolta la parola").assertExists()
+    }
+
+    /** Moving the text by hand, or tapping a line by mistake, always leaves a button to go on as before. */
+    @Test fun backToTheAutomaticScroll() {
+        val song = Songs.all.first { it.id == "dobryj-vechir" }
+        var ui by mutableStateOf(ready.copy(song = song, marks = song.presetMarks, posMs = 41_500, durMs = 200_000, isPlaying = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.waitForIdle()
+        fun line(text: String) = rule.onAllNodesWithText(text, substring = true)[0]
+        val at = line("Та кладіть").getUnclippedBoundsInRoot().top
+        rule.onNodeWithText("Riprendi lo scorrimento").assertDoesNotExist()
+        line("Та кладіть").performTouchInput { swipeUp(startY = centerY, endY = centerY - 150.dp.toPx()) }
+        rule.waitForIdle()
+        assertTrue(line("Та кладіть").getUnclippedBoundsInRoot().top < at - 60.dp)
+        shot("17-held")
+        rule.onNodeWithText("Riprendi lo scorrimento").performClick()
+        rule.waitForIdle()
+        assertTrue((line("Та кладіть").getUnclippedBoundsInRoot().top - at).value in -1f..1f)
+        rule.onNodeWithText("Riprendi lo scorrimento").assertDoesNotExist()
+        assertTrue("the audio did not move", ui.posMs == 41_500L)
+
+        // Beside the words: the song goes to that line, and can be sent back.
+        // The clock moves by hand: left alone it would run past the time the button stays.
+        fun settle() { rule.waitForIdle(); repeat(3) { rule.mainClock.advanceTimeBy(500); rule.waitForIdle() } }
+        rule.mainClock.autoAdvance = false
+        line("Та кладіть").performTouchInput { click(centerRight - androidx.compose.ui.geometry.Offset(30.dp.toPx(), 0f)) }
+        settle()
+        assertTrue("pos=${ui.posMs}", ui.posMs == 47_301L)
+        shot("18-undo")
+        rule.onNodeWithText("Torna a 0:41").performClick()
+        settle()
+        assertTrue(ui.posMs == 41_500L)
+        rule.onNodeWithText("Torna a 0:41").assertDoesNotExist()
     }
 
     @Test fun library() {
