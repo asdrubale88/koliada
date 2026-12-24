@@ -410,15 +410,15 @@ object Songs {
         query = "Бог ся рождає колядка",
         note = "Colyadka antica, con parole d'altri tempi: gli angeli si stupiscono, i pastori s'inginocchiano, " +
             "Giuseppe culla il Bambino e i tre re portano i doni. Il ritornello («Ангели чудяться…») torna dopo ogni strofa. " +
-            "Il testo è ricostruito da una trascrizione automatica del video: qualche parola, soprattutto «ось смутно пасеться», è incerta.",
+            "Il testo è ricostruito da una trascrizione automatica del video: qualche parola può essere incerta.",
         noteUk = "Давня колядка з архаїчною мовою: ангели дивуються, пастирі клячуть, Йосип колише Дитятко, " +
             "а три царі приносять дари. Приспів («Ангели чудяться…») повторюється після кожної строфи. " +
-            "Текст відновлено з автоматичної транскрипції відео, тому деякі слова, особливо «ось смутно пасеться», сумнівні.",
+            "Текст відновлено з автоматичної транскрипції відео, тому деякі слова можуть бути неточні.",
         lines = listOf(
             line("Бог=Bokh=Dio ся=sia=si рождає,=rozhdàie,=nasce хто=khto=chi ж=zh=mai його=iohò=lo може=mòzhe=può знати?=znàty?=conoscere", "Dio nasce: chi mai può conoscerlo?"),
             line("Ісусу=Issùssu=a_Gesù ім’я,=imià,=il_nome Марія=Marìia=Maria му=mu=suo мати.=màty.=madre", "Gesù è il suo nome, Maria è sua madre."),
             line("Ангели=Ànhely=gli_angeli чудяться,=ciudiàtsia,=si_stupiscono рожденого=rozhdènoho=del_Nato бояться,=boiàtsia,=hanno_timore", "Gli angeli si stupiscono, temono il Nato,"),
-            line("а=a=e він=vin=lui стоїть,=stoìt,=sta трясеться,=triassètsia,=tremando ось=os=ecco смутно=smùtno=triste пасеться,=passètsia,=si_strugge", "e lui sta tremando, ecco, triste e smarrito,"),
+            line("а=a=e віл=vil=il_bue стоїть,=stoìt,=sta трясеться,=triassètsia,=tremando осел=ossèl=l'asino смутно=smùtno=triste пасеться,=passètsia,=pascola", "e il bue sta lì tremando, l'asino pascola triste,"),
             line("пастирі=pàstyri=i_pastori клячуть,=kliàciut,=s'inginocchiano плоті=plòti=nella_carne Бога=Bòha=Dio бачуть,=bàciut,=vedono", "i pastori s'inginocchiano, nella carne vedono Dio,"),
             line("тут=tut=qui же,=zhe,=proprio тут=tut=qui же,=zhe,=proprio тут=tut=qui же,=zhe,=proprio тут=tut=qui", "proprio qui, proprio qui, proprio qui,"),
             line("Марія=Marìia=Maria му=mu=sua мати=màty=madre прекрасно=prekràsno=bellamente співає,=spivàie,=canta", "Maria, sua madre, canta bellamente,"),
