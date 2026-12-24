@@ -22,7 +22,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import it.koliada.app.R
 import it.koliada.app.play.PlayerViewModel
-import it.koliada.app.play.Status
 
 @Composable
 fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
@@ -40,8 +39,7 @@ fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
                     Box(Modifier.weight(1f)) {
                         if (tab == 0) {
                             LibraryScreen(
-                                nowPlaying = ui.song?.takeIf { ui.status != Status.IDLE },
-                                isPlaying = ui.isPlaying,
+                                vm, ui,
                                 onOpen = { vm.open(it); playerOpen = true },
                                 onResume = { playerOpen = true },
                             )

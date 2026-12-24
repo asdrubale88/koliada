@@ -25,6 +25,8 @@ data class Song(
     /** A recording we know well, played first; its line times below are used until the person records their own. */
     val videoId: String? = null,
     val presetMarks: List<Mark> = emptyList(),
+    /** Length of the pinned video, shown in the library. */
+    val seconds: Int? = null,
 )
 
 /** Removes the stress marks (à è ì ò ù ỳ) from a pronunciation string. */

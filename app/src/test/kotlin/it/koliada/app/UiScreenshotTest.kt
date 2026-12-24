@@ -23,6 +23,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.test.onNodeWithContentDescription
+import it.koliada.app.data.Song
 import it.koliada.app.ui.K
 import it.koliada.app.ui.KoliadaTheme
 import it.koliada.app.ui.LibraryScreen
@@ -66,6 +68,9 @@ class UiScreenshotTest {
         override fun copyToRepeats() {}
         override fun setSpeed(v: Float) = set(u.copy(speed = v))
         override fun exportMarks() = ""
+        override fun setTitleMode(m: Mode) = set(u.copy(titleMode = m))
+        override fun playSong(song: Song) = set(u.copy(song = song, status = Status.READY, isPlaying = !(u.song?.id == song.id && u.isPlaying)))
+        override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 
     private fun shot(name: String) {
@@ -106,10 +111,20 @@ class UiScreenshotTest {
     }
 
     @Test fun library() {
-        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Songs.byId("shchedryk")!!, true, {}, {}) } } }
-        rule.onAllNodesWithText("Щедрик").assertCountEquals(1) // the list is long: only the now-playing bar is on screen
-        rule.onNodeWithText("Добрий вечір тобі").assertExists()
+        var ui by mutableStateOf(ready.copy(song = null, status = Status.IDLE, isPlaying = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(fake, ui, {}, {}) } } }
         shot("1-library")
+        rule.onNodeWithContentDescription("Chiudi").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Ascolta Добрий вечір тобі").performClick()
+        rule.onNodeWithContentDescription("Metti in pausa").assertExists()
+        shot("1b-library-playing")
+        rule.onNodeWithContentDescription("Metti in pausa").performClick()
+        rule.onNodeWithContentDescription("Chiudi").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Chiudi").assertDoesNotExist()
+        rule.onNodeWithText("Italiano").performClick()
+        rule.onNodeWithText("Buona sera a te").assertExists()
     }
 
     @Test fun playerAndInteractions() {

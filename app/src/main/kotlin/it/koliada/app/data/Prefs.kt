@@ -119,6 +119,11 @@ class Prefs(context: Context) {
         get() = runCatching { Mode.valueOf(sp.getString("mode", "ALL")!!) }.getOrDefault(Mode.ALL)
         set(v) = sp.edit().putString("mode", v.name).apply()
 
+    /** Which of the three scripts is the big title in the library. */
+    var titleMode: Mode
+        get() = runCatching { Mode.valueOf(sp.getString("titleMode", "CY")!!) }.getOrDefault(Mode.CY)
+        set(v) = sp.edit().putString("titleMode", v.name).apply()
+
     var showAccents: Boolean
         get() = sp.getBoolean("accents", true)
         set(v) = sp.edit().putBoolean("accents", v).apply()

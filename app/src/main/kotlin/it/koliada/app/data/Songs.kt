@@ -48,6 +48,7 @@ object Songs {
             line("славна=slàvna=gloriosa Україна.=Ukrajìna.=Ucraina", "la gloriosa Ucraina."),
         ),
         videoId = "BaddUEqc1us",
+        seconds = 200,
         presetMarks = listOf(
         Mark(6786, 0, 0),
         Mark(7793, 0, 1),
@@ -234,6 +235,7 @@ object Songs {
             line("Нашій=Nàshij=alla_nostra славній=slàvnij=gloriosa Україні.=Ukrajìni.=Ucraina", "alla nostra gloriosa Ucraina."),
         ),
         videoId = "C-8PDjg9kjg",
+        seconds = 171,
         presetMarks = listOf(
             Mark(11330, 0), Mark(16384, 1), Mark(21550, 2), Mark(26765, 3),
             Mark(31690, 2), Mark(36956, 3), Mark(42069, 4), Mark(47134, 5),
@@ -303,6 +305,7 @@ object Songs {
             line("Поклін=Poklìn=omaggio віддаймо.=viddàjmo.=rendiamo", "rendiamo omaggio."),
         ),
         videoId = "zkA0gTDIVuA",
+        seconds = 187,
         presetMarks = listOf(
             Mark(14006, 0), Mark(17003, 1), Mark(21017, 2), Mark(24014, 3),
             Mark(27012, 4), Mark(31009, 5), Mark(34006, 6), Mark(38003, 7),
@@ -350,6 +353,7 @@ object Songs {
             line("щоб=shchob=perché весело=vèselo=lieti було=bulò=stiano всім.=vsim.=tutti", "perché tutti siano lieti."),
         ),
         videoId = "H94Z9FASV8E",
+        seconds = 276,
     )
 
     private fun ojKhtoKhto() = Song(
@@ -382,6 +386,7 @@ object Songs {
             line("ім’я=imià=nome твоє=tvoiè=tuo величати.=velytchàty.=esaltare", "esaltare il tuo nome."),
         ),
         videoId = "Mlq19WqrCXM",
+        seconds = 264,
     )
 
     private fun nitchkaTaIasna() = Song(
@@ -420,6 +425,7 @@ object Songs {
             line("славу=slàvu=gloria віддаймо.=viddàjmo.=rendiamo", "rendiamo gloria."),
         ),
         videoId = "6V1kmuRkqTQ",
+        seconds = 212,
         presetMarks = listOf(
             Mark(18500, 0), Mark(23300, 1), Mark(27039, 2), Mark(30400, 3),
             Mark(34559, 2), Mark(38360, 3), Mark(42160, 4), Mark(46000, 5),
@@ -481,6 +487,7 @@ object Songs {
             line("щоб=shchob=perché тя=tia=ti славила=slàvyla=glorifichi во=vo=nei вічні=vìchni=eterni віки.=vìky.=secoli", "perché ti glorifichi per i secoli eterni."),
         ),
         videoId = "_a9mArEU1a8",
+        seconds = 258,
         presetMarks = listOf(
             Mark(11600, 0), Mark(16000, 1), Mark(20600, 2), Mark(26000, 3),
             Mark(29900, 2), Mark(34500, 3), Mark(41000, 4), Mark(45500, 5),
@@ -532,6 +539,7 @@ object Songs {
             line("Йому=Iomù=a_lui заспіваймо.=zaspivàjmo.=cantiamo", "a lui cantiamo."),
         ),
         videoId = "-Jg6LfFUlys",
+        seconds = 153,
         presetMarks = listOf(
             Mark(14047, 0), Mark(17255, 1), Mark(21046, 2), Mark(24116, 3),
             Mark(27794, 4), Mark(31205, 5), Mark(34776, 6), Mark(37948, 7),
@@ -580,5 +588,6 @@ object Songs {
             line("щирим=shchỳrym=sincero серцем=sèrtsem=cuore все=vse=sempre тебе=tebè=te хвалити.=khvalỳty.=lodare", "lodandoti sempre con cuore sincero."),
         ),
         videoId = "-K2LNkysTQM",
+        seconds = 197,
     )
 }

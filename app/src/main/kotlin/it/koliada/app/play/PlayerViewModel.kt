@@ -25,6 +25,7 @@ import it.koliada.app.data.Song
 import it.koliada.app.net.Candidate
 import it.koliada.app.net.YouTube
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -58,6 +59,7 @@ data class PlayerUi(
     /** While refining: a line whose word timing could be copied onto its other passes. */
     val copyLine: Int? = null,
     val speed: Float = 1f,
+    val titleMode: Mode = Mode.CY,
 ) {
     val videoId: String? get() = candidates.getOrNull(index)?.videoId
 }
@@ -86,12 +88,16 @@ interface PlayerActions {
     fun copyToRepeats()
     fun setSpeed(v: Float)
     fun exportMarks(): String
+    fun setTitleMode(m: Mode)
+    /** The play button in the library: start this song, or pause and resume it if it is already on. */
+    fun playSong(song: Song)
+    fun close()
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     val prefs = Prefs(app)
     private val _ui = MutableStateFlow(
-        PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize),
+        PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize, titleMode = prefs.titleMode),
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
@@ -151,6 +157,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 if (list.isEmpty()) throw IllegalStateException("Nessun video trovato")
                 _ui.update { it.copy(candidates = list) }
                 playIndex(0)
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 _ui.update { it.copy(status = Status.ERROR, error = if (YouTube.isBotCheck(e)) BLOCKED_MESSAGE else e.message ?: e.javaClass.simpleName) }
             }
@@ -179,6 +187,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 prefs.saveVideo(song.id, vid)
                 _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid, if (vid == song.videoId) song.presetMarks else emptyList())) }
                 return
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: Exception) {
                 // A bot check hits every video the same way: do not hammer YouTube with the rest of the list.
                 if (YouTube.isBotCheck(e)) {
@@ -200,6 +210,22 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     }
 
     override fun retry() { val s = _ui.value.song ?: return; _ui.update { it.copy(song = null) }; open(s) }
+
+    override fun setTitleMode(m: Mode) { prefs.titleMode = m; _ui.update { it.copy(titleMode = m) } }
+
+    override fun playSong(song: Song) {
+        val u = _ui.value
+        if (u.song?.id == song.id && u.status != Status.ERROR) togglePlay() else open(song)
+    }
+
+    override fun close() {
+        loadJob?.cancel()
+        controller?.let { it.stop(); it.clearMediaItems(); it.setPlaybackSpeed(1f) }
+        _ui.update {
+            it.copy(song = null, status = Status.IDLE, error = null, candidates = emptyList(), index = 0, isPlaying = false, posMs = 0, durMs = 0,
+                current = 0, syncing = false, refining = false, copyLine = null, speed = 1f, marks = emptyList())
+        }
+    }
 
     override fun togglePlay() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
     override fun seekTo(ms: Long) { controller?.seekTo(ms) }
