@@ -120,7 +120,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
         Text("Audio", color = K.gold, fontWeight = FontWeight.SemiBold)
         Text(
             "Il video si trova su YouTube e si ascolta in sottofondo (solo audio, anche a schermo spento). " +
-                "Se la versione trovata non è quella giusta, nel player usa «Altra versione».",
+                "Se la versione trovata non è quella giusta, dentro il canto tocca le due frecce in alto («Altra versione»).",
             color = K.mut, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
         )
         Spacer(Modifier.height(24.dp))

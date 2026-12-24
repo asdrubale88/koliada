@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
@@ -47,16 +46,12 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onPlaced
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.ui.unit.toSize
-import it.koliada.app.data.Decor
 import it.koliada.app.data.Opening
 import it.koliada.app.data.Song
-import it.koliada.app.data.SongDecor
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
 import kotlin.math.PI
@@ -265,16 +260,15 @@ internal fun Flight(o: SongOpening, ui: PlayerUi, song: Song) {
         })
 
         BoxWithConstraints(Modifier.fillMaxSize()) {
-            val rich = ui.songDecor == SongDecor.RICH && ui.decor != Decor.NONE
             val small = titleIn(song, ui.titleMode, ui.showAccents)
             val fly: @Composable (String, () -> Float) -> Unit = { text, light ->
-                Text(text, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt, modifier = Modifier
-                    .widthIn(max = maxWidth - 32.dp - if (rich) ORNAMENT else 0.dp)
+                SongTitle(text, Modifier
+                    .widthIn(max = maxWidth - TITLE_SIDES)
                     .graphicsLayer {
                         val a = o.source.rect(Part.TITLE, o.library) ?: Rect.Zero
                         val b = o.screen.rect(Part.TITLE, o.song) ?: a
                         transformOrigin = TransformOrigin(0f, 0f)
-                        scaleX = mix(if (fromBar) .7f else .8f, 1f, way()); scaleY = scaleX
+                        scaleX = mix(if (fromBar) 14 / 17f else 16 / 17f, 1f, way()); scaleY = scaleX
                         translationX = mix(a.left, b.left, way()); translationY = mix(a.top, b.top, way())
                         alpha = light()
                     })
