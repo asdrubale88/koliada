@@ -350,7 +350,7 @@ private fun TopRow(
                 listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano").forEach { (mode, label) ->
                     val chosen = mode == ui.mode
                     Box(
-                        Modifier.padding(horizontal = 8.dp).widthIn(min = 200.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+                        Modifier.padding(horizontal = 8.dp).fillMaxWidth().widthIn(min = 200.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
                             .background(if (chosen) K.gold else Color.Transparent)
                             .selectable(chosen, role = Role.RadioButton) { vm.setMode(mode); open = false }.padding(horizontal = 14.dp),
                         contentAlignment = Alignment.CenterStart,
@@ -359,7 +359,7 @@ private fun TopRow(
                 HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 4.dp), color = Color.White.copy(alpha = .12f))
                 // The menu stays open: the text changes size behind it while the person looks for the right one.
                 Text("Dimensione del testo", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = K.mut, fontSize = 13.sp)
-                ZoomStepper(ui.zoom, vm::setZoom, Modifier.padding(horizontal = 8.dp).width(200.dp))
+                ZoomStepper(ui.zoom, vm::setZoom, Modifier.padding(horizontal = 8.dp).fillMaxWidth().widthIn(min = 200.dp))
             }
         }
     }

@@ -207,6 +207,20 @@ class UiScreenshotTest {
         }
     }
 
+    /** With a very large system font the menu gets wider, and what is in it fills it. */
+    @Test @Config(fontScale = 2f) fun menuWithALargeSystemFont() {
+        var ui by mutableStateOf(ready)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
+        rule.waitForIdle()
+        shot("24-menu-large-font", rule.onNode(isPopup()))
+        val menu = rule.onNode(isPopup()).getUnclippedBoundsInRoot()
+        val more = rule.onNodeWithContentDescription("Testo più grande").getUnclippedBoundsInRoot()
+        assertTrue("$menu", menu.right - menu.left > 230.dp)
+        assertTrue("$more in $menu", menu.right - more.right < 10.dp)
+    }
+
     /** Moving the text by hand, or tapping a line by mistake, always leaves a button to go on as before. */
     @Test fun backToTheAutomaticScroll() {
         val song = Songs.all.first { it.id == "dobryj-vechir" }
