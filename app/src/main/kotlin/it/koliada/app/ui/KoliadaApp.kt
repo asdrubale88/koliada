@@ -35,7 +35,7 @@ fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
         BackHandler(enabled = playerOpen) { playerOpen = false }
 
         Box(Modifier.fillMaxSize().background(K.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
-            // The library draws its decorations behind the status bar and keeps clear of it by itself.
+            // The library lets the snow fall behind the status bar and keeps clear of it by itself.
             val belowStatusBar = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             if (playerOpen && ui.song != null) {
                 Box(belowStatusBar) { PlayerScreen(vm, ui, onBack = { playerOpen = false }) }

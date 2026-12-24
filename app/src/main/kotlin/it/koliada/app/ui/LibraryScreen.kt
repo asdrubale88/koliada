@@ -28,6 +28,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -52,12 +53,15 @@ import it.koliada.app.play.Status
 @Composable
 fun LibraryScreen(vm: PlayerActions, ui: PlayerUi, onOpen: (Song) -> Unit, onResume: () -> Unit) {
     val playing = ui.song?.takeIf { ui.status != Status.IDLE }
-    // The library reaches the top of the screen, so that snow and decorations go behind the status bar.
+    // The library reaches the top of the screen, so that the snow falls behind the status bar too.
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val style = ui.decor.style
     Box(Modifier.fillMaxSize()) {
         if (ui.snow) Snow(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize()) {
+        // With snow the screen is redrawn all the time. The content is kept as a ready image, redone only when it
+        // changes, so that a snow frame does not have to draw every text and card again.
+        val still = if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier
+        Column(Modifier.fillMaxSize().then(still)) {
             Box(Modifier.fillMaxWidth()) {
                 HeaderArt(ui.decor, top, Modifier.matchParentSize())
                 Column(
