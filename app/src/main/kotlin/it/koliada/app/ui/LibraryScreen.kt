@@ -29,12 +29,7 @@ fun LibraryScreen(nowPlaying: Song?, isPlaying: Boolean, onOpen: (Song) -> Unit,
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(Songs.all, key = { it.id }) { s -> SongRow(s) { onOpen(s) } }
-            item {
-                Text(
-                    "Altri canti in arrivo: Свят Бог народився…",
-                    color = K.mut, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp),
-                )
-            }
+            item { Spacer(Modifier.height(12.dp)) }
         }
         if (nowPlaying != null) {
             Row(

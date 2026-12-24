@@ -7,7 +7,7 @@ package it.koliada.app.data
  * I testi e le traduzioni vanno riletti con un madrelingua prima di una versione "vera".
  */
 object Songs {
-    val all: List<Song> = listOf(dobryiVechir(), novaRadist(), nitchkaTaIasna(), nebo(), ojKhtoKhto(), bohSiaRozhdaie(), voVyfleiemi(), bohPredvichnyj(), shchedryk())
+    val all: List<Song> = listOf(dobryiVechir(), novaRadist(), nitchkaTaIasna(), nebo(), ojKhtoKhto(), bohSiaRozhdaie(), voVyfleiemi(), bohPredvichnyj(), sviatBoh(), shchedryk())
 
     fun byId(id: String): Song? = all.firstOrNull { it.id == id }
 
@@ -542,5 +542,43 @@ object Songs {
             Mark(110170, 16), Mark(113321, 17), Mark(116976, 18), Mark(120152, 19),
             Mark(123776, 4), Mark(127189, 5), Mark(130710, 6), Mark(133937, 7),
         ),
+    )
+
+    private fun sviatBoh() = Song(
+        id = "sviat-boh",
+        title = "Свят Бог народився",
+        titleTr = "Sviat Bokh narodỳvsia",
+        titleIt = "Il Dio santo è nato",
+        category = "Natale",
+        level = 2,
+        emoji = "tree",
+        query = "Свят Бог народився що за радість колядка",
+        note = "Colyadka che racconta la nascita, i tre re, la crudeltà di Erode e la fuga in Egitto. " +
+            "Dopo ogni strofa torna lo stesso ritornello: «Свят Бог народився людям». " +
+            "Il testo viene dalla trascrizione automatica del video: il verso «злобне діло» è dedotto dalla rima.",
+        noteUk = "Колядка про народження, трьох царів, жорстокість Ірода та втечу до Єгипту. " +
+            "Після кожної строфи повторюється приспів: «Свят Бог народився людям». " +
+            "Текст узято з автоматичної транскрипції відео: слово «діло» в рядку «злобне діло» вгадано за римою.",
+        lines = listOf(
+            line("Що=Shcho=che за=za=che радість=ràdist'=gioia для=dlia=per нас=nas=noi всіх=vsikh=tutti настала,=nastàla,=è_giunta", "Che gioia è giunta per tutti noi,"),
+            line("яка=iakà=quale досі=dòsi=finora в=v=nel світі=svìti=mondo не=ne=non бувала?=buvàla?=c'era_stata", "quale non c'era mai stata al mondo?"),
+            line("Свят=Sviat=santo Бог=Bokh=Dio народився=narodỳvsia=è_nato людям,=liùdiam,=per_gli_uomini", "Il Dio santo è nato per gli uomini,"),
+            line("об’явився=obiavỳvsia=si_è_rivelato на=na=sulla землі.=zemlì.=terra", "si è rivelato sulla terra."),
+            line("Ангел=Ànhel=l'angelo вість=vist'=notizia цю=tsiu=questa пастирям=pastỳriam=ai_pastori голосить,=holosỳt',=annuncia", "L'angelo annuncia ai pastori questa notizia,"),
+            line("до=do=da Ісуса=Isùsa=Gesù на=na=a поклін=poklìn=adorarlo їх=ikh=li просить.=prosỳt'.=invita", "li invita ad adorare Gesù."),
+            line("Вже=Vzhe=già й=j=e три=try=tre царі=tsarì=re прийшли=pryjshlì=sono_venuti аж=azh=fin зі=zi=da сходу=skhòdu=oriente", "E già tre re sono venuti dall'oriente"),
+            line("і=i=e вітають=vitàiut'=salutano Творця=Tvortsià=il_Creatore всього=vsioho=di_tutta роду.=ròdu.=stirpe", "e salutano il Creatore di ogni stirpe."),
+            line("Ірод=Ìrod=Erode того=tohò=questo не=ne=non може=mòzhe=riesce збагнути,=zbahnùty,=a_capire", "Erode non riesce a capire questo,"),
+            line("всіх=vsikh=tutti питає,=pytàie,=chiede чи=tchy=se це=tse=ciò може=mòzhe=possa бути?=bùty?=essere", "chiede a tutti se possa essere vero."),
+            line("Казав=Kazàv=ordinò діти=dìty=i_bambini дволітні=dvolìtni=di_due_anni стинати,=stynàty,=di_uccidere", "Ordinò di uccidere i bambini di due anni,"),
+            line("щоб=shchob=per враз=vraz=insieme з=z=con ними=nỳmy=loro Христу=Khrystù=a_Cristo життя=zhyttià=la_vita взяти.=vziàty.=togliere", "per togliere insieme a loro la vita a Cristo."),
+            line("Не=Ne=non пошкодить=poshkòdyt'=nuocerà Христу=Khrystù=a_Cristo злобне=zlòbne=malvagia діло:=dìlo:=azione", "Non nuocerà a Cristo la malvagia azione:"),
+            line("до=do=in Єгипту=Iehỳptu=Egitto він=vin=egli ся=sia=si скриє=skrỳie=nasconderà ціло.=tsìlo.=sano_e_salvo", "in Egitto si nasconderà sano e salvo."),
+            line("Прийде=Pryjde=verrà скоро=skòro=presto Іроду=Iròdu=per_Erode заглада,=zahlàda,=la_rovina", "Presto verrà la rovina per Erode,"),
+            line("а=a=e нам=nam=per_noi в=v=in Бозі=Bòzi=Dio втіха=vtìkha=consolazione і=i=e відрада.=vidràda.=gioia", "e per noi in Dio consolazione e gioia."),
+            line("Дай=Daj=concedi нам,=nam,=a_noi Спасе,=Spàse,=Salvatore вік=vik=la_vita усім=usìm=tutti прожити,=prozhỳty,=vivere", "Concedi a tutti noi, Salvatore, di vivere la vita"),
+            line("щирим=shchỳrym=sincero серцем=sèrtsem=cuore все=vse=sempre тебе=tebè=te хвалити.=khvalỳty.=lodare", "lodandoti sempre con cuore sincero."),
+        ),
+        videoId = "-K2LNkysTQM",
     )
 }

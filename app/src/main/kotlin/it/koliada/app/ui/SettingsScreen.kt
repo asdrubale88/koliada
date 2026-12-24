@@ -46,6 +46,6 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
             color = K.mut, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
         )
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.3.0 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.3.1 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }
