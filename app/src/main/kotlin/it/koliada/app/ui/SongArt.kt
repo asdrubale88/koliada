@@ -84,14 +84,14 @@ internal fun Garland(decor: Decor, modifier: Modifier = Modifier, lit: () -> Flo
 
 /** An ornament on a thread beside the title. */
 @Composable
-internal fun HangingOrnament(decor: Decor, modifier: Modifier = Modifier) {
+internal fun HangingOrnament(decor: Decor, modifier: Modifier = Modifier, swing: Swing? = null) {
     when (decor) {
         Decor.NONE -> Unit
-        Decor.STELLA, Decor.NOTTE -> Box(modifier.size(76.dp, 88.dp)) {
+        Decor.STELLA, Decor.NOTTE -> Box(modifier.size(76.dp, 88.dp).hung(swing)) {
             Canvas(Modifier.fillMaxSize()) { thread(38.dp.toPx(), 12.dp.toPx()) }
             Image(painterResource(R.drawable.deco_notte_star), null, Modifier.offset(5.dp, 5.dp).size(66.dp, 82.5.dp))
         }
-        Decor.PAGLIA -> Canvas(modifier.size(76.dp, 88.dp)) {
+        Decor.PAGLIA -> Canvas(modifier.size(76.dp, 88.dp).hung(swing)) {
             fun at(x: Int, y: Float) = Offset(x.dp.toPx(), y.dp.toPx())
             thread(14.dp.toPx(), 17.dp.toPx())
             strawStar(at(14, 30f))
@@ -101,7 +101,7 @@ internal fun HangingOrnament(decor: Decor, modifier: Modifier = Modifier) {
             octahedron(at(61, 23.6f), 6.dp.toPx())
             octahedron(at(48, 39.2f), 7.dp.toPx())
         }
-        Decor.CARTA -> Image(painterResource(R.drawable.deco_carta_star), null, modifier.padding(4.dp).size(66.dp))
+        Decor.CARTA -> Image(painterResource(R.drawable.deco_carta_star), null, modifier.padding(4.dp).size(66.dp).hung(swing))
     }
 }
 

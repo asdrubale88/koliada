@@ -90,7 +90,7 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                     if (ui.candidates.size > 1) TextButton(onClick = vm::otherVersion) { Ph(R.drawable.ph_swap, tint = K.gold, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Altra versione", color = K.gold) }
                 }
                 Box(Modifier.entering(opening, 1).part(opening?.screen, Part.BOX).fillMaxWidth()) {
-                    if (rich) HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(end = 12.dp).then(swing))
+                    if (rich) HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(end = 12.dp), swing)
                     Column(Modifier.padding(horizontal = 16.dp).padding(end = if (rich) ORNAMENT else 0.dp)) {
                         Text(song.title, Modifier.part(opening?.screen, Part.TITLE, growing), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
                         // Only when the title has landed above it.

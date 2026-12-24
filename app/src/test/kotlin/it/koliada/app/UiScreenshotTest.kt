@@ -340,6 +340,53 @@ class UiScreenshotTest {
         }
     }
 
+    /** Frame by frame, the screen left behind never comes back for a moment while the other one settles. */
+    @Test fun noFlashOfTheOtherScreen() {
+        var state by mutableStateOf(singing.copy(snow = false, motions = Motions.CALM))
+        val fake = Fake({ state }) { state = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, state) { fake.playSong(it) } } }
+        fun frame(): IntArray = rule.onRoot().captureToImage().asAndroidBitmap().let { b -> IntArray(b.width / 9 * (b.height / 9)) { i -> b.getPixel(i % (b.width / 9) * 9, i / (b.width / 9) * 9) } }
+        fun check(name: String, tap: () -> Unit) {
+            rule.mainClock.autoAdvance = false
+            tap()
+            val frames = List(75) { rule.mainClock.advanceTimeByFrame(); frame() }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            val end = frame()
+            val far = frames.map { f -> f.indices.count { kotlin.math.abs((f[it] shr 8 and 255) - (end[it] shr 8 and 255)) > 40 } / f.size.toFloat() }
+            for (i in 1 until far.size) assertTrue("$name, frame $i: ${far[i - 1]} then ${far[i]}", i < 25 || far[i] < far[i - 1] + .03f)
+        }
+        for (o in Opening.entries) {
+            state = state.copy(opening = o)
+            rule.waitForIdle()
+            check("$o open") { rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) } }
+            check("$o close") { rule.onNodeWithText("Canti").performClick() }
+        }
+    }
+
+    /** The pill flows to the page just chosen, and the last lines of both pages clear the bar. */
+    @Test fun theBarBetweenThePages() {
+        app(singing)
+        shot("21-bar-songs")
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Opzioni").performClick()
+        for (i in 0..2) { rule.mainClock.advanceTimeBy(64); shot("21-bar-moving-$i") }
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        shot("21-bar-options")
+        val bar = rule.onNodeWithText("Canti").fetchSemanticsNode().boundsInRoot.top
+        repeat(8) { rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(4f, height * .7f), androidx.compose.ui.geometry.Offset(4f, height * .1f), 80) }; rule.waitForIdle() }
+        val last = rule.onNodeWithText("versione di prova", substring = true).fetchSemanticsNode().boundsInRoot.bottom
+        assertTrue("$last under $bar", last < bar)
+        shot("21-bar-options-end")
+        rule.onNodeWithText("Canti").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Canti di Natale").assertExists()
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size + 1)
+        rule.waitForIdle()
+        shot("21-bar-songs-end")
+    }
+
     @Test fun openingFromARow() {
         val ui = app(ready.copy(song = null, status = Status.IDLE, isPlaying = false))
         rule.mainClock.autoAdvance = false

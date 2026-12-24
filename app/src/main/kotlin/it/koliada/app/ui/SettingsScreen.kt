@@ -14,6 +14,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.data.Decor
@@ -32,8 +33,8 @@ private val decorNames = listOf(
 )
 
 @Composable
-fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp)) {
+fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
+    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = bottom)) {
         Text("Opzioni", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -120,7 +121,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.9.1 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.10.0 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }
 

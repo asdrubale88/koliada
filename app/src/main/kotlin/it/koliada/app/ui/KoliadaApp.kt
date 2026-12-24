@@ -4,9 +4,7 @@ import android.animation.ValueAnimator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
-import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -31,17 +29,12 @@ import kotlinx.coroutines.delay
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -51,7 +44,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
-import it.koliada.app.R
 import it.koliada.app.play.PlayerViewModel
 
 @Composable
@@ -72,6 +64,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Uni
     val scope = rememberCoroutineScope()
     val opening = remember { SongOpening(scope, wasOpen) }
     val list = rememberLazyListState()
+    val pill = remember { NavPill(tab) }
     opening.style = ui.opening
     opening.instant = !ui.calm || !ValueAnimator.areAnimatorsEnabled()
     val song = ui.song
@@ -85,7 +78,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Uni
     val barShown by rememberUpdatedState(tab == 0 && song != null && ui.status != Status.IDLE)
     val inSong = song != null && (opening.open || opening.busy)
     Box(
-        Modifier.fillMaxSize().background(K.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
+        Modifier.fillMaxSize().background(K.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .pullToOpen(opening) { barShown },
     ) {
         // The library and the songs let the snow fall behind the status bar and keep clear of it by themselves.
@@ -95,25 +88,18 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Uni
         if (snow > 0f) Snow(Modifier.fillMaxSize().graphicsLayer { alpha = snow }) {
             if (inSong) opening.textTop + (1 - opening.progress) * far else Float.POSITIVE_INFINITY
         }
-        if (!inSong || opening.busy) Column(Modifier.fillMaxSize().libraryLayer(opening)) {
-            Pages(tab, ui.calm, Modifier.weight(1f)) { page ->
+        if (!inSong || opening.busy) Box(Modifier.fillMaxSize().libraryLayer(opening, inSong)) {
+            val room = navRoom()
+            Pages(tab, ui.calm, Modifier.fillMaxSize()) { page ->
                 if (page == 0) LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
-                    opening = opening, list = list, arriving = !arrived,
-                ) else Box(belowStatusBar) { SettingsScreen(vm, ui) }
+                    opening = opening, list = list, arriving = !arrived, bottom = room,
+                ) else Box(belowStatusBar) { SettingsScreen(vm, ui, room) }
             }
-            NavigationBar(containerColor = K.card) {
-                val colors = NavigationBarItemDefaults.colors(
-                    selectedIconColor = K.gold, selectedTextColor = K.gold,
-                    unselectedIconColor = K.mut, unselectedTextColor = K.mut,
-                    indicatorColor = K.card2,
-                )
-                NavigationBarItem(tab == 0, { tab = 0 }, icon = { Hopping(tab == 0, ui.calm) { Ph(R.drawable.ph_music_notes) } }, label = { Text("Canti") }, colors = colors)
-                NavigationBarItem(tab == 1, { tab = 1 }, icon = { Hopping(tab == 1, ui.calm) { Ph(R.drawable.ph_gear) } }, label = { Text("Opzioni") }, colors = colors)
-            }
+            NavBar(pill, tab, ui.calm) { tab = it }
         }
         if (inSong) {
-            Box(Modifier.fillMaxSize().songLayer(opening)) { PlayerScreen(vm, ui, opening::hide, opening) }
+            Box(Modifier.fillMaxSize().songLayer(opening).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) { PlayerScreen(vm, ui, opening::hide, opening) }
             Flight(opening, ui, song)
         }
     }
@@ -131,16 +117,4 @@ private fun Pages(page: Int, animate: Boolean, modifier: Modifier, content: @Com
             else EnterTransition.None togetherWith ExitTransition.None
         },
     ) { content(it) }
-}
-
-/** The icon of the page just chosen makes a little jump. */
-@Composable
-private fun Hopping(chosen: Boolean, animate: Boolean, icon: @Composable () -> Unit) {
-    val y = remember { Animatable(0f) }
-    var before by remember { mutableStateOf(chosen) }
-    LaunchedEffect(chosen) {
-        if (chosen && !before && animate) y.animateTo(0f, keyframes { durationMillis = 350; -5f at 130 })
-        before = chosen
-    }
-    Box(Modifier.graphicsLayer { translationY = y.value * density }) { icon() }
 }
