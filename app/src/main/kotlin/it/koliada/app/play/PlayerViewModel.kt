@@ -251,7 +251,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                     return@launch
                 }
                 val found = if (song.videoId != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
-                val saved = song.videoId ?: prefs.savedVideo(song.id)
+                // A recording the person timed by hand comes before the one that ships with the app.
+                val timed = prefs.savedVideo(song.id)?.takeIf { prefs.hasOwnMarks(song.id, it) }
+                val saved = timed ?: song.videoId ?: prefs.savedVideo(song.id)
                 val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
                 if (list.isEmpty()) {
                     _ui.update { it.copy(status = Status.ERROR, error = "Nessun video trovato") }
