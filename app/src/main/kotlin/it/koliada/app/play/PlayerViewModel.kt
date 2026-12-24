@@ -40,6 +40,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.launch
+import java.net.ConnectException
+import java.net.NoRouteToHostException
+import java.net.UnknownHostException
 
 enum class Status { IDLE, LOADING, READY, ERROR }
 
@@ -78,6 +81,18 @@ data class PlayerUi(
 /** What the screens can ask of the player; the ViewModel implements it, tests use a fake. */
 const val NO_AUDIO_MESSAGE = "Non riesco a scaricare l'audio. Controlla la connessione e riprova."
 const val BLOCKED_MESSAGE = "YouTube ha bloccato la richiesta (\"conferma che non sei un bot\"). Di solito passa in pochi minuti: riprova, oppure apri il video su YouTube."
+
+const val OFFLINE_MESSAGE = "Sembra che manchi la connessione. Senza rete partono solo le canzoni già salvate sul telefono."
+
+/** What to tell the person about a failure: never the technical, English text of the libraries. */
+fun errorMessage(e: Throwable): String {
+    val causes = generateSequence(e) { it.cause }.take(10).toList()
+    return when {
+        YouTube.isBotCheck(e) -> BLOCKED_MESSAGE
+        causes.any { it is UnknownHostException || it is ConnectException || it is NoRouteToHostException } -> OFFLINE_MESSAGE
+        else -> NO_AUDIO_MESSAGE
+    }
+}
 
 interface PlayerActions {
     fun otherVersion()
@@ -187,13 +202,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 val found = if (song.videoId != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
                 val saved = song.videoId ?: prefs.savedVideo(song.id)
                 val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
-                if (list.isEmpty()) throw IllegalStateException("Nessun video trovato")
+                if (list.isEmpty()) {
+                    _ui.update { it.copy(status = Status.ERROR, error = "Nessun video trovato") }
+                    return@launch
+                }
                 _ui.update { it.copy(candidates = list) }
                 playIndex(0)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(status = Status.ERROR, error = if (YouTube.isBotCheck(e)) BLOCKED_MESSAGE else e.message ?: e.javaClass.simpleName) }
+                android.util.Log.w("Koliada", "open: ${e.javaClass.simpleName}: ${e.message}")
+                _ui.update { it.copy(status = Status.ERROR, error = errorMessage(e)) }
             }
         }
     }
@@ -233,7 +252,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 lastErr = e; i++
             }
         }
-        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.message ?: NO_AUDIO_MESSAGE) }
+        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.let(::errorMessage) ?: NO_AUDIO_MESSAGE) }
     }
 
     private fun next(videoId: String, at: Long) {
