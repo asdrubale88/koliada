@@ -38,3 +38,7 @@ KOLIADA_LIVE=true ./gradlew :app:testDebugUnitTest   # + test con rete: ricerca 
 - Schema di traslitterazione: la pronuncia ucraina (г = «h» aspirata, и ≈ «ɪ», ч, щ) va resa con grafia intuitiva per un italiano.
 
 - Icone: [Phosphor Icons](https://phosphoricons.com) (MIT), come vector drawables `ph_*.xml`. Licenza in `licenses/phosphor-icons.txt`.
+
+## Licenza
+Koliada è software libero, distribuito con licenza [GNU GPL v3.0](LICENSE).
+L'app usa [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor), anch'esso con licenza GPL-3.0.
