@@ -31,10 +31,10 @@ class SongMotionTest {
 
     /** What the person asked for: in every song with times, the text never goes back, not even by a pixel. */
     @Test fun textOnlyGoesDown() {
-        for (song in Songs.all.filter { it.presetMarks.isNotEmpty() }) for (byLine in listOf(false, true)) {
+        for (song in Songs.all.filter { it.presetMarks.isNotEmpty() }) for (byLine in listOf(false, true)) for (rest in listOf(0f, 65f)) {
             val starts = passes(song.presetMarks, song.lines.size).mapNotNull { it.t }
             val motion = SongMotion(starts, byLine)
-            motion.layout(tops(starts.size), starts.size * row)
+            motion.layout(tops(starts.size), starts.size * row, rest)
             // The position told by the player wobbles a little.
             val ys = play(motion, song.seconds!!) { (it * 37 % 90 - 45).toLong() }
             val steps = ys.zipWithNext { a, b -> b - a }
@@ -48,6 +48,23 @@ class SongMotionTest {
         val path = SongPath(listOf(1000, 3000, 8000, 9000), tops(4), 400f)
         listOf(1000.0 to 0f, 3000.0 to 100f, 8000.0 to 200f, 9000.0 to 300f).forEach { (t, y) -> assertEquals(y, path.continuous(t), .01f) }
         for (t in 1100..8900 step 100) assertTrue("stops at $t", path.continuous(t + 50.0) > path.continuous(t.toDouble()))
+    }
+
+    /** A long introduction: the first line waits at the top, and the text sets off only with the singing. */
+    @Test fun introductionWaitsAtTheTop() {
+        for (byLine in listOf(false, true)) {
+            val motion = SongMotion(List(10) { 12_000L + it * 5000 }, byLine)
+            motion.layout(tops(10), 1000f, 70f)
+            val ys = play(motion, 40)
+            assertTrue("moves during the introduction", ys.take(12 * 60 - 40).all { it == 70f })
+            val steps = ys.zipWithNext { a, b -> b - a }
+            assertTrue("goes back", steps.min() >= 0f)
+            if (!byLine) assertTrue("sets off abruptly", steps.zipWithNext { a, b -> b - a }.max() < .03f)
+            // Once it has caught up, the text is where it would have been anyway.
+            assertEquals(SongPath(List(10) { 12_000L + it * 5000 }, tops(10), 1000f).let { if (byLine) it.byLine(35_000.0) else it.continuous(35_000.0) }, ys[35 * 60 - 1], 1f)
+            motion.drag(99_999f)
+            assertEquals("dragged above the first line", 70f, motion.y, 0f)
+        }
     }
 
     @Test fun byLineRestsWhileTheLineIsSung() {
@@ -85,10 +102,13 @@ class SongMotionTest {
         assertEquals("paused, it waits", looked, motion.y, 0f)
         // A line being drawn again (the word mark moved on) must not bring the text back.
         motion.layout(tops(20), 2000f)
+        run(20, true)
+        assertEquals("only the button brings it back", looked, motion.y, 0f)
+        assertTrue(motion.held)
+        motion.follow()
+        assertTrue(!motion.held)
         run(2, true)
-        assertEquals(looked, motion.y, 0f)
-        run(3, true)
-        assertTrue("${motion.y}", motion.y in 250f..350f)
+        assertTrue("${motion.y}", motion.y in 600f..700f)
         assertEquals("cannot be dragged past the end", 1900f, motion.run { drag(-99_999f); y }, 0f)
     }
 

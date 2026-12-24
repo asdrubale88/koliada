@@ -4,6 +4,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import it.koliada.app.data.Mark
 import it.koliada.app.data.lineStarts
@@ -48,7 +49,7 @@ internal class SongPath(private val starts: List<Long>, private val tops: List<F
     fun continuous(t: Double): Float {
         if (n == 0) return 0f
         val i = passAt(t)
-        if (i < 0) return tops[0] - (((starts[0] - t) * slopes[0]).toFloat()).coerceAtMost(LEAD_IN * (end / n))
+        if (i < 0) return tops[0]
         if (i == n - 1) return tops[i] + (end - tops[i]) * ease(((t - starts[i]) / LAST_MS).toFloat())
         val h = gap(i)
         val u = ((t - starts[i]) / h).toFloat()
@@ -74,9 +75,18 @@ internal class SongPath(private val starts: List<Long>, private val tops: List<F
         const val GLIDE_MS = 900f
         /** How long the last line takes to leave room to the picture that closes the song. */
         const val LAST_MS = 9000.0
-        /** Before the first line the text waits lower down by this share of a line. */
-        const val LEAD_IN = .7f
     }
+}
+
+/**
+ * Where the text is when its path is at [path] but it begins the song [rest] pixels further on, with the first line at the
+ * top of the screen: it stays there until the singing starts, then sets off gently and has caught up with its path
+ * after twice that distance. It never goes back.
+ */
+internal fun fromTheTop(path: Float, rest: Float): Float {
+    if (rest <= 0f || path >= 2 * rest) return path
+    val near = rest - abs(path - rest)
+    return maxOf(path, rest) + if (near > 0) near * near / (4 * rest) else 0f
 }
 
 /**
@@ -89,6 +99,7 @@ internal class SongMotion(private val starts: List<Long>, private val byLine: Bo
         private set
     private var path = SongPath(starts, List(starts.size) { 0f }, 0f)
     private var known: List<Float> = emptyList()
+    private var rest = 0f
     private var low = 0f
     private var high = 0f
     private var time = Double.NaN
@@ -97,8 +108,9 @@ internal class SongMotion(private val starts: List<Long>, private val byLine: Bo
     private var age = 0.0
     private var blendFrom = 0f
     private var blendLeft = 0.0
-    /** The person is looking around: how long ago they last moved the text, or null when it follows the song. */
-    private var idle: Double? = null
+    /** The person moved the text by hand: it stays where they left it until they ask to [follow] the song again. */
+    var held by mutableStateOf(false)
+        private set
 
     /** Pixels from the top of the song to the reading line. */
     var y by mutableFloatStateOf(0f)
@@ -108,18 +120,22 @@ internal class SongMotion(private val starts: List<Long>, private val byLine: Bo
         private set
     val settled: Boolean get() = blendLeft <= 0
 
-    private fun place() = if (byLine) path.byLine(time) else path.continuous(time)
+    private fun place() = fromTheTop(if (byLine) path.byLine(time) else path.continuous(time), rest)
 
-    private fun travel() { idle = null; blendFrom = y; blendLeft = BLEND_MS }
+    private fun travel() { held = false; blendFrom = y; blendLeft = BLEND_MS }
 
-    /** The rows have (new) heights: [tops] of all of them, and where the song [end]s. */
-    fun layout(tops: List<Float>, end: Float) {
-        if (known == tops + end) return
+    /**
+     * The rows have (new) heights: [tops] of all of them, and where the song [end]s. [rest] is how far the first line is
+     * above the reading line when it is at the top of the screen.
+     */
+    fun layout(tops: List<Float>, end: Float, rest: Float = 0f) {
+        if (known == tops + end && this.rest == rest) return
         known = tops + end
+        this.rest = rest
         path = SongPath(starts, tops.take(starts.size), if (tops.size > starts.size) tops[starts.size] else end)
-        low = tops.firstOrNull() ?: 0f
-        high = tops.lastOrNull() ?: 0f
-        idle = null
+        low = maxOf(tops.firstOrNull() ?: 0f, rest)
+        high = maxOf(tops.lastOrNull() ?: 0f, low)
+        held = false
         blendLeft = 0.0
         if (!time.isNaN()) y = place()
     }
@@ -149,9 +165,8 @@ internal class SongMotion(private val starts: List<Long>, private val byLine: Bo
             val behind = sample + age - time
             time += ms * (speed + (behind / 1000).coerceIn(-.2, .2)).coerceAtLeast(0.0)
             pass = path.passAt(time)
-            idle?.let { if (it + ms > LOOK_MS) travel() else idle = it + ms }
         }
-        if (idle != null) return
+        if (held) return
         val to = place()
         y = if (blendLeft > 0) {
             blendLeft -= ms
@@ -162,14 +177,14 @@ internal class SongMotion(private val starts: List<Long>, private val byLine: Bo
     /** The person drags the text by [delta] pixels; returns how much of it was used. */
     fun drag(delta: Float): Float {
         val before = y
-        idle = 0.0
+        held = true
         blendLeft = 0.0
         y = (y - delta).coerceIn(minOf(low, before), maxOf(high, before))
         return before - y
     }
 
     /** Back to the line being sung. */
-    fun follow() { if (idle != null) travel() }
+    fun follow() { if (held) travel() }
 
     private companion object {
         const val BLEND_MS = 700.0
@@ -177,6 +192,5 @@ internal class SongMotion(private val starts: List<Long>, private val byLine: Bo
         /** More than the time between two positions told by the player, so that pausing moves nothing. */
         const val PAUSED_JUMP_MS = 250.0
         const val STALL_MS = 500.0
-        const val LOOK_MS = 2500.0
     }
 }

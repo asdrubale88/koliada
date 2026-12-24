@@ -1,11 +1,16 @@
 package it.koliada.app.ui
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -13,15 +18,21 @@ import androidx.compose.foundation.gestures.rememberScrollableState
 import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -30,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -46,6 +58,7 @@ import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
@@ -62,6 +75,7 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
+import it.koliada.app.R
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Line
 import it.koliada.app.data.Mode
@@ -72,6 +86,8 @@ import it.koliada.app.data.activeWord
 import it.koliada.app.data.stripAccents
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.PlayerUi
+import kotlinx.coroutines.delay
+import kotlin.math.abs
 
 internal enum class Face { CY, TR, IT }
 
@@ -257,7 +273,13 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
         derivedStateOf { rows.getOrNull(motion.pass)?.let { activeWord(ui.marks, motion.now, weights[it.line], leadMs = WORD_LEAD_MS) } }
     }
     var height by remember { mutableIntStateOf(0) }
+    // Where the first line waits for the singing to start: just under the garland, clear of the fade.
+    val first = if (ui.decor != Decor.NONE) 60.dp else 24.dp
     val drag = rememberScrollableState { motion.drag(it) }
+    // Where the song was before a tap on a line moved it, so that a tap by mistake can be undone.
+    var before by remember(motion) { mutableStateOf<Long?>(null) }
+    LaunchedEffect(before) { if (before != null) { delay(UNDO_MS); before = null } }
+    LaunchedEffect(motion.held) { if (motion.held) before = null }
     Box(modifier.fillMaxSize().clipToBounds().scrollable(drag, Orientation.Vertical)) {
         Layout(
             modifier = Modifier.graphicsLayer { translationY = height * READING_LINE - motion.y },
@@ -270,9 +292,13 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
                         active = if (current) active else null, onWord = onWord,
                     ) {
                         if (ui.mode != Mode.ALL && i == motion.pass) turns[i] = ((turns[i] ?: 0) + 1) % 3
-                        motion.follow()
-                        taps++
-                        p.t?.let(vm::seekTo)
+                        // A line without a time leads nowhere: the text stays where the person put it.
+                        if (p.t != null) {
+                            before = motion.now.takeIf { abs(it - p.t) > 1000 }
+                            motion.follow()
+                            taps++
+                            vm.seekTo(p.t)
+                        }
                     }
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
@@ -285,8 +311,35 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
             val tops = placed.map { p -> y.toFloat().also { y += p.height } }
             height = box.maxHeight
             // The last item is the picture that closes the song: the text ends just before it.
-            motion.layout(tops.dropLast(1), tops.last())
+            motion.layout(tops.dropLast(1), tops.last(), (box.maxHeight * READING_LINE - first.toPx()).coerceAtLeast(0f))
             layout(box.maxWidth, box.maxHeight) { placed.forEachIndexed { i, p -> p.place(0, tops[i].toInt()) } }
+        }
+    }
+    Box(Modifier.fillMaxSize().padding(bottom = 14.dp), contentAlignment = Alignment.BottomCenter) {
+        Pill(motion.held, R.drawable.ph_music_notes, "Riprendi lo scorrimento") { motion.follow(); taps++ }
+        var last by remember { mutableLongStateOf(0) }
+        before?.let { last = it }
+        Pill(before != null && !motion.held, R.drawable.ph_arrow_counter_clockwise, "Torna a %d:%02d".format(last / 60_000, last / 1000 % 60)) {
+            vm.seekTo(last)
+            before = null
+        }
+    }
+}
+
+/** How long a jump made by tapping a line can be undone. */
+private const val UNDO_MS = 8000L
+
+/** A button over the text, there only while it is needed. */
+@Composable
+private fun Pill(visible: Boolean, icon: Int, label: String, onClick: () -> Unit) {
+    AnimatedVisibility(visible, enter = fadeIn(tween(200)) + slideInVertically(tween(250)) { it / 2 }, exit = fadeOut(tween(150))) {
+        Row(
+            Modifier.heightIn(min = 48.dp).clip(CircleShape).background(K.gold).clickable(role = Role.Button, onClick = onClick).padding(horizontal = 20.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Ph(icon, tint = Color.Black, size = 20.dp)
+            Spacer(Modifier.width(8.dp))
+            Text(label, color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
         }
     }
 }

@@ -121,7 +121,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.10.0 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.10.1 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }
 
