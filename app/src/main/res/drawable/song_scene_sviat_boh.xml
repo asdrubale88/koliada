@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Palm of the flight into Egypt. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FFD9566B" />
+                <item android:offset="1" android:color="#FFF7B267" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFF3D0"
+        android:pathData="M84.0 7.0L85.5 16.4L90.1 13.9L87.6 18.5L97.0 20.0L87.6 21.5L90.1 26.1L85.5 23.6L84.0 33.0L82.5 23.6L77.9 26.1L80.4 21.5L71.0 20.0L80.4 18.5L77.9 13.9L82.5 16.4Z" />
+    <path android:fillColor="#FFC97A3E"
+        android:pathData="M58 80L84 44L112 80Z" />
+    <path android:fillColor="#FFA35C2B"
+        android:pathData="M84 44L112 80H92Z" />
+    <path android:fillColor="#FFF0CB84"
+        android:pathData="M0 78Q28 64 56 76T100 74V100H0Z" />
+    <path android:fillColor="#FFD9A757"
+        android:pathData="M0 88Q40 78 100 90V100H0Z" />
+    <group android:translateX="-10" android:translateY="4">
+        <path android:fillColor="#FF6E4224"
+            android:pathData="M46 86Q53 62 48 40L54 40Q59 62 55 86Z" />
+        <path android:fillColor="#FF1F6B4F"
+            android:pathData="M50 38Q34 18 12 30Q30 28 40 38Q20 36 12 56Q28 42 50 42Z" />
+        <group android:translateX="100" android:translateY="0">
+            <group android:scaleX="-1" android:scaleY="1">
+                <path android:fillColor="#FF1F6B4F"
+                    android:pathData="M50 38Q34 18 12 30Q30 28 40 38Q20 36 12 56Q28 42 50 42Z" />
+            </group>
+        </group>
+        <path android:fillColor="#FF2F8A63"
+            android:pathData="M50 40Q46 22 30 14Q50 14 54 38Z" />
+        <path android:fillColor="#FF2F8A63"
+            android:pathData="M50 40Q56 22 72 16Q56 26 54 40Z" />
+        <path android:fillColor="#FF8E3B1F"
+            android:pathData="M43.6,43a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z" />
+        <path android:fillColor="#FF8E3B1F"
+            android:pathData="M50.6,44a3.4,3.4 0 1,0 6.8,0a3.4,3.4 0 1,0 -6.8,0Z" />
+    </group>
+</vector>

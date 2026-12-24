@@ -18,7 +18,6 @@ object Songs {
         titleIt = "Buona sera a te",
         category = "Natale",
         level = 1,
-        emoji = "tree",
         query = "Добрий вечір тобі пане господарю колядка",
         note = "Colyadka tradizionale di Natale: si canta alla porta del padrone di casa, " +
             "portando l'annuncio che il Figlio di Dio è nato. Ogni strofa finisce con lo stesso ritornello.",
@@ -177,7 +176,6 @@ object Songs {
         titleIt = "Canto augurale di Capodanno",
         category = "Natale",
         level = 2,
-        emoji = "star",
         query = "Щедрик Щедрик щедрівочка колядка",
         note = "La щедрівка più famosa al mondo (Leontovyč, 1916), nota in inglese come «Carol of the Bells». " +
             "La rondinella annuncia al padrone di casa un anno prospero.",
@@ -206,7 +204,6 @@ object Songs {
         titleIt = "Una nuova gioia è sorta",
         category = "Natale",
         level = 1,
-        emoji = "star",
         query = "Нова радість стала колядка",
         note = "Una delle colyadke più amate: annuncia la nuova gioia della nascita di Cristo, " +
             "con la stella sulla grotta, i pastori in ginocchio e gli auguri al padrone di casa e all'Ucraina. " +
@@ -255,7 +252,6 @@ object Songs {
         titleIt = "Il Dio eterno è nato",
         category = "Natale",
         level = 3,
-        emoji = "tree",
         query = "Бог предвічний народився колядка",
         note = "Colyadka solenne e antichissima, nota anche come «Бог предвічний». Racconta tutta la storia: " +
             "la nascita a Betlemme, l'annuncio ai pastori, i tre re, la fuga di Giuseppe. Ha parole antiche, " +
@@ -327,7 +323,6 @@ object Songs {
         titleIt = "Dio nasce",
         category = "Natale",
         level = 2,
-        emoji = "tree",
         query = "Бог ся рождає колядка",
         note = "Colyadka antica, con parole d'altri tempi: gli angeli si stupiscono, i pastori s'inginocchiano, " +
             "Giuseppe culla il Bambino e i tre re portano i doni. Il ritornello («Ангели чудяться…») torna dopo ogni strofa. " +
@@ -363,7 +358,6 @@ object Songs {
         titleIt = "Oh, chi ama san Nicola",
         category = "Natale",
         level = 1,
-        emoji = "star",
         query = "Ой хто хто Миколая любить",
         note = "Canto in onore di san Nicola (6 dicembre), il santo che protegge chi viaggia per terra e per mare. " +
             "Il ritornello («тому святий Миколай на всякий час помагай») torna in ogni strofa. " +
@@ -396,7 +390,6 @@ object Songs {
         titleIt = "La notte chiara",
         category = "Natale",
         level = 1,
-        emoji = "star",
         query = "Нічка та ясная колядка",
         note = "Dolce colyadka sulla notte di Betlemme: la Vergine partorisce, un angelo appare ai pastori e tutti " +
             "rendono gloria al Bambino. Dopo ogni strofa torna il «Слава Богу», gloria a Dio nell'alto dei cieli.",
@@ -448,7 +441,6 @@ object Songs {
         titleIt = "A Betlemme oggi c'è una notizia",
         category = "Natale",
         level = 2,
-        emoji = "tree",
         query = "Во Вифлеємі нині новина колядка",
         note = "Una delle colyadke più lunghe e più amate: la notizia della nascita, i pastori, i tre re " +
             "e infine una preghiera per l'Ucraina. Le strofe hanno parole d'altri tempi. " +
@@ -510,7 +502,6 @@ object Songs {
         titleIt = "Cielo e terra",
         category = "Natale",
         level = 1,
-        emoji = "star",
         query = "Небо і земля нині торжествують колядка",
         note = "Colyadka allegra e molto cantata: cielo e terra fanno festa, gli angeli cantano, i re salutano e i pastori suonano. " +
             "Il ritornello («Христос родився…») torna dopo ogni strofa, quindi si impara in fretta.",
@@ -559,7 +550,6 @@ object Songs {
         titleIt = "Il Dio santo è nato",
         category = "Natale",
         level = 2,
-        emoji = "tree",
         query = "Свят Бог народився що за радість колядка",
         note = "Colyadka che racconta la nascita, i tre re, la crudeltà di Erode e la fuga in Egitto. " +
             "Dopo ogni strofa torna lo stesso ritornello: «Свят Бог народився людям». " +

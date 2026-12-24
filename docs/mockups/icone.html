@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Icone di Koliada</title>
+<meta name="claude:search" content="Mockup di nuove icone per un'app Android di canti di Natale ucraini, su fondo blu notte. Quattro proposte per l'icona dell'app, viste nella schermata del telefono, e quattro serie di copertine per i dieci canti, viste nell'elenco dell'app. I pulsanti in alto cambiano proposta; in fondo un confronto canto per canto.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0D1B2E;--card:#16273F;--card2:#1D3351;--gold:#F2C94C;--txt:#EAF0F8;--mut:#A3B5CC}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:190px}
+body{margin:0;background:var(--bg);color:var(--txt);font:16px/1.5 Roboto,"Noto Sans",sans-serif;overflow-x:clip}
+[hidden]{display:none!important}
+svg{display:block}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;background:#0a1626;border-bottom:1px solid var(--card2);padding:10px 12px}
+.bar>*{max-width:560px;margin:auto}
+.tabs{display:flex;border-radius:22px;overflow:hidden;background:var(--card);margin-bottom:10px}
+.tabs button{flex:1;min-height:44px;font-weight:500;color:var(--mut)}
+.tabs [aria-pressed=true]{background:#2f6fb5;color:#fff}
+.pick{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.pick button{display:grid;justify-items:center;gap:4px;padding:7px 2px;border-radius:12px;border:2px solid transparent;font-size:14px;color:var(--mut)}
+.pick [aria-pressed=true]{border-color:var(--gold);background:var(--card);color:var(--txt);font-weight:500}
+.pick svg{width:46px;height:46px}
+main{max-width:560px;margin:auto;padding:18px 16px 56px}
+h1{font-size:26px;line-height:1.2;margin:0 0 4px}h2{font-size:20px;line-height:1.25;margin:34px 0 10px}
+p{margin:0 0 16px;color:var(--mut)}
+.c{border-radius:18.5%;overflow:hidden}
+.home{border-radius:26px;padding:24px 14px 20px;background:linear-gradient(#1b3f70,#5d86b8 67%,#dfe9f4 67.3%,#b9cde3);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px 6px;justify-items:center;text-align:center;font-size:13px;color:#fff}
+.home>div:nth-child(n+9){color:#17304f}
+.home i,.home svg{display:block;width:60px;height:60px;margin:0 auto 5px}
+.home i{border-radius:32%;background:#ffffff38}.home>div:nth-child(n+9) i{background:#17304f30}
+.sizes{display:flex;flex-wrap:wrap;gap:18px 22px;align-items:flex-end;font-size:14px;color:var(--mut)}
+.sizes svg{margin-bottom:6px}
+.song{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:14px;padding:10px;margin-bottom:10px}
+.song>div{flex:1}.song>svg:first-child{width:54px;height:54px;flex:none}
+.t{font-weight:700;line-height:1.3}.l{font-size:13px;line-height:17px;color:var(--mut)}.tr{color:#d1b04a;font-style:italic}
+.m{font-size:13px;margin-top:5px;color:var(--txt)}
+.play{width:40px;height:40px;border-radius:50%;background:var(--gold);display:grid;place-items:center;flex:none}
+.cmp{border-top:1px solid var(--card2);padding:12px 0}
+.cmp b{display:block;margin-bottom:8px;line-height:1.3}
+.cmp div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.cmp svg{width:100%;height:auto}.cmp span{display:block;font-size:13px;color:var(--mut);text-align:center;margin-top:3px}
+</style></head><body>
+<div class="bar"><div class="tabs"><button id="tA">Icona dell'app</button><button id="tS">Icone dei canti</button></div><div class="pick" id="pick"></div></div>
+<main>
+<section id="app"><h1 id="an"></h1><p id="ad"></p><div class="home" id="home"></div>
+<h2>Forme e dimensioni</h2><div class="sizes" id="sizes"></div></section>
+<section id="songs"><h1 id="sn"></h1><p id="sd"></p><div id="list"></div>
+<h2>Canto per canto</h2><p>Le quattro serie si possono anche mescolare.</p><div id="cmp"></div></section>
+</main>
+<script>
+{
+const N='#0D1B2E',W='#fff',B='#000',CR='#F6EFDD',R='#D8344A',G='#F2C94C';
+let uid=0;
+const p=(d,f,x='')=>`<path d="${d}" fill="${f}" ${x}/>`;
+const s=(d,c,w,x='')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${x}/>`;
+const o=(x,y,r,f)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}"/>`;
+const e=(x,y,a,b,f,t=0)=>`<ellipse cx="${x}" cy="${y}" rx="${a}" ry="${b}" fill="${f}" transform="rotate(${t} ${x} ${y})"/>`;
+const r=(x,y,w,h,f,k=0)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${k}" fill="${f}"/>`;
+const g=(t,h)=>`<g transform="${t}">${h}</g>`;
+const mir=h=>h+g('translate(100 0) scale(-1 1)',h);
+// stella a otto punte
+const star=(x,y,q,f,k=.24)=>{let d='';for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2,l=i%2?q*k*1.25:i%4?q*.66:q;d+=(i?'L':'M')+(x+l*Math.cos(a)).toFixed(1)+' '+(y+l*Math.sin(a)).toFixed(1)}return p(d+'Z',f)};
+const bg=(a,b)=>{const i='g'+uid++;return `<linearGradient id="${i}" x2="0" y2="1"><stop stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient>${r(0,0,100,100,`url(#${i})`)}`};
+const dots=(l,f=W)=>l.map(([x,y,q])=>o(x,y,q||1.5,f)).join('');
+const moon='M58 10A34 34 0 1 0 84 62A29 29 0 1 1 58 10Z';
+const flame='M50 12Q59 25 50 32Q41 25 50 12Z';
+const crown='M-20 14L-24-10L-11 0L0-18L11 0L24-10L20 14Z';
+const bird='M50 8Q57 13 57 24Q60 32 70 31Q86 29 97 17Q92 42 72 50Q60 54 57 62L56 70L68 94L50 76L32 94L44 70L43 62Q40 54 28 50Q8 42 3 17Q14 29 30 31Q40 32 43 24Q43 13 50 8Z';
+const palmL='M50 38Q34 18 12 30Q30 28 40 38Q20 36 12 56Q28 42 50 42Z';
+const wing='M44 44Q24 20 6 28Q8 38 16 42Q8 44 12 52Q18 56 24 55Q20 60 28 63Q38 64 46 56Z';
+
+// 1. Scene: piccole illustrazioni a colori
+const scene=[
+()=>bg('#A8283F','#7C1830')+r(0,72,100,28,CR)+[8,29,50,71,92].map(x=>p(`M${x} 78l7 7l-7 7l-7-7Z`,R)).join('')+e(50,74,40,5,'#c9b99a')+r(45,30,10,30,'#FFF7E2',2)+r(51,30,4,30,'#E3D3AE',2)+p(flame,G)+p('M50 20Q54 26 50 30Q46 26 50 20Z','#fff')+e(50,61,37,15,'#B8701F')+e(50,57,36,14,'#E39B36')+[18,32,46,60,74].map(x=>s(`M${x-3} 62Q${x+3} 48 ${x+13} 51`,'#F9CE74',5)).join('')+s('M15 60Q50 80 85 60','#9A5813',2),
+()=>bg('#12305C','#2F6FC0')+p('M50 26L20 100H80Z','#ffffff22')+p('M0 100V76Q14 54 34 52Q50 44 68 53Q88 58 100 78V100Z','#7A5236')+p('M0 78Q14 54 34 52Q50 44 68 53Q88 58 100 78Q84 64 68 60Q50 52 34 59Q14 63 0 78Z',W)+p('M29 100V84Q32 65 50 65Q68 65 71 84V100Z','#FFC94A')+p('M36 100V86Q39 73 50 73Q61 73 64 86V100Z','#FFE9A8')+p('M38 88H62L58 96H42Z','#7A4A22')+e(50,87,9,4,W)+star(50,27,24,G)+star(50,27,11,W),
+()=>bg('#1E1A4D','#4A3F92')+p(moon,'#FFE8A3','transform="translate(14 -2) scale(.78)"')+star(80,20,9,W)+dots([[16,14],[10,40],[88,44],[74,38,1.2],[60,24,1.2]])+p('M0 86Q30 72 56 80T100 78V100H0Z','#DCE6F5')+r(56,68,30,22,'#6B4631')+p('M50 70L71 50L92 70Z',W)+p('M57 70L71 57L85 70Z','#8A5B3E')+r(66,73,10,10,G,1)+s('M71 73V83M66 78H76','#6B4631',1.5),
+()=>bg('#3E8AD6','#A9D4F5')+p('M0 84Q50 68 100 84V100H0Z',G)+p('M0 90Q50 76 100 90V100H0Z','#3C8C57')+mir(p(wing,W)+s('M40 48Q26 36 14 34M40 53Q28 47 20 47','#BCD3EA',2))+p('M50 38L30 86Q50 94 70 86Z','#FFF7E2')+p('M50 38L70 86Q62 90 54 90Z','#E9D6A8')+s('M37 74Q50 80 63 74',R,3)+o(50,29,9.5,'#F5CDA5')+p('M40 29Q40 18 50 18Q60 18 60 29Q54 22 50 22Q46 22 40 29Z','#8A4E22')+`<ellipse cx="50" cy="13" rx="12" ry="3.6" fill="none" stroke="${G}" stroke-width="3"/>`+s('M42 52L50 57L58 52','#F5CDA5',5),
+()=>bg('#2A6A9E','#163F68')+dots([[12,18],[88,24],[10,60],[91,62],[20,38,1.2],[82,44,1.2]])+p('M16 100Q18 78 50 76Q82 78 84 100Z',R)+e(50,56,21,22,'#F5CDA5')+p('M29 52Q26 92 50 95Q74 92 71 52Q66 66 58 65Q50 61 42 65Q34 66 29 52Z',W)+p('M50 95Q74 92 71 52Q69 80 50 95Z','#D3DEEA')+s('M46 70Q50 73 54 70','#C2596A',2.5)+o(42,55,2.3,N)+o(58,55,2.3,N)+p('M28 48Q22 26 50 5Q78 26 72 48Q50 41 28 48Z',R)+p('M50 5Q78 26 72 48Q66 45 60 44Q66 24 50 5Z','#A11F35')+p('M28 48Q50 41 72 48L71 42Q50 35 29 42Z',G)+s('M50 15V34M43 23H57',G,4),
+()=>bg('#5A2F1E','#2E1712')+o(50,42,34,'#F2C94C2e')+o(50,42,24,'#F2C94C40')+mir(p('M10 62Q22 46 46 54L50 66H14Z','#E3B54A')+s('M14 60L6 50M22 55L16 44M32 53L28 43','#F0D58A',3))+o(50,34,14,G)+o(50,36,9.5,'#F5CDA5')+p('M38 42Q50 50 62 42L59 66H41Z',W)+s('M40 50L60 56M60 49L41 60','#B9C9DC',2)+s('M46 37Q47 38.5 48 37M52 37Q53 38.5 54 37','#7a4a2a',1.4)+p('M8 62H92L82 80H18Z','#A8693A')+p('M11 68H89L86 73H14Z','#7E4A26')+s('M26 80L16 95M74 80L84 95','#7E4A26',6),
+()=>bg('#0E3F52','#2B8390')+p('M64 24L4 50L56 34Z','#ffffff55')+p('M66 28L18 64L60 38Z','#ffffff33')+star(68,27,22,G)+star(68,27,10,W)+p('M0 100V76H14V66H28V76H36V70Q36 56 50 56Q64 56 64 70V74H72V62H88V74H100V100Z','#D9B27A')+p('M50 56Q64 56 64 70V100H56V72Q58 60 50 56ZM82 62H88V74H100V100H82Z','#B48A55')+s('M50 56V49',G,3)+[[18,74],[47,72],[77,70],[30,86],[66,84],[8,86],[88,86]].map(([x,y])=>r(x,y,6,8,'#5C3B1E',3)).join(''),
+()=>bg('#5B2C7E','#34164F')+dots([[14,16],[88,14],[50,54,1.8],[8,50],[92,52]],G)+[['translate(50 32) scale(.95)',R,G,'#C99A24'],['translate(26 74) scale(.8)','#4A90D9','#F6DB8A','#CFA647'],['translate(74 74) scale(.8)','#3FA66B','#F6DB8A','#CFA647']].map(([t,j,a,b])=>g(t,p(crown,a)+p('M0-18L11 0L24-10L20 14H0Z',b)+r(-21,12,42,8,a,2)+o(0,5,4,j)+o(-12,6,2.6,j)+o(12,6,2.6,j)+o(0,-19,3.5,W)+o(-24,-11,3,W)+o(24,-11,3,W))).join(''),
+()=>bg('#D9566B','#F7B267')+star(84,20,13,'#FFF3D0')+p('M58 80L84 44L112 80Z','#C97A3E')+p('M84 44L112 80H92Z','#A35C2B')+p('M0 78Q28 64 56 76T100 74V100H0Z','#F0CB84')+p('M0 88Q40 78 100 90V100H0Z','#D9A757')+g('translate(-10 4)',p('M46 86Q53 62 48 40L54 40Q59 62 55 86Z','#6E4224')+mir(p(palmL,'#1F6B4F'))+p('M50 40Q46 22 30 14Q50 14 54 38Z','#2F8A63')+p('M50 40Q56 22 72 16Q56 26 54 40Z','#2F8A63')+o(47,43,3.4,'#8E3B1F')+o(54,44,3.4,'#8E3B1F')),
+()=>bg('#F7D873','#EDB63A')+dots([[14,64,2.4],[86,70,2.4],[78,10,2],[20,8,2],[70,88,2],[28,74,1.6]])+g('rotate(28 50 50) translate(5 5) scale(.9)',p(bird,'#17304F')+p('M50 8Q57 13 57 24Q60 32 70 31Q86 29 97 17Q92 42 72 50Q60 54 57 62L56 70L50 76Z','#24507F')+p('M44 24Q50 34 56 24Q56 60 50 70Q44 60 44 24Z',CR)+p('M43 24Q44 12 50 9Q56 12 57 24Q50 33 43 24Z',R)),
+];
+// Sagome a un colore: bianco = pieno, nero = ritaglio
+const glyph=[
+()=>r(45,28,10,28,W,2)+p(flame,W)+e(50,66,40,19,W)+[16,30,44,58,72].map(x=>s(`M${x} 74Q${x+3} 56 ${x+14} 56`,B,3.5)).join(''),
+()=>star(50,26,25,W)+p('M4 96Q6 62 34 56Q50 50 66 56Q94 62 96 96Z',W)+p('M28 97V86Q32 67 50 67Q68 67 72 86V97Z',B)+p('M36 84H64L58 96H42Z',W),
+()=>p(moon,W,'transform="translate(-6 2)"')+star(72,30,17,W)+star(88,60,8,W)+[[30,28],[22,48],[30,68],[48,80]].map(([x,y])=>p(`M${x} ${y-6}l4 6l-4 6l-4-6Z`,B)).join(''),
+()=>mir(p(wing,W)+s('M40 47Q26 36 14 34M40 54Q30 48 20 48',B,3))+p('M50 40L28 94H72Z',W)+s('M50 40L28 94M50 40L72 94',B,2.5)+o(50,30,10,W)+`<ellipse cx="50" cy="12" rx="13" ry="4" fill="none" stroke="#fff" stroke-width="4"/>`+[50].map(x=>p(`M${x} 60l6 9l-6 9l-6-9Z`,B)).join('')+s('M36 86H64',B,3),
+()=>p('M26 44Q20 24 50 3Q80 24 74 44Q50 36 26 44Z',W)+s('M50 13V31M42 21H58',B,5)+p('M27 50Q50 42 73 50Q80 94 50 97Q20 94 27 50Z',W)+o(41,59,3,B)+o(59,59,3,B)+s('M27 66Q38 74 50 66Q62 74 73 66M45 77Q50 80 55 77',B,3),
+()=>o(50,26,19,W)+o(50,26,14.5,B)+o(50,28,10,W)+p('M36 40Q50 48 64 40L60 60H40Z',W)+s('M39 47L61 56',B,3)+p('M4 60H36L40 64H60L64 60H96L84 82H16Z',W)+s('M18 71H82',B,3.5)+s('M27 82L16 95M73 82L84 95',W,7)+mir(s('M12 56L6 45M22 56L17 43M31 56L28 45',W,4)),
+()=>star(68,27,25,W)+s('M44 34L8 50M46 42L18 62',W,5)+p('M2 97V76H16V66H30V76H36V70Q36 55 50 55Q64 55 64 70V76H72V62H88V76H98V97Z',W)+[[19,74],[46,70],[77,71],[33,85],[61,85]].map(([x,y])=>r(x,y,8,12,B,4)).join(''),
+()=>['translate(50 30) scale(1)','translate(25 75) scale(.92)','translate(75 75) scale(.92)'].map(t=>g(t,p(crown,W)+r(-21,16,42,7,W,2)+o(0,-19,4.5,W)+o(-24,-11,4,W)+o(24,-11,4,W)+p('M0-4l5 7l-5 7l-5-7Z',B)+o(-12,6,2.6,B)+o(12,6,2.6,B))).join(''),
+()=>star(82,20,15,W)+g('translate(-8 0)',p('M45 88Q53 62 47 40L55 40Q60 62 56 88Z',W)+mir(p(palmL,W))+p('M50 40Q46 20 28 10Q50 10 55 38Z',W)+p('M50 40Q56 20 72 14Q58 26 55 40Z',W)+s('M48 56H57M49 66H57M48 76H57',B,2.5))+p('M66 82L82 56L99 82Z',W)+p('M2 97Q30 80 52 88T98 86V97Z',W),
+()=>g('rotate(28 50 50) translate(3 3) scale(.94)',p(bird,W)+p('M50 30l5 11l-5 11l-5-11Z',B)+mir(s('M39 38Q26 41 15 32M40 45Q30 47 24 44',B,3))),
+];
+const cut=(h,f,t='')=>{const i='m'+uid++;return `<mask id="${i}" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100">${g(t||'scale(1)',h)}</mask><rect width="100" height="100" fill="${f}" mask="url(#${i})"/>`};
+// Ricamo: punto croce, le righe da 8 sono specchiate
+const st=[
+'.......g|.......g|.......r|.......r|.......r|....kkkr|..kkrkrk|.krrkrrk|krkrrkrr|krrkrrkr|.kkrrkrr|...kkkkk|........|r.r.r.r.|.r.r.r.r',
+'.......r|.......r|.....r.r|......rr|...rrrrr|......rr|.....r.r|.......r|....kkkk|..kkkkkk|.kkkk...|.kkk....|kkk....g|kkk...gg|kkk..ggg',
+'.....kkkk......|...kkkk.....r..|..kkkk.....rrr.|.kkkk.......r..|.kkkk..........|kkkk.....r.....|kkkk...........|kkkk...........|kkkk.........r.|kkkkk..........|.kkkkk......k..|.kkkkkkk..kkk..|..kkkkkkkkkk...|...kkkkkkkk....|.....kkkk......',
+'.....ggg|........|......kk|......kk|.......k|.kk..rrr|kkkkrrrr|kkkkkrrr|.kkkkrrr|..kk.rrr|.....rrr|....rrrr|....rgrg|...rgrgr|...rrrrr',
+'.......r|......rr|.....rrg|....rrrg|...rrggg|...rrrrg|...rrrrg|...ggggg|...rrrrr|...k..k.|...k....|...kk.rr|...kkkkk|....kkkk|.....kkk',
+'......gg|.....g..|.....grr|.....grr|......kk|g.g..kkk|.gg.gkkk|gggggkkk|kkkkkkkk|.kkkkkkk|..kkkkkk|..kk....|.kk.....|kk......|........',
+'..........r....|..........r....|........r.r.r..|.........rrr...|.......rrrrrrr.|.......g.rrr...|.....gg.r.r.r..|....gg.g..r....|..gg..g...r....|.g...g.........|....g...k......|..k....kkk...k.|.kkk..kkkkk.kkk|.kkk..kkrkk.krk|kkkkkkkkrkkkkkk',
+'........|.......r|...r...r|r..k...k|k..k..kk|kk.kk.kk|kkkkkkkk|kkkrkkkr|kkrrrkrr|kkkrkkkr|kkkkkkkk|gggggggg|rkrrkrrk|gggggggg|........',
+'...kkk..|..kkkkk.|.kk..kkk|.k.kkkkk|..kkk.rr|..kk..rr|..k....r|.......r|.......r|.......r|.......r|.......r|......rr|ggggrrrr|.ggggggg',
+'.......r|......kr|......kk|k.....kk|kk...kkk|kkkkkkkk|.kkkkkkk|..kkkkkk|....kkkk|......kk|......kk|.....kk.|.....k..|....k...|........'];
+const stitch=i=>{const d={r:'',k:'',g:''};st[i].split('|').forEach((l,y)=>{if(l.length==8)l+=[...l.slice(0,7)].reverse().join('');[...l].forEach((c,x)=>{if(c!='.')d[c]+=`M${9.2+x*5.6} ${9.2+y*5.6}l3.2 3.2m0-3.2l-3.2 3.2`})});return r(0,0,100,100,'#F3EBDA')+s(d.k,'#1B2233',2.5)+s(d.r,'#C41F37',2.5)+s(d.g,'#CF8E12',2.5)};
+const corner=p('M0 0H27Q25 9 17 9Q18 18 9 17Q9 25 0 27Z',CR);
+const box=(h,q='')=>`<svg class="c" viewBox="0 0 100 100" aria-hidden="true" ${q}>${h}</svg>`;
+const paper=['#B3263A','#1F4F96','#1F6B4F'];
+const sets={
+Scene:['Ogni canto ha una piccola illustrazione a colori, con un soggetto preso dal suo testo.',i=>scene[i]()],
+Carta:['Lo stesso soggetto in carta ritagliata (vytynanky), color crema su carta rossa, blu e verde.',i=>r(0,0,100,100,paper[i%3])+[0,90,180,270].map(a=>g(`rotate(${a} 50 50)`,corner+p('M7 3L11 7L7 11L3 7Z',paper[i%3]))).join('')+cut(glyph[i](),CR,'translate(13 13) scale(.74)')],
+Bandiera:['Resta il fondo blu e oro di oggi, ma ogni canto ha la sua sagoma bianca.',i=>r(0,0,100,50,'#2F6FC0')+r(0,50,100,50,'#E0AE22')+cut(glyph[i](),W,'translate(13 13) scale(.74)')],
+Ricamo:['Punto croce rosso e nero su lino, come sulle camicie ricamate (vyshyvanky).',stitch]};
+const songs=[
+['Добрий вечір тобі','Dòbryj vècir tobì','Buona sera a te','Il kalach con la candela, sulla tavola apparecchiata'],
+['Нова радість стала','Nòva ràdist\' stàla','Una nuova gioia è sorta','La stella sopra la grotta'],
+['Нічка та ясная','Nìtchka ta iasnàia','La notte chiara','La luna e le stelle'],
+['Небо і земля','Nèbo i zemlià','Cielo e terra','L\'angelo tra cielo e terra'],
+['Ой хто, хто Миколая любить','Oj khto, khto Mykolàia liùbyt\'','Oh, chi ama san Nicola','San Nicola con la mitra'],
+['Бог ся рождає','Bokh sia rozhdàie','Dio nasce','Il Bambino nella mangiatoia'],
+['Во Вифлеємі нині новина','Vo Vyfleiemì nỳni novỳna','A Betlemme oggi c\'è una notizia','La stella cometa su Betlemme'],
+['Бог предвічний народився','Bokh predvìtchnyj narodỳvsia','Il Dio eterno è nato','Le corone dei tre re'],
+['Свят Бог народився','Sviat Bokh narodỳvsia','Il Dio santo è nato','La palma della fuga in Egitto'],
+['Щедрик','Shchèdryk','Canto augurale di Capodanno','La rondinella']];
+
+// Icone dell'app, nello spazio 108x108 delle icone adattive
+const zv=g('translate(54 54)',s('M-6 13Q-9 23-8 30',R,2.4)+s('M-2 13Q-4 24-2 33',G,2.4)+s('M3 13Q1 24 4 32','#6FB1F0',2.4)+s('M7 13Q5 22 10 29','#4DB97C',2.4))+g('translate(54 51) scale(.76)',[0,1,2,3,4,5,6,7].map(i=>g(`rotate(${i*45})`,p('M0-36L-7.5-14L0-8Z',i%2?G:'#E63F56')+p('M0-36L7.5-14L0-8Z',i%2?'#C99A24':'#A11F35')+o(0,-36,2.8,i%2?R:'#FFF3D0'))).join('')+o(0,0,15,G)+o(0,0,12,'#2F6FC0')+star(0,0,10.5,W)+o(0,0,2.4,R));
+const ros=f=>{const d='M0-3L10-17L6.5-31H-6.5L-10-17ZM0-11L-4-19L0-27L4-19Z';return g('translate(54 54)',[0,1,2,3,4,5,6,7].map(i=>`<path transform="rotate(${i*45})" fill="${f}" fill-rule="evenodd" d="${d}"/>`).join(''))};
+const did=(a,b,c)=>{let h='';[-46,-34,-23,-11,0,11,23,34,46].forEach((t,i)=>{const L=30-Math.abs(t)*.09,q=i%2?b:a;h+=g(`translate(54 64) rotate(${t})`,s(`M0 0V${-L+8}`,q,2)+e(0,-L-2,2,4.4,q)+[0,1,2].map(k=>e(-2.9,-L+4+k*5,1.8,3.6,q,-24)+e(2.9,-L+4+k*5,1.8,3.6,q,24)).join(''))});return h+p('M49 62H59L70 82Q54 86 38 82Z',a)+s('M52 68L45 82M54 68V83M56 68L63 82',b,1.6)+r(47,60,14,7,c,2)};
+const town=(k,sn,win,st0)=>st0+p('M14 94V70L24 62L34 70V66L41 60L48 66V94ZM60 94V66L68 58L76 66V70L84 63L94 71V94Z',k)+r(46.5,46,15,48,k)+r(44.5,43,19,4,k)+p('M48 43V38H60V43Z',k)+(sn?s('M15 70L24 62L33 70M35 65L41 60L46 64M62 64L68 58L75 65M77 69L84 63L93 71M45 42.5H63',W,2.4):'')+o(54,53,4.2,win)+[[51,62],[55,62],[51,70],[55,70],[40,71],[23,74],[67,69],[71,76],[82,74]].map(([x,y])=>r(x-1,y,3.2,4.4,win,.4)).join('')+p('M14 84Q54 74 94 85V94H14Z',sn?'#E6EEF8':k);
+const f108=(a,b)=>{const i='g'+uid++;return `<linearGradient id="${i}" x2="0" y2="1"><stop offset=".15" stop-color="${a}"/><stop offset=".85" stop-color="${b}"/></linearGradient>${r(0,0,108,108,`url(#${i})`)}`};
+const T='#D6E3FF',TB='#26364f';
+const apps={
+Stella:['La stella dei cantori (zvizda) con i nastri: è la stessa che si vede nella home dell\'app.',()=>f108('#0F2547','#2A5CA3')+dots([[28,34],[80,32],[84,64],[26,68],[34,82,1.2],[74,82,1.2]],'#ffffffb0')+zv,()=>g('translate(54 54)',star(0,-2,29,T,.34)+o(0,-2,6,TB)+s('M-5 14Q-9 22-7 30M0 14V31M5 14Q4 22 9 29',T,2.4))],
+Leopoli:['La torre del municipio di Leopoli sotto la neve, con la stella di Natale in cima.',()=>f108('#1D4A8C','#7FAEE0')+dots([[30,40],[38,30],[74,36],[82,50],[28,54],[70,48]],W)+town('#17304F',1,G,star(54,30,9,'#FFE9A8')),()=>town(T,0,TB,star(54,30,9,T))],
+Carta:['Una stella di carta ritagliata (vytynanka) su rosso. È la più semplice e si legge bene anche piccola.',()=>f108('#C92C45','#A81F37')+ros(CR),()=>ros(T)],
+Didukh:['Il covone della vigilia (didukh), oro su blu: tiene i colori della bandiera di oggi.',()=>f108('#2464B8','#17458A')+did('#F6D26B','#D9A02E',R),()=>did(T,'#93A9D0',TB)]};
+const sq='M54 18C84 18 90 24 90 54S84 90 54 90S18 84 18 54S24 18 54 18Z',ci='M54 18a36 36 0 1 1 0 72a36 36 0 1 1 0-72Z';
+const icon=(h,w,shape=sq)=>{const i='k'+uid++;return `<svg viewBox="18 18 72 72" width="${w}" height="${w}" aria-hidden="true"><clipPath id="${i}"><path d="${shape}"/></clipPath><g clip-path="url(#${i})">${h}</g></svg>`};
+
+const $=i=>document.getElementById(i);
+let tab='app',app='Stella',set='Scene';
+const play='<span class="play"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3L17 10L5 17Z"/></svg></span>';
+$('cmp').innerHTML=songs.map((x,i)=>`<div class="cmp" style="display:block"><b>${x[0]}</b><div>${Object.keys(sets).map(k=>`<div style="display:block">${box(sets[k][1](i))}<span>${k}</span></div>`).join('')}</div></div>`).join('');
+const draw=()=>{
+ $('tA').setAttribute('aria-pressed',tab=='app');$('tS').setAttribute('aria-pressed',tab!='app');
+ $('app').hidden=tab!='app';$('songs').hidden=tab=='app';
+ $('pick').innerHTML=tab=='app'?Object.keys(apps).map(k=>`<button data-k="${k}" aria-pressed="${k==app}">${icon(apps[k][1](),46)}${k}</button>`).join(''):Object.keys(sets).map(k=>`<button data-k="${k}" aria-pressed="${k==set}">${box(sets[k][1](1))}${k}</button>`).join('');
+ const a=apps[app];$('an').textContent=app;$('ad').textContent=a[0];
+ $('home').innerHTML=['Telefono','Messaggi','Foto','Musica','Mappe',0,'Meteo','Note','Orologio','Posta','Radio','Agenda'].map(n=>`<div>${n?'<i></i>'+n:icon(a[1](),60)+'<b>Koliada</b>'}</div>`).join('');
+ $('sizes').innerHTML=[[icon(a[1](),92),'Grande'],[icon(a[1](),64,ci),'Tonda'],[icon(r(0,0,108,108,TB)+a[2](),64),'A tema'],[icon(a[1](),32),'Piccola']].map(([h,t])=>`<div>${h}${t}</div>`).join('');
+ const q=sets[set];$('sn').textContent=set;$('sd').textContent=q[0];
+ $('list').innerHTML=songs.map((x,i)=>`<div class="song">${box(q[1](i))}<div><div class="t">${x[0]}</div><div class="l tr">${x[1]}</div><div class="l">${x[2]}</div><div class="m">${x[3]}</div></div>${play}</div>`).join('');
+};
+$('pick').onclick=v=>{const b=v.target.closest('button');if(!b)return;const k=b.dataset.k;tab=='app'?app=k:set=k;draw();$('pick').querySelector(`[data-k=${k}]`).focus({preventScroll:true})};
+$('tA').onclick=()=>{tab='app';draw();scrollTo(0,0)};$('tS').onclick=()=>{tab='songs';draw();scrollTo(0,0)};
+draw();
+}
+</script></body></html>

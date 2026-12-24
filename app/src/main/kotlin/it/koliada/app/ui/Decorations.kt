@@ -32,17 +32,16 @@ internal class DecorStyle(
     val titleBottom: Dp = 0.dp,
     val titleEnd: Dp = 0.dp,
     val minHeight: Dp = 0.dp,
-    @param:DrawableRes val star: Int,
     @param:DrawableRes val foot: Int?,
 )
 
 internal val Decor.style: DecorStyle
     get() = when (this) {
-        Decor.NONE -> DecorStyle(star = R.drawable.ph_star_fill, foot = null)
-        Decor.STELLA -> DecorStyle(titleEnd = 122.dp, minHeight = 106.dp, star = R.drawable.ic_star_stella, foot = R.drawable.deco_didukh)
-        Decor.PAGLIA -> DecorStyle(titleEnd = 122.dp, minHeight = 106.dp, star = R.drawable.ic_star_paglia, foot = R.drawable.deco_didukh)
-        Decor.NOTTE -> DecorStyle(titleEnd = 66.dp, titleBottom = 64.dp, star = R.drawable.ic_star_stella, foot = R.drawable.deco_rynok)
-        Decor.CARTA -> DecorStyle(titleEnd = 66.dp, titleTop = 36.dp, star = R.drawable.ic_star_carta, foot = R.drawable.deco_tree)
+        Decor.NONE -> DecorStyle(foot = null)
+        Decor.STELLA -> DecorStyle(titleEnd = 122.dp, minHeight = 106.dp, foot = R.drawable.deco_didukh)
+        Decor.PAGLIA -> DecorStyle(titleEnd = 122.dp, minHeight = 106.dp, foot = R.drawable.deco_didukh)
+        Decor.NOTTE -> DecorStyle(titleEnd = 66.dp, titleBottom = 64.dp, foot = R.drawable.deco_rynok)
+        Decor.CARTA -> DecorStyle(titleEnd = 66.dp, titleTop = 36.dp, foot = R.drawable.deco_tree)
     }
 
 /** The pictures around the title. They fill the header, which reaches under the status bar ([top] tall). */

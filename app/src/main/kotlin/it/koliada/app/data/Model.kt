@@ -17,7 +17,6 @@ data class Song(
     val titleIt: String,
     val category: String,
     val level: Int, // 1 easy .. 3 hard
-    val emoji: String,
     val query: String, // YouTube search used to find a recording
     val note: String, // Italian
     val noteUk: String, // Ukrainian

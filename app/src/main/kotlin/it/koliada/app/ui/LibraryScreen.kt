@@ -26,7 +26,6 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
@@ -41,7 +40,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
-import it.koliada.app.data.Decor
 import it.koliada.app.data.Mode
 import it.koliada.app.data.Song
 import it.koliada.app.data.Songs
@@ -104,14 +102,6 @@ private fun titleIn(s: Song, m: Mode, accents: Boolean) = when (m) {
 private fun clock(seconds: Long) = "%d:%02d".format(seconds / 60, seconds % 60)
 
 @Composable
-private fun Cover(s: Song, size: Int, decor: Decor) {
-    Box(
-        Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(0.5f to Color(0xFF2F6FC0), 0.5f to K.gold)),
-        contentAlignment = Alignment.Center,
-    ) { Ph(if (s.emoji == "tree") R.drawable.ph_tree_evergreen else decor.style.star, tint = Color.White, size = (size / 2).dp) }
-}
-
-@Composable
 private fun PlayButton(loading: Boolean, playing: Boolean, size: Int, label: String, onClick: () -> Unit) {
     Box(
         Modifier.size(size.dp).clip(CircleShape).background(K.gold).clickable(onClick = onClick).semantics { contentDescription = label },
@@ -131,7 +121,7 @@ private fun SongRow(s: Song, ui: PlayerUi, current: Boolean, onPlay: () -> Unit,
         Modifier.fillMaxWidth().clip(shape).background(if (ui.snow) K.card.copy(alpha = .72f) else K.card).border(1.dp, K.gold.copy(alpha = edge), shape).clickable(onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(s, 54, ui.decor)
+        Cover(s, 54.dp, ui.songIcons)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(titleIn(s, ui.titleMode, ui.showAccents), color = K.txt, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -201,7 +191,7 @@ private fun MiniPlayer(vm: PlayerActions, ui: PlayerUi, song: Song?, onResume: (
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(K.gold))
             }
             Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cover(s, 40, ui.decor)
+                Cover(s, 40.dp, ui.songIcons)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(titleIn(s, ui.titleMode, ui.showAccents), color = K.txt, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
