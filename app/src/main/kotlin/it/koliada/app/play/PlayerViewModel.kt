@@ -66,7 +66,8 @@ data class PlayerUi(
     val syncing: Boolean = false,
     val marks: List<Mark> = emptyList(),
     val showAccents: Boolean = true,
-    val textSize: Int = 1,
+    /** Size of the song text, in percent. */
+    val zoom: Int = 100,
     val refining: Boolean = false,
     /** While refining: the word the person has to mark next. */
     val refineWord: Int = 0,
@@ -122,7 +123,7 @@ interface PlayerActions {
     fun undoMark()
     fun setMode(m: Mode)
     fun setAccents(v: Boolean)
-    fun setTextSize(v: Int)
+    fun setZoom(v: Int)
     fun toggleRefine()
     fun tapWord()
     fun skipPass()
@@ -153,7 +154,7 @@ interface PlayerActions {
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     val prefs = Prefs(app)
     private val _ui = MutableStateFlow(
-        PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize, titleMode = prefs.titleMode,
+        PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, zoom = prefs.zoom, titleMode = prefs.titleMode,
             snow = prefs.snow, decor = prefs.decor, scroll = prefs.scroll, songDecor = prefs.songDecor, songIcons = prefs.songIcons,
             opening = prefs.opening, motions = prefs.motions, autoNext = prefs.autoNext),
     )
@@ -651,7 +652,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     override fun setMode(m: Mode) { prefs.mode = m; _ui.update { it.copy(mode = m) } }
     override fun setAccents(v: Boolean) { prefs.showAccents = v; _ui.update { it.copy(showAccents = v) } }
-    override fun setTextSize(v: Int) { prefs.textSize = v; _ui.update { it.copy(textSize = v) } }
+    override fun setZoom(v: Int) { prefs.zoom = v; _ui.update { it.copy(zoom = v) } }
 
     override fun setSnow(v: Boolean) { prefs.snow = v; _ui.update { it.copy(snow = v) } }
     override fun setDecor(v: Decor) { prefs.decor = v; _ui.update { it.copy(decor = v) } }

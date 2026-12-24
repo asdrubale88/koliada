@@ -130,14 +130,23 @@ internal class SongMotion(private val starts: List<Long>, private val byLine: Bo
      */
     fun layout(tops: List<Float>, end: Float, rest: Float = 0f) {
         if (known == tops + end && this.rest == rest) return
+        val old = known
         known = tops + end
         this.rest = rest
         path = SongPath(starts, tops.take(starts.size), if (tops.size > starts.size) tops[starts.size] else end)
         low = maxOf(tops.firstOrNull() ?: 0f, rest)
         high = maxOf(tops.lastOrNull() ?: 0f, low)
-        held = false
         blendLeft = 0.0
-        if (!time.isNaN()) y = place()
+        // Text moved by hand stays on the same line in its new size.
+        if (held && old.size > 1 && old.size == known.size) y = moved(y, old, known).coerceIn(low, high)
+        else { held = false; if (!time.isNaN()) y = place() }
+    }
+
+    /** The point of the [new] rows that corresponds to [y] among the [old] ones. */
+    private fun moved(y: Float, old: List<Float>, new: List<Float>): Float {
+        val i = old.indexOfLast { it <= y }.coerceIn(0, old.lastIndex - 1)
+        val share = (y - old[i]) / (old[i + 1] - old[i]).coerceAtLeast(1f)
+        return new[i] + (new[i + 1] - new[i]) * share
     }
 
     /** The player is at [pos]. A jump (the person moved to another point) is covered in one eased motion. */

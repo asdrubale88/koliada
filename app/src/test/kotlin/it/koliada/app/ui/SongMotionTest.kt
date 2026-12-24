@@ -112,6 +112,20 @@ class SongMotionTest {
         assertEquals("cannot be dragged past the end", 1900f, motion.run { drag(-99_999f); y }, 0f)
     }
 
+    @Test fun aNewSizeKeepsTheSameLine() {
+        val motion = SongMotion(List(20) { it * 5000L }, false)
+        motion.layout(tops(20), 2000f)
+        motion.position(10_000, true)
+        val sung = motion.y
+        motion.layout(tops(20).map { it * 2 }, 4000f)
+        assertEquals("following the song", sung * 2, motion.y, 1f)
+        motion.drag(-450f)
+        val looked = motion.y
+        motion.layout(tops(20), 2000f)
+        assertTrue(motion.held)
+        assertEquals("moved by hand", looked / 2, motion.y, 1f)
+    }
+
     @Test fun pausingMovesNothing() {
         val motion = SongMotion(List(20) { it * 5000L }, false)
         motion.layout(tops(20), 2000f)

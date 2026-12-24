@@ -22,6 +22,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -91,8 +92,11 @@ import kotlin.math.abs
 
 internal enum class Face { CY, TR, IT }
 
-/** Sizes of the three scripts of one line. */
-internal data class LineSizes(val cy: TextUnit, val tr: TextUnit, val it: TextUnit) {
+/**
+ * Sizes of the three scripts of one line. With all three together, [pieces] are the words of each row: every Cyrillic
+ * row has its pronunciation right below. Empty when the line is whole.
+ */
+internal data class LineSizes(val cy: TextUnit, val tr: TextUnit, val it: TextUnit, val pieces: List<IntRange> = emptyList()) {
     operator fun get(f: Face) = when (f) { Face.CY -> cy; Face.TR -> tr; Face.IT -> it }
 }
 
@@ -110,9 +114,28 @@ internal fun Line.text(face: Face, accents: Boolean) = when (face) {
     Face.IT -> it
 }
 
+/** Divides the words into the fewest rows not wider than [room], as even as possible. A word is never split. */
+internal fun splitRows(words: List<Float>, space: Float, room: Float): List<IntRange> {
+    val n = words.size
+    fun wide(r: IntRange) = r.sumOf { words[it].toDouble() }.toFloat() + space * (r.last - r.first)
+    // widest[i]: the widest row when the first i words are on the rows made so far; cuts tells where the last one starts.
+    var widest = List(n + 1) { if (it == 0) 0f else Float.POSITIVE_INFINITY }
+    val cuts = mutableListOf<List<Int>>()
+    for (rows in 1..n) {
+        val before = widest
+        val from = List(n + 1) { end -> (0 until end).minByOrNull { maxOf(before[it], wide(it until end)) } ?: 0 }
+        widest = List(n + 1) { end -> if (end == 0) Float.POSITIVE_INFINITY else maxOf(before[from[end]], wide(from[end] until end)) }
+        cuts += from
+        if (widest[n] <= room) break
+    }
+    var end = n
+    return cuts.reversed().map { from -> (from[end] until end).also { end = from[end] } }.reversed()
+}
+
 /**
  * With all three scripts, Cyrillic and pronunciation stay one under the other, each on a single row: a line that is too
- * long for [width] gets smaller, both scripts together. A script on its own is much bigger and may take two rows;
+ * long for [width] gets smaller, both scripts together. When the person has enlarged the text ([scale] over 1) such a line
+ * is divided instead, both scripts at the same words, so that it does grow. A script on its own is much bigger and may take two rows;
  * it shrinks only if a single word would not fit.
  */
 @Composable
@@ -132,7 +155,13 @@ internal fun rememberLineSizes(song: Song, mode: Mode, scale: Float, accents: Bo
                     val cy = (22 * scale).sp
                     val tr = (18.4f * scale).sp
                     val k = minOf(1f, room / wide(l, Face.CY, cy, true), room / wide(l, Face.TR, tr, true))
-                    LineSizes(cy.by(k), tr.by(k), (15 * scale).sp)
+                    if (k == 1f || scale <= 1f) return@map LineSizes(cy.by(k), tr.by(k), (15 * scale).sp)
+                    fun word(text: String, f: Face, size: TextUnit) = measurer.measure(text, faceStyle(f, size), softWrap = false, maxLines = 1).multiParagraph.intrinsics.maxIntrinsicWidth
+                    val words = l.words.map { w -> maxOf(word(w.cy, Face.CY, cy), word(if (accents) w.tr else stripAccents(w.tr), Face.TR, tr)) }
+                    val pieces = splitRows(words, maxOf(word("\u00A0", Face.CY, cy), word("\u00A0", Face.TR, tr)), room)
+                    // Only a word too long for the screen still makes the line smaller.
+                    val fit = minOf(1f, room / words.max())
+                    LineSizes(cy.by(fit), tr.by(fit), (15 * scale).sp, pieces)
                 } else {
                     fun big(f: Face, size: Float) = (size * scale).sp.let { it.by(minOf(1f, room / wide(l, f, it, false))) }
                     LineSizes(big(Face.CY, 30f), big(Face.TR, 28f), big(Face.IT, 26f))
@@ -146,8 +175,13 @@ internal fun rememberLineSizes(song: Song, mode: Mode, scale: Float, accents: Bo
 @Composable
 internal fun LineFaces(line: Line, mode: Mode, turn: Int, sizes: LineSizes, accents: Boolean, onWord: ((Word) -> Unit)?, onTap: () -> Unit, active: Int?) {
     if (mode == Mode.ALL) {
-        LineFace(line, Face.CY, sizes, true, accents, onWord, onTap, active)
-        LineFace(line, Face.TR, sizes, true, accents, onWord, onTap, active)
+        sizes.pieces.ifEmpty { listOf(line.words.indices) }.forEachIndexed { i, piece ->
+            if (i > 0) Spacer(Modifier.height(5.dp))
+            val part = if (sizes.pieces.isEmpty()) line else line.copy(words = line.words.slice(piece))
+            val here = active?.minus(piece.first)
+            LineFace(part, Face.CY, sizes, true, accents, onWord, onTap, here)
+            LineFace(part, Face.TR, sizes, true, accents, onWord, onTap, here)
+        }
         LineFace(line, Face.IT, sizes, true, accents, null, onTap, null)
     } else {
         val base = when (mode) { Mode.CY -> 0; Mode.TR -> 1; else -> 2 }
@@ -163,6 +197,7 @@ private fun TextLayoutResult.box(word: IntRange): Rect? {
     return Rect(minOf(a.left, b.left), a.top, maxOf(a.right, b.right), a.bottom)
 }
 
+/** [active] is the word being sung: negative when it comes before this part of the line, past the end when it comes after. */
 @Composable
 private fun LineFace(line: Line, face: Face, sizes: LineSizes, together: Boolean, accents: Boolean, onWord: ((Word) -> Unit)?, onTap: () -> Unit, active: Int?) {
     val style = faceStyle(face, sizes[face])
@@ -176,7 +211,7 @@ private fun LineFace(line: Line, face: Face, sizes: LineSizes, together: Boolean
     val text = remember(words, active, color) {
         buildAnnotatedString {
             append(words.joinToString(" "))
-            if (active != null && active in 0 until ranges.lastIndex) addStyle(SpanStyle(color = color.copy(alpha = .6f)), ranges[active + 1].first, length)
+            if (active != null && active < ranges.lastIndex) addStyle(SpanStyle(color = color.copy(alpha = .6f)), ranges[(active + 1).coerceAtLeast(0)].first, length)
         }
     }
     var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
