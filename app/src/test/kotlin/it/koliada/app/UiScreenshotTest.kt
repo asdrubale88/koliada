@@ -33,6 +33,7 @@ import it.koliada.app.data.Songs
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
+import it.koliada.app.play.neighbour
 import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -102,6 +103,9 @@ class UiScreenshotTest {
         override fun setSongIcons(v: SongIcons) = set(u.copy(songIcons = v))
         override fun setOpening(v: Opening) = set(u.copy(opening = v))
         override fun setMotions(v: Motions) = set(u.copy(motions = v))
+        override fun setAutoNext(v: Boolean) = set(u.copy(autoNext = v))
+        override fun move(by: Int) = set(u.copy(song = u.song!!.neighbour(by), nextIn = null))
+        override fun cancelNext() = set(u.copy(nextIn = null))
         override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 
@@ -355,6 +359,45 @@ class UiScreenshotTest {
     }
 
     private val singing = ready.copy(song = Songs.all[0], marks = Songs.all[0].presetMarks, posMs = 41_500, durMs = 200_000, isPlaying = false)
+
+    /** The song is over: the next one is announced, and can be stopped, started at once, or avoided by leaving. */
+    @Test fun nextSong() {
+        var state by mutableStateOf(singing.copy(posMs = 200_000))
+        val fake = Fake({ state }) { state = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, state) { fake.playSong(it) } } }
+        state = state.copy(nextIn = 4)
+        rule.waitForIdle()
+        rule.onNodeWithText("Tra 4 s: ${Songs.all[1].title}").assertExists()
+        shot("20-next-bar")
+        rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        state = state.copy(nextIn = null)
+        rule.mainClock.advanceTimeBy(500)
+        state = state.copy(nextIn = 5)
+        rule.mainClock.advanceTimeBy(1500)
+        state = state.copy(nextIn = 4)
+        rule.mainClock.advanceTimeBy(100)
+        shot("20-next-song")
+        rule.mainClock.autoAdvance = true
+        rule.onNodeWithText("Annulla").performClick()
+        rule.waitForIdle()
+        assertTrue(state.nextIn == null)
+        rule.onNodeWithText("Vai ora").assertDoesNotExist()
+        state = state.copy(nextIn = 3)
+        rule.waitForIdle()
+        rule.onNodeWithText("Vai ora").performClick()
+        rule.waitForIdle()
+        assertTrue(state.song == Songs.all[1])
+        rule.onNodeWithContentDescription("Canto successivo").performClick()
+        rule.waitForIdle()
+        assertTrue(state.song == Songs.all[2])
+        state = state.copy(nextIn = 5)
+        rule.waitForIdle()
+        rule.onNodeWithText("Canti").performClick()
+        rule.waitForIdle()
+        assertTrue("leaving the song stops the countdown", state.nextIn == null)
+    }
 
     /** Every opening, frame by frame, from the bar and back. */
     @Test fun openingsFromTheBar() {

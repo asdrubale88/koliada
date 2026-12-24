@@ -25,14 +25,18 @@ class PlaybackService : MediaSessionService() {
             )
             .setHandleAudioBecomingNoisy(true)
             .build()
-        session = MediaSession.Builder(this, player).build()
+        session = MediaSession.Builder(this, SongListPlayer(player) { PlayerHost.get(application).move(it) }).build()
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = session
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         val p = session?.player
-        if (p == null || !p.playWhenReady || p.mediaItemCount == 0) stopSelf()
+        if (p == null || !p.playWhenReady || p.mediaItemCount == 0) {
+            // It holds on to this service, which otherwise would not stop.
+            PlayerHost.release()
+            stopSelf()
+        }
     }
 
     override fun onDestroy() {

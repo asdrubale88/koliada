@@ -1,6 +1,7 @@
 package it.koliada.app.ui
 
 import android.animation.ValueAnimator
+import android.app.Application
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -19,6 +20,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import it.koliada.app.data.Song
@@ -37,17 +39,19 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
-import it.koliada.app.play.PlayerViewModel
+import it.koliada.app.play.PlayerHost
 
 @Composable
-fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
+fun KoliadaApp() {
+    val app = LocalContext.current.applicationContext as Application
+    val vm = remember { PlayerHost.get(app) }
     KoliadaTheme {
         val ui by vm.ui.collectAsStateWithLifecycle()
         KoliadaScreens(vm, ui, vm::open)
@@ -68,7 +72,11 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Uni
     opening.style = ui.opening
     opening.instant = !ui.calm || !ValueAnimator.areAnimatorsEnabled()
     val song = ui.song
-    LaunchedEffect(opening.open) { wasOpen = opening.open }
+    LaunchedEffect(opening.open) {
+        // Whoever leaves the song while the next one is about to start wants to choose.
+        if (wasOpen && !opening.open) vm.cancelNext()
+        wasOpen = opening.open
+    }
     LaunchedEffect(Unit) { delay(1500); arrived = true }
     // After the system closed the app there is no song to go back to.
     LaunchedEffect(Unit) { if (ui.song == null) opening.reset() }
@@ -99,7 +107,10 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Uni
             NavBar(pill, tab, ui.calm) { tab = it }
         }
         if (inSong) {
-            Box(Modifier.fillMaxSize().songLayer(opening).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) { PlayerScreen(vm, ui, opening::hide, opening) }
+            Box(Modifier.fillMaxSize().songLayer(opening).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))) {
+                // The next song may start with the screen open: nothing of the one before must stay.
+                key(song.id) { PlayerScreen(vm, ui, opening::hide, opening) }
+            }
             Flight(opening, ui, song)
         }
     }

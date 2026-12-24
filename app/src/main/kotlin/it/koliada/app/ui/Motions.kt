@@ -157,13 +157,13 @@ internal fun PlayButton(ui: PlayerUi, size: Dp, label: String, modifier: Modifie
     }
 }
 
-/** Five seconds back or on: the icon jumps that way. */
+/** Back or on, by some seconds or by a song: the icon jumps that way. */
 @Composable
-internal fun SkipButton(ui: PlayerUi, icon: Int, direction: Int, onClick: () -> Unit) {
+internal fun SkipButton(ui: PlayerUi, icon: Int, direction: Int, label: String, onClick: () -> Unit) {
     val scope = rememberCoroutineScope()
     val shift = remember { Animatable(0f) }
     val press = rememberPress(ui)
-    Ph(icon, press.modifier.graphicsLayer { translationX = shift.value * density }.clickable(press.source, androidx.compose.foundation.LocalIndication.current) {
+    Ph(icon, press.modifier.graphicsLayer { translationX = shift.value * density }.semantics { contentDescription = label }.clickable(press.source, androidx.compose.foundation.LocalIndication.current, role = Role.Button) {
         onClick()
         if (ui.calm) scope.launch { shift.animateTo(0f, keyframes { durationMillis = 260; 7f * direction at 90 }) }
     }, K.txt, 28.dp)

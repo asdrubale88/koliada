@@ -11,6 +11,7 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Libreria con 2 canti: *Добрий вечір тобі* (prima strofa) e *Щедрик*.
 - Player: cirillico / pronuncia / italiano, tocca una riga per ruotare la scrittura, tocca una parola per il dettaglio (con voce ucraina del telefono, se installata).
 - Audio: cerca e risolve il video YouTube direttamente sul telefono con [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (niente server Piped/Invidious: quelle istanze pubbliche sono quasi tutte giù). Riproduzione in background con Media3.
+- Finito un canto, dopo 5 secondi parte quello dopo (si può annullare, o spegnere in «Opzioni»). Dalla notifica e dalle cuffie si passa al canto successivo o precedente.
 - Con i tempi registrati il canto è scritto per intero come si canta (il ritornello torna ogni volta) e il testo scende soltanto: in modo continuo o riga per riga, a scelta in «Opzioni».
 - Cirillico e pronuncia stanno sempre su una riga sola, uno sotto l'altro: le righe lunghe si stringono. Una scrittura da sola è molto più grande.
 - Neve e decorazioni natalizie nella libreria e dentro i canti (Leopoli di notte, stella dei cantori, paglia, carta ritagliata), da scegliere o spegnere in «Opzioni».

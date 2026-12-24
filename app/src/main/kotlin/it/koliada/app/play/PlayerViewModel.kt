@@ -5,6 +5,7 @@ import it.koliada.app.data.Opening
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
+import android.os.PowerManager
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
@@ -80,6 +81,10 @@ data class PlayerUi(
     val songIcons: SongIcons = SongIcons.SCENE,
     val opening: Opening = Opening.GROW,
     val motions: Motions = Motions.LIVELY,
+    /** Whether a song that is over leaves its place to the next one. */
+    val autoNext: Boolean = true,
+    /** The song is over: seconds left before the next one starts. */
+    val nextIn: Int? = null,
     /** Space taken by the songs kept on the phone. */
     val cacheBytes: Long = 0,
 ) {
@@ -138,6 +143,11 @@ interface PlayerActions {
     fun setSongIcons(v: SongIcons)
     fun setOpening(v: Opening)
     fun setMotions(v: Motions)
+    fun setAutoNext(v: Boolean)
+    /** To the song [by] places further down the list, now. */
+    fun move(by: Int)
+    /** Stops the countdown: the person wants to choose. */
+    fun cancelNext()
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
@@ -145,12 +155,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private val _ui = MutableStateFlow(
         PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize, titleMode = prefs.titleMode,
             snow = prefs.snow, decor = prefs.decor, scroll = prefs.scroll, songDecor = prefs.songDecor, songIcons = prefs.songIcons,
-            opening = prefs.opening, motions = prefs.motions),
+            opening = prefs.opening, motions = prefs.motions, autoNext = prefs.autoNext),
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
     private var controller: Player? = null
     private var loadJob: Job? = null
+    private var nextJob: Job? = null
+    private val awake = app.getSystemService(PowerManager::class.java)
+        .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "koliada:next").apply { setReferenceCounted(false) }
 
     // The fallback ladder of the video being played: other formats, a fresh address, mirrors, then another video.
     private val queue = ArrayDeque<Stream>()
@@ -172,7 +185,11 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                     if (isPlaying) keepForOffline()
                     _ui.update { it.copy(isPlaying = isPlaying) }
                 }
+                override fun onPlaybackStateChanged(state: Int) {
+                    if (state == Player.STATE_ENDED) songOver(c.playWhenReady) else cancelNext()
+                }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    if (!isOn(c)) return // the song before, while this one is being looked up
                     android.util.Log.w("Koliada", "playback: ${error.errorCodeName} ${error.cause?.message} (format $playingKey)")
                     val at = controller?.currentPosition ?: 0
                     loadJob?.cancel()
@@ -184,8 +201,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
             while (true) {
                 controller?.let { c ->
                     _ui.update { u ->
-                        val pos = c.currentPosition
-                        u.copy(posMs = pos, durMs = c.duration.coerceAtLeast(0), isPlaying = c.isPlaying, current = followLine(u, pos))
+                        val on = isOn(c)
+                        val pos = if (on) c.currentPosition else 0
+                        u.copy(posMs = pos, durMs = if (on) c.duration.coerceAtLeast(0) else 0, isPlaying = c.isPlaying, current = followLine(u, pos))
                     }
                 }
                 delay(200)
@@ -233,10 +251,45 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         return lineAt(u.marks, pos) ?: 0
     }
 
+    /** While a song is being looked up, the player still holds the one before. */
+    private fun isOn(c: Player) = c.currentMediaItem?.mediaId == _ui.value.song?.id
+
+    /** The song came to its end by itself ([playing]) or was moved there while paused. */
+    internal fun songOver(playing: Boolean) {
+        val next = _ui.value.follower() ?: return
+        if (!playing || nextJob?.isActive == true) return
+        stayAwake()
+        nextJob = viewModelScope.launch {
+            for (s in NEXT_AFTER_S downTo 1) {
+                _ui.update { it.copy(nextIn = s) }
+                delay(1000)
+            }
+            nextJob = null // from here on it is no longer a countdown to stop
+            open(next)
+        }
+    }
+
+    override fun cancelNext() {
+        nextJob?.cancel(); nextJob = null
+        _ui.update { it.copy(nextIn = null) }
+    }
+
+    override fun move(by: Int) {
+        val song = _ui.value.song ?: return
+        stayAwake()
+        open(song.neighbour(by))
+    }
+
+    /** With the screen off nothing else keeps the phone awake between two songs. Lets go by itself. */
+    private fun stayAwake() = awake.acquire(60_000)
+
     fun open(song: Song) {
         if (_ui.value.song?.id == song.id && _ui.value.status != Status.ERROR) return
-        _ui.update { it.copy(song = song, status = Status.LOADING, error = null, current = 0, candidates = emptyList(), index = 0, syncing = false, marks = emptyList(), posMs = 0, durMs = 0) }
-        controller?.stop(); controller?.clearMediaItems()
+        _ui.update { it.copy(song = song, status = Status.LOADING, error = null, current = 0, candidates = emptyList(), index = 0, syncing = false, refining = false, copyLine = null, speed = 1f, marks = emptyList(), posMs = 0, durMs = 0) }
+        cancelNext()
+        // The song before stays in the player until this one is ready: an empty player loses the notification, and
+        // Android does not let an app without one start the music again from the background.
+        controller?.let { if (it.playbackState != Player.STATE_ENDED) it.pause(); it.setPlaybackSpeed(1f) }
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             try {
@@ -256,7 +309,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 val saved = timed ?: song.videoId ?: prefs.savedVideo(song.id)
                 val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
                 if (list.isEmpty()) {
-                    _ui.update { it.copy(status = Status.ERROR, error = "Nessun video trovato") }
+                    fail("Nessun video trovato")
                     return@launch
                 }
                 _ui.update { it.copy(candidates = list) }
@@ -265,9 +318,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 throw e
             } catch (e: Exception) {
                 android.util.Log.w("Koliada", "open: ${e.javaClass.simpleName}: ${e.message}")
-                _ui.update { it.copy(status = Status.ERROR, error = errorMessage(e)) }
+                fail(errorMessage(e))
             }
         }
+    }
+
+    private fun fail(message: String) {
+        controller?.let { if (!isOn(it)) { it.stop(); it.clearMediaItems() } }
+        _ui.update { it.copy(status = Status.ERROR, error = message) }
     }
 
     private suspend fun playIndex(start: Int) {
@@ -298,14 +356,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
             } catch (e: Exception) {
                 // A bot check hits every video the same way: do not hammer YouTube with the rest of the list.
                 if (YouTube.isBotCheck(e)) {
-                    _ui.update { it.copy(status = Status.ERROR, error = BLOCKED_MESSAGE) }
+                    fail(BLOCKED_MESSAGE)
                     return
                 }
                 android.util.Log.w("Koliada", "skip $vid: ${e.javaClass.simpleName}: ${e.message}")
                 lastErr = e; i++
             }
         }
-        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.let(::errorMessage) ?: NO_AUDIO_MESSAGE) }
+        fail(lastErr?.let(::errorMessage) ?: NO_AUDIO_MESSAGE)
     }
 
     private fun next(videoId: String, at: Long) {
@@ -319,7 +377,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         val a = audio ?: return
         val c = controller ?: throw IllegalStateException("Player non pronto")
         playingKey = key; playingUrl = url
-        ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), PlaybackService::class.java))
+        // Refused in the background, where the service is already running and looks after itself.
+        runCatching { ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), PlaybackService::class.java)) }
         c.setMediaItem(NowPlaying(song.id, vid, key, url, fromCache, a.title, a.uploader).toMediaItem(song.title), at)
         c.prepare(); c.play()
         prefs.saveVideo(song.id, vid)
@@ -401,6 +460,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     override fun otherVersion() {
         val u = _ui.value
         if (u.candidates.size < 2) return
+        cancelNext()
         loadJob?.cancel()
         loadJob = viewModelScope.launch { playIndex((u.index + 1) % u.candidates.size) }
     }
@@ -415,6 +475,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     }
 
     override fun close() {
+        cancelNext()
         loadJob?.cancel()
         controller?.let { it.stop(); it.clearMediaItems(); it.setPlaybackSpeed(1f) }
         _ui.update {
@@ -423,7 +484,14 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         }
     }
 
-    override fun togglePlay() { controller?.let { if (it.isPlaying) it.pause() else it.play() } }
+    override fun togglePlay() {
+        val c = controller ?: return
+        when {
+            !isOn(c) -> return // still being looked up: it will start by itself
+            c.isPlaying -> c.pause()
+            else -> { if (c.playbackState == Player.STATE_ENDED) c.seekTo(0); c.play() }
+        }
+    }
     override fun seekTo(ms: Long) { controller?.seekTo(ms) }
     override fun skip(deltaMs: Long) { controller?.let { it.seekTo((it.currentPosition + deltaMs).coerceAtLeast(0)) } }
 
@@ -592,6 +660,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     override fun setSongIcons(v: SongIcons) { prefs.songIcons = v; _ui.update { it.copy(songIcons = v) } }
     override fun setOpening(v: Opening) { prefs.opening = v; _ui.update { it.copy(opening = v) } }
     override fun setMotions(v: Motions) { prefs.motions = v; _ui.update { it.copy(motions = v) } }
+
+    override fun setAutoNext(v: Boolean) { prefs.autoNext = v; if (!v) cancelNext(); _ui.update { it.copy(autoNext = v) } }
 
     override fun onCleared() { controller?.release() }
 }
