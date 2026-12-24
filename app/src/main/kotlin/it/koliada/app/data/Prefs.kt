@@ -133,6 +133,17 @@ class Prefs(context: Context) {
     private val sp = context.getSharedPreferences("koliada", Context.MODE_PRIVATE)
     private val json = Json
 
+    init {
+        // «Щедрик» used to play whatever YouTube found first. Now it has a recording with its times: the old one steps
+        // aside, once, unless the person has timed it by hand.
+        if (!sp.getBoolean("shchedrykPinned", false)) {
+            val old = savedVideo("shchedryk")
+            sp.edit().putBoolean("shchedrykPinned", true).apply {
+                if (old != null && !hasOwnMarks("shchedryk", old)) remove("vid.shchedryk")
+            }.apply()
+        }
+    }
+
     var mode: Mode
         get() = runCatching { Mode.valueOf(sp.getString("mode", "ALL")!!) }.getOrDefault(Mode.ALL)
         set(v) = sp.edit().putString("mode", v.name).apply()
@@ -187,6 +198,9 @@ class Prefs(context: Context) {
         val raw = sp.getString("events.$songId.$videoId", null) ?: return preset
         return runCatching { json.decodeFromString(ListSerializer(Mark.serializer()), raw) }.getOrDefault(emptyList())
     }
+
+    /** Whether the person recorded their own times for this recording. */
+    fun hasOwnMarks(songId: String, videoId: String): Boolean = sp.contains("events.$songId.$videoId")
 
     /** Back to the factory times (or none): forget what the person recorded. */
     fun resetMarks(songId: String, videoId: String) = sp.edit().remove("events.$songId.$videoId").apply()

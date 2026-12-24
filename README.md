@@ -17,7 +17,7 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Ogni canto ha la sua icona, con un soggetto preso dal testo, in due serie: «Scene» (predefinita) e «Ricamo», da scegliere in «Opzioni».
 - Animazioni leggere: il canto si apre dalla barra compatta in tre modi (anche tirandola con il dito), e bottoni e pagine si muovono. Si scelgono o si spengono in «Opzioni».
 - La stella e gli altri ornamenti appesi oscillano se li si tocca. In basso, una barra sospesa con una pillola «liquida» per passare tra canti e opzioni.
-- Sincronizzazione testo/audio: si registra a mano («Sincronizza», tocca ogni riga quando inizia); salvata per canto e video.
+- Sincronizzazione testo/audio: ogni canto ha già i tempi di ogni parola per il suo video predefinito, ricavati dall'audio (vedi [tools/align](tools/align/README.md)). Si può sempre rifare a mano («Sincronizza», tocca ogni riga quando inizia): i tempi registrati sono salvati per canto e video e prevalgono su quelli dell'app.
 
 I mockup di partenza sono in `mockups/index.html`.
 
