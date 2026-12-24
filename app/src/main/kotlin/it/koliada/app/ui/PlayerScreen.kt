@@ -4,7 +4,12 @@ import android.content.Intent
 import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -51,7 +56,13 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
     // Per-line face in single-language modes: tapping a line rotates it.
     val rotation = remember(song.id, ui.mode) { mutableStateMapOf<Int, Int>() }
 
-    LaunchedEffect(ui.current) { if (ui.current in song.lines.indices) listState.animateScrollToItem(ui.current) }
+    LaunchedEffect(ui.current) {
+        if (ui.current !in song.lines.indices) return@LaunchedEffect
+        // A visible line glides to the top with an eased, constant-length motion; a far one (a refrain) uses the list's own jump.
+        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == ui.current }
+        if (item != null) listState.animateScrollBy(item.offset.toFloat(), tween(500, easing = FastOutSlowInEasing))
+        else listState.animateScrollToItem(ui.current)
+    }
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -91,16 +102,19 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                 val shown: Int? = if (ui.refining && cur) ui.refineWord else active
                 val times = ui.marks.filter { it.line == i && it.word <= 0 }.map { fmt(it.t) }
                 val marked = times.isNotEmpty()
+                // Background and brightness cross-fade: switching them in one frame read as a flash.
+                val bg by animateColorAsState(if (cur) K.card2 else K.card2.copy(alpha = 0f), tween(350), label = "lineBg")
+                val lineAlpha by animateFloatAsState(if (cur || ui.syncing) 1f else .55f, tween(350), label = "lineAlpha")
                 Column(
                     Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(12.dp))
-                        .background(if (cur) K.card2 else K.bg)
+                        .background(bg)
                         .then(if (ui.syncing) Modifier.border(1.dp, if (marked) K.gold else K.mut.copy(alpha = .4f), RoundedCornerShape(12.dp)) else Modifier)
                         .clickable {
                             if (ui.mode != Mode.ALL && !ui.syncing && cur) rotation[i] = ((rotation[i] ?: 0) + 1) % 3
                             vm.tapLine(i)
                         }
                         .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .alpha(if (cur || ui.syncing) 1f else .55f),
+                        .alpha(lineAlpha),
                 ) {
                   Row {
                     Column(Modifier.weight(1f)) {
@@ -120,7 +134,8 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                   }
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+            // Room below the last line, so that it too can reach the top.
+            item { Spacer(Modifier.fillParentMaxHeight(.75f)) }
         }
         if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) SyncBar(vm, ui) { editor = false }
     }
@@ -139,6 +154,8 @@ private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onW
         else -> FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             line.words.forEachIndexed { wi, w ->
                 val text = if (face == Face.CY) w.cy else if (accents) w.tr else stripAccents(w.tr)
+                val mark by animateFloatAsState(if (active == wi) .28f else 0f, tween(160), label = "mark")
+                val dim by animateFloatAsState(if (active != null && wi > active) .6f else 1f, tween(160), label = "dim")
                 Text(
                     text,
                     color = if (face == Face.CY) K.txt else K.gold,
@@ -147,8 +164,8 @@ private fun LineFace(line: Line, face: Face, scale: Float, accents: Boolean, onW
                     fontStyle = if (face == Face.TR) FontStyle.Italic else FontStyle.Normal,
                     textDecoration = TextDecoration.Underline.takeIf { false },
                     modifier = (if (onWord != null) Modifier.clickable { onWord(w) } else Modifier)
-                        .then(if (active == wi) Modifier.background(K.gold.copy(alpha = .28f), RoundedCornerShape(6.dp)) else Modifier)
-                        .alpha(if (active != null && wi > active) .6f else 1f),
+                        .background(K.gold.copy(alpha = mark), RoundedCornerShape(6.dp))
+                        .alpha(dim),
                 )
             }
         }
