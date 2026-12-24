@@ -11,13 +11,15 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Libreria con 2 canti: *Добрий вечір тобі* (prima strofa) e *Щедрик*.
 - Player: cirillico / pronuncia / italiano, tocca una riga per ruotare la scrittura, tocca una parola per il dettaglio (con voce ucraina del telefono, se installata).
 - Audio: cerca e risolve il video YouTube direttamente sul telefono con [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (niente server Piped/Invidious: quelle istanze pubbliche sono quasi tutte giù). Riproduzione in background con Media3.
-- Neve e decorazioni natalizie nella libreria (Leopoli di notte, stella dei cantori, paglia, carta ritagliata), da scegliere o spegnere in «Opzioni».
+- Con i tempi registrati il canto è scritto per intero come si canta (il ritornello torna ogni volta) e il testo scende soltanto: in modo continuo o riga per riga, a scelta in «Opzioni».
+- Cirillico e pronuncia stanno sempre su una riga sola, uno sotto l'altro: le righe lunghe si stringono. Una scrittura da sola è molto più grande.
+- Neve e decorazioni natalizie nella libreria e dentro i canti (Leopoli di notte, stella dei cantori, paglia, carta ritagliata), da scegliere o spegnere in «Opzioni».
 - Sincronizzazione testo/audio: si registra a mano («Sincronizza», tocca ogni riga quando inizia); salvata per canto e video.
 
 I mockup di partenza sono in `mockups/index.html`.
 
 ## Screenshot
-Renderizzati sul PC con Robolectric (`UiScreenshotTest`, senza emulatore): [libreria](docs/screenshots/1-library.png), [pronuncia](docs/screenshots/3-player-pronunciation.png), [sincronizzazione](docs/screenshots/5-player-sync.png), [opzioni](docs/screenshots/7-settings.png).
+Renderizzati sul PC con Robolectric (`UiScreenshotTest`, senza emulatore): [libreria](docs/screenshots/1-library.png), [pronuncia](docs/screenshots/3-player-pronunciation.png), [sincronizzazione](docs/screenshots/5-player-sync.png), [dentro il canto](docs/screenshots/13-song-notte-rich.png), [opzioni](docs/screenshots/7-settings.png).
 
 ## Build
 ```bash

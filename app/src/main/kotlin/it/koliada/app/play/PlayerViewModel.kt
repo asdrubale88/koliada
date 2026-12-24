@@ -13,6 +13,8 @@ import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import it.koliada.app.data.Decor
+import it.koliada.app.data.Scroll
+import it.koliada.app.data.SongDecor
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
 import it.koliada.app.data.applyWordMark
@@ -72,6 +74,8 @@ data class PlayerUi(
     val titleMode: Mode = Mode.CY,
     val snow: Boolean = true,
     val decor: Decor = Decor.NOTTE,
+    val scroll: Scroll = Scroll.CONTINUOUS,
+    val songDecor: SongDecor = SongDecor.RICH,
     /** Space taken by the songs kept on the phone. */
     val cacheBytes: Long = 0,
 ) {
@@ -122,13 +126,15 @@ interface PlayerActions {
     fun clearCache()
     fun setSnow(v: Boolean)
     fun setDecor(v: Decor)
+    fun setScroll(v: Scroll)
+    fun setSongDecor(v: SongDecor)
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     val prefs = Prefs(app)
     private val _ui = MutableStateFlow(
         PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize, titleMode = prefs.titleMode,
-            snow = prefs.snow, decor = prefs.decor),
+            snow = prefs.snow, decor = prefs.decor, scroll = prefs.scroll, songDecor = prefs.songDecor),
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
@@ -539,6 +545,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     override fun setSnow(v: Boolean) { prefs.snow = v; _ui.update { it.copy(snow = v) } }
     override fun setDecor(v: Decor) { prefs.decor = v; _ui.update { it.copy(decor = v) } }
+    override fun setScroll(v: Scroll) { prefs.scroll = v; _ui.update { it.copy(scroll = v) } }
+    override fun setSongDecor(v: SongDecor) { prefs.songDecor = v; _ui.update { it.copy(songDecor = v) } }
 
     override fun onCleared() { controller?.release() }
 }
