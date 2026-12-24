@@ -1,5 +1,24 @@
 package it.koliada.app.ui
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
+import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.input.pointer.positionChange
+import it.koliada.app.data.Opening
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -11,16 +30,10 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -49,19 +62,29 @@ import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
 
 @Composable
-fun LibraryScreen(vm: PlayerActions, ui: PlayerUi, onOpen: (Song) -> Unit, onResume: () -> Unit) {
+internal fun LibraryScreen(
+    vm: PlayerActions, ui: PlayerUi, onOpen: (Song) -> Unit, onResume: () -> Unit,
+    /** Present when the app draws the snow and moves between the screens. */
+    opening: SongOpening? = null,
+    list: LazyListState = rememberLazyListState(),
+    /** The rows come up one after the other. */
+    arriving: Boolean = false,
+) {
     val playing = ui.song?.takeIf { ui.status != Status.IDLE }
     // The library reaches the top of the screen, so that the snow falls behind the status bar too.
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val style = ui.decor.style
+    val swing = rememberSwing(ui)
+    val arrival = remember { Animatable(if (arriving && ui.calm) 0f else 1f) }
+    LaunchedEffect(Unit) { arrival.animateTo(1f, tween(900, easing = LinearEasing)) }
     Box(Modifier.fillMaxSize()) {
-        if (ui.snow) Snow(Modifier.fillMaxSize())
+        if (ui.snow && opening == null) Snow(Modifier.fillMaxSize())
         // With snow the screen is redrawn all the time. The content is kept as a ready image, redone only when it
         // changes, so that a snow frame does not have to draw every text and card again.
         val still = if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier
         Column(Modifier.fillMaxSize().then(still)) {
             Box(Modifier.fillMaxWidth()) {
-                HeaderArt(ui.decor, top, Modifier.matchParentSize())
+                HeaderArt(ui.decor, top, Modifier.matchParentSize(), swing)
                 Column(
                     Modifier.padding(top = top).heightIn(min = style.minHeight).padding(horizontal = 16.dp, vertical = 12.dp)
                         .padding(top = style.titleTop, bottom = style.titleBottom, end = style.titleEnd),
@@ -71,29 +94,27 @@ fun LibraryScreen(vm: PlayerActions, ui: PlayerUi, onOpen: (Song) -> Unit, onRes
                 }
             }
             val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
-                modes.forEachIndexed { i, (m, label) ->
-                    SegmentedButton(
-                        selected = ui.titleMode == m, onClick = { vm.setTitleMode(m) },
-                        shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                        icon = {},
-                        colors = koliadaSegmentColors(),
-                    ) { Text(label, fontSize = 13.sp, maxLines = 1) }
+            Segments(modes, ui.titleMode, vm::setTitleMode, ui.calm, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp), 13.sp)
+            LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                itemsIndexed(Songs.all, key = { _, s -> s.id }) { i, s ->
+                    val rise = Modifier.graphicsLayer {
+                        val q = ease((arrival.value - i.coerceAtMost(7) * .08f) / .44f)
+                        alpha = q
+                        translationY = 36.dp.toPx() * (1 - q)
+                    }
+                    SongRow(s, ui, playing?.id == s.id, opening, rise, onPlay = { vm.playSong(s) }) { onOpen(s) }
                 }
-            }
-            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                items(Songs.all, key = { it.id }) { s -> SongRow(s, ui, playing?.id == s.id, onPlay = { vm.playSong(s) }) { onOpen(s) } }
                 style.foot?.let { foot ->
                     item { Image(painterResource(foot), null, Modifier.fillMaxWidth().padding(top = 14.dp), alignment = Alignment.Center, contentScale = ContentScale.Inside) }
                 }
                 item { Spacer(Modifier.height(12.dp)) }
             }
-            MiniPlayer(vm, ui, playing, onResume)
+            MiniPlayer(vm, ui, playing, opening, onResume)
         }
     }
 }
 
-private fun titleIn(s: Song, m: Mode, accents: Boolean) = when (m) {
+internal fun titleIn(s: Song, m: Mode, accents: Boolean) = when (m) {
     Mode.TR -> if (accents) s.titleTr else stripAccents(s.titleTr)
     Mode.IT -> s.titleIt
     else -> s.title
@@ -102,36 +123,42 @@ private fun titleIn(s: Song, m: Mode, accents: Boolean) = when (m) {
 private fun clock(seconds: Long) = "%d:%02d".format(seconds / 60, seconds % 60)
 
 @Composable
-private fun PlayButton(loading: Boolean, playing: Boolean, size: Int, label: String, onClick: () -> Unit) {
-    Box(
-        Modifier.size(size.dp).clip(CircleShape).background(K.gold).clickable(onClick = onClick).semantics { contentDescription = label },
-        contentAlignment = Alignment.Center,
-    ) {
-        if (loading) CircularProgressIndicator(Modifier.size((size / 2).dp), color = Color.Black, strokeWidth = 2.dp)
-        else Ph(if (playing) R.drawable.ph_pause_fill else R.drawable.ph_play_fill, tint = Color.Black, size = (size / 2).dp)
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun SongRow(s: Song, ui: PlayerUi, current: Boolean, onPlay: () -> Unit, onClick: () -> Unit) {
+private fun SongRow(s: Song, ui: PlayerUi, current: Boolean, opening: SongOpening?, modifier: Modifier, onPlay: () -> Unit, onClick: () -> Unit) {
     val shape = RoundedCornerShape(14.dp)
     val edge by animateFloatAsState(if (current) 1f else 0f, tween(300), label = "edge")
-    Row(
-        Modifier.fillMaxWidth().clip(shape).background(if (ui.snow) K.card.copy(alpha = .72f) else K.card).border(1.dp, K.gold.copy(alpha = edge), shape).clickable(onClick = onClick).padding(10.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Cover(s, 54.dp, ui.songIcons)
+    val parts = remember { Parts() }
+    val press = rememberPress(ui, .975f)
+    Box(
+        modifier.part(parts, Part.BOX) { opening?.growing == true && opening.source === parts }.then(press.modifier)
+            .fillMaxWidth().clip(shape).background(if (ui.snow) K.card.copy(alpha = .72f) else K.card).border(1.dp, K.gold.copy(alpha = edge), shape)
+            .clickable(press.source, LocalIndication.current) { opening?.startFrom(parts); onClick() },
+    ) { RowContent(s, ui, current, parts, onPlay = onPlay) }
+}
+
+/** What is inside a row of the list. A [bare] one leaves out what flies to the song on its own. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun RowContent(s: Song, ui: PlayerUi, current: Boolean, parts: Parts?, bare: Boolean = false, onPlay: () -> Unit = {}) {
+    val shared = if (bare) Modifier.alpha(0f) else Modifier
+    Row(Modifier.fillMaxWidth().padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(shared.part(parts, Part.COVER)) {
+            Cover(s, 54.dp, ui.songIcons)
+            PlayingBars(current && ui.isPlaying && ui.lively, Modifier.matchParentSize())
+        }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(titleIn(s, ui.titleMode, ui.showAccents), color = K.txt, fontWeight = FontWeight.Bold, fontSize = 16.sp)
-            // The other two scripts, each on its own line.
-            listOf(Mode.CY, Mode.TR, Mode.IT).filter { it != ui.titleMode }.forEach { m ->
-                Text(
-                    titleIn(s, m, ui.showAccents), fontSize = 13.sp, lineHeight = 17.sp,
-                    color = if (m == Mode.TR) K.gold.copy(alpha = .85f) else K.mut,
-                    fontStyle = if (m == Mode.TR) FontStyle.Italic else FontStyle.Normal,
-                )
+            Changing(ui.titleMode, ui.calm) { mode ->
+                Column {
+                    Text(titleIn(s, mode, ui.showAccents), shared.part(parts, Part.TITLE), color = K.txt, fontWeight = FontWeight.Bold, fontSize = 16.sp)
+                    // The other two scripts, each on its own line.
+                    listOf(Mode.CY, Mode.TR, Mode.IT).filter { it != mode }.forEach { m ->
+                        Text(
+                            titleIn(s, m, ui.showAccents), fontSize = 13.sp, lineHeight = 17.sp,
+                            color = if (m == Mode.TR) K.gold.copy(alpha = .85f) else K.mut,
+                            fontStyle = if (m == Mode.TR) FontStyle.Italic else FontStyle.Normal,
+                        )
+                    }
+                }
             }
             FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), itemVerticalAlignment = Alignment.CenterVertically) {
                 Level(s.level)
@@ -146,9 +173,20 @@ private fun SongRow(s: Song, ui: PlayerUi, current: Boolean, onPlay: () -> Unit,
             }
         }
         Spacer(Modifier.width(10.dp))
-        val active = current && ui.isPlaying
-        PlayButton(current && ui.status == Status.LOADING, active, 40, (if (active) "Pausa " else "Ascolta ") + s.title, onPlay)
+        PlayButton(ui, 40.dp, (if (current && ui.isPlaying) "Pausa " else "Ascolta ") + s.title, shared.part(parts, Part.PLAY), current, onPlay)
     }
+}
+
+/** The old text fades out and the new one rises in its place. */
+@Composable
+private fun <T> Changing(value: T, animate: Boolean, content: @Composable (T) -> Unit) {
+    AnimatedContent(
+        value, label = "script",
+        transitionSpec = {
+            if (animate) (fadeIn(tween(200, 90)) + slideInVertically(tween(200, 90)) { 12 }) togetherWith fadeOut(tween(110))
+            else EnterTransition.None togetherWith ExitTransition.None
+        },
+    ) { content(it) }
 }
 
 @Composable
@@ -162,9 +200,9 @@ private fun Level(level: Int) {
         modifier = Modifier.background(back, RoundedCornerShape(10.dp)).padding(horizontal = 8.dp, vertical = 1.dp))
 }
 
-/** The compact player under the list: slides in with a song, slides out when closed (button or swipe down). */
+/** The compact player under the list: slides in with a song, slides out when closed (button or swipe down). Pulled up, it opens the song. */
 @Composable
-private fun MiniPlayer(vm: PlayerActions, ui: PlayerUi, song: Song?, onResume: () -> Unit) {
+private fun MiniPlayer(vm: PlayerActions, ui: PlayerUi, song: Song?, opening: SongOpening?, onResume: () -> Unit) {
     // Keep showing the last song while the bar is sliding away.
     var last by remember { mutableStateOf(song) }
     if (song != null) last = song
@@ -175,42 +213,60 @@ private fun MiniPlayer(vm: PlayerActions, ui: PlayerUi, song: Song?, onResume: (
     ) {
         val s = last ?: return@AnimatedVisibility
         var drag by remember(s.id) { mutableFloatStateOf(0f) }
-        val progress by animateFloatAsState(if (ui.durMs > 0) (ui.posMs.toFloat() / ui.durMs).coerceIn(0f, 1f) else 0f, tween(200), label = "progress")
-        Column(
+        val back by animateFloatAsState(drag, if (drag == 0f) spring() else snap(), label = "drag")
+        val press = rememberPress(ui, .975f)
+        Box(
             Modifier.padding(horizontal = 10.dp, vertical = 8.dp).fillMaxWidth()
-                .graphicsLayer { translationY = drag }
-                .clip(RoundedCornerShape(16.dp)).background(K.card2).clickable(onClick = onResume)
+                .part(opening?.mini, Part.BOX) { opening != null && opening.busy && opening.style != Opening.GUST && opening.source === opening.mini }
+                // Before the shift: the finger is measured from where the bar rests.
                 .pointerInput(s.id) {
-                    detectVerticalDragGestures(
-                        onDragEnd = { if (drag > 40.dp.toPx()) vm.close() else drag = 0f },
-                        onDragCancel = { drag = 0f },
-                    ) { change, amount -> change.consume(); drag = (drag + amount).coerceAtLeast(0f) }
-                },
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false)
+                        // Only downwards: upwards the bar opens the song.
+                        val start = awaitVerticalTouchSlopOrCancellation(down.id) { change, over -> if (over > 0) change.consume() } ?: return@awaitEachGesture
+                        val lifted = verticalDrag(start.id) { change -> drag = (drag + change.positionChange().y).coerceAtLeast(0f); change.consume() }
+                        if (lifted && drag > 40.dp.toPx()) vm.close() else drag = 0f
+                    }
+                }
+                .graphicsLayer { translationY = back }.then(press.modifier)
+                .clip(RoundedCornerShape(16.dp)).background(K.card2).clickable(press.source, LocalIndication.current, onClick = onResume),
         ) {
-            Box(Modifier.fillMaxWidth().height(3.dp).background(Color(0xFF2B4466))) {
-                Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(K.gold))
-            }
-            Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            MiniContent(s, ui, opening?.mini, onClose = vm::close) { if (ui.status == Status.ERROR) vm.retry() else vm.togglePlay() }
+        }
+    }
+}
+
+/** What is inside the compact bar. A [bare] one leaves out what flies to the song on its own. */
+@Composable
+internal fun MiniContent(s: Song, ui: PlayerUi, parts: Parts?, bare: Boolean = false, onClose: () -> Unit = {}, onPlay: () -> Unit = {}) {
+    val shared = if (bare) Modifier.alpha(0f) else Modifier
+    val progress by animateFloatAsState(if (ui.durMs > 0) (ui.posMs.toFloat() / ui.durMs).coerceIn(0f, 1f) else 0f, tween(200), label = "progress")
+    Column {
+        Box(shared.part(parts, Part.LINE).fillMaxWidth().height(3.dp).background(Color(0xFF2B4466))) {
+            Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(K.gold))
+        }
+        Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(shared.part(parts, Part.COVER)) {
                 Cover(s, 40.dp, ui.songIcons)
-                Spacer(Modifier.width(10.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(titleIn(s, ui.titleMode, ui.showAccents), color = K.txt, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(
-                        when (ui.status) {
-                            Status.ERROR -> "Audio non disponibile: tocca ▶ per riprovare"
-                            Status.LOADING -> "Preparo l'audio…"
-                            else -> "${clock(ui.posMs / 1000)} / ${clock(ui.durMs / 1000)}"
-                        },
-                        color = K.mut, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                PlayButton(ui.status == Status.LOADING, ui.isPlaying, 36, if (ui.isPlaying) "Metti in pausa" else "Riprendi") {
-                    if (ui.status == Status.ERROR) vm.retry() else vm.togglePlay()
-                }
-                Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(36.dp).clip(CircleShape).clickable(onClick = vm::close).semantics { contentDescription = "Chiudi" }, contentAlignment = Alignment.Center) {
-                    Ph(R.drawable.ph_x, tint = K.mut, size = 20.dp)
-                }
+                PlayingBars(ui.isPlaying && ui.lively, Modifier.matchParentSize())
+            }
+            Spacer(Modifier.width(10.dp))
+            Column(Modifier.weight(1f)) {
+                Text(titleIn(s, ui.titleMode, ui.showAccents), shared.part(parts, Part.TITLE), color = K.txt, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    when (ui.status) {
+                        Status.ERROR -> "Audio non disponibile: tocca ▶ per riprovare"
+                        Status.LOADING -> "Preparo l'audio…"
+                        else -> "${clock(ui.posMs / 1000)} / ${clock(ui.durMs / 1000)}"
+                    },
+                    color = K.mut, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
+            PlayButton(ui, 36.dp, if (ui.isPlaying) "Metti in pausa" else "Riprendi", shared.part(parts, Part.PLAY), onClick = onPlay)
+            Spacer(Modifier.width(6.dp))
+            val press = rememberPress(ui)
+            Box(press.modifier.size(36.dp).clip(CircleShape).clickable(press.source, LocalIndication.current, onClick = onClose).semantics { contentDescription = "Chiudi" }, contentAlignment = Alignment.Center) {
+                Ph(R.drawable.ph_x, tint = K.mut, size = 20.dp)
             }
         }
     }

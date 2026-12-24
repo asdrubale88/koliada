@@ -1,5 +1,6 @@
 package it.koliada.app.ui
 
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
@@ -42,10 +43,11 @@ private val straw = Color(0xFFE6CC82)
 private val red = Color(0xFFD8344A)
 private val lights = listOf(Color(0xFFF2C94C), Color(0xFFE4556A), Color(0xFF6FB1F0))
 
-/** A garland along the upper edge of the text. */
+/** A garland along the upper edge of the text. As [lit] goes from 0 to 1 it comes down and its lights turn on one by one. */
 @Composable
-internal fun Garland(decor: Decor, modifier: Modifier = Modifier) {
+internal fun Garland(decor: Decor, modifier: Modifier = Modifier, lit: () -> Float = { 1f }) {
     if (decor == Decor.NONE) return
+    @Suppress("NAME_SHADOWING") val modifier = modifier.graphicsLayer { translationY = -GARLAND.toPx() * (1 - ease(lit() / .25f)) }
     if (decor == Decor.CARTA) { Frieze(R.drawable.deco_carta, modifier, startAt = (-12).dp); return }
     val star = painterResource(R.drawable.deco_notte_star)
     Canvas(modifier.fillMaxWidth().height(GARLAND).clipToBounds()) {
@@ -64,8 +66,9 @@ internal fun Garland(decor: Decor, modifier: Modifier = Modifier) {
             if (decor != Decor.PAGLIA) listOf(.2f to 12.4f, .5f to 17f, .8f to 12.4f).forEachIndexed { k, (along, y) ->
                 val at = Offset(x + swag * along, y.dp.toPx())
                 val color = lights[(i + k) % lights.size]
-                drawCircle(color.copy(alpha = .18f), 7.dp.toPx(), at)
-                drawCircle(color, 3.dp.toPx(), at)
+                val on = ease((lit() - .2f - .55f * (3 * i + k) / (3 * count)) / .25f)
+                drawCircle(color.copy(alpha = .18f * on), 7.dp.toPx(), at)
+                drawCircle(color.copy(alpha = .15f + .85f * on), 3.dp.toPx(), at)
             }
             if (i > 0) when (decor) {
                 Decor.STELLA -> {

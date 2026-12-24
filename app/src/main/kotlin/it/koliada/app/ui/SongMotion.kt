@@ -22,7 +22,7 @@ internal fun passes(marks: List<Mark>, lineCount: Int): List<Pass> {
     return timed + (0 until lineCount).filter { it !in seen }.map { Pass(it, null) }
 }
 
-private fun ease(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
+internal fun ease(x: Float) = x.coerceIn(0f, 1f).let { it * it * (3 - 2 * it) }
 
 /** Where the text has to be at each moment: the distance from the top of the song to the reading line, in pixels. */
 internal class SongPath(private val starts: List<Long>, private val tops: List<Float>, private val end: Float) {

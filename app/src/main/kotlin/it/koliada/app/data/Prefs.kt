@@ -19,6 +19,12 @@ enum class SongDecor { RICH, GARLAND }
 /** The pictures of the songs in the library: small coloured scenes, or cross-stitch embroidery. */
 enum class SongIcons { SCENE, RICAMO }
 
+/** How a song opens from the compact bar: the bar grows, a sheet comes up, or a gust of snow. */
+enum class Opening { GROW, SHEET, GUST }
+
+/** How much moves when buttons and pages change. NONE also turns [Opening] off. */
+enum class Motions { LIVELY, CALM, NONE }
+
 @Serializable
 data class Mark(
     val t: Long,
@@ -164,6 +170,14 @@ class Prefs(context: Context) {
     var songIcons: SongIcons
         get() = runCatching { SongIcons.valueOf(sp.getString("songIcons", "SCENE")!!) }.getOrDefault(SongIcons.SCENE)
         set(v) = sp.edit().putString("songIcons", v.name).apply()
+
+    var opening: Opening
+        get() = runCatching { Opening.valueOf(sp.getString("opening", "GROW")!!) }.getOrDefault(Opening.GROW)
+        set(v) = sp.edit().putString("opening", v.name).apply()
+
+    var motions: Motions
+        get() = runCatching { Motions.valueOf(sp.getString("motions", "LIVELY")!!) }.getOrDefault(Motions.LIVELY)
+        set(v) = sp.edit().putString("motions", v.name).apply()
 
     fun savedVideo(songId: String): String? = sp.getString("vid.$songId", null)
     fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()

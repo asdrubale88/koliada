@@ -46,31 +46,31 @@ internal val Decor.style: DecorStyle
 
 /** The pictures around the title. They fill the header, which reaches under the status bar ([top] tall). */
 @Composable
-internal fun HeaderArt(decor: Decor, top: Dp, modifier: Modifier = Modifier) {
+internal fun HeaderArt(decor: Decor, top: Dp, modifier: Modifier = Modifier, swing: Modifier = Modifier) {
     when (decor) {
         Decor.NONE -> Unit
-        Decor.STELLA -> Hanging(R.drawable.deco_stella, R.drawable.deco_stella_small, top, modifier)
-        Decor.PAGLIA -> Hanging(R.drawable.deco_paglia, R.drawable.deco_paglia_small, top, modifier)
+        Decor.STELLA -> Hanging(R.drawable.deco_stella, R.drawable.deco_stella_small, top, modifier, swing)
+        Decor.PAGLIA -> Hanging(R.drawable.deco_paglia, R.drawable.deco_paglia_small, top, modifier, swing)
         Decor.NOTTE -> Box(modifier.fillMaxSize()) {
             Frieze(R.drawable.deco_notte, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), centered = true)
-            Image(painterResource(R.drawable.deco_notte_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-16).dp, 2.dp).size(56.dp, 70.dp))
+            Image(painterResource(R.drawable.deco_notte_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-16).dp, 2.dp).size(56.dp, 70.dp).then(swing))
         }
         Decor.CARTA -> Box(modifier.fillMaxSize()) {
             Frieze(R.drawable.deco_carta, Modifier.padding(top = top), startAt = (-12).dp)
-            Image(painterResource(R.drawable.deco_carta_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-18).dp, 46.dp).size(50.dp))
+            Image(painterResource(R.drawable.deco_carta_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-18).dp, 46.dp).size(50.dp).then(swing))
         }
     }
 }
 
 /** Ornaments on threads, hung from the lower edge of the status bar so that they never cross its icons. */
 @Composable
-private fun Hanging(@DrawableRes art: Int, @DrawableRes small: Int, top: Dp, modifier: Modifier) {
+private fun Hanging(@DrawableRes art: Int, @DrawableRes small: Int, top: Dp, modifier: Modifier, swing: Modifier) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         // The outermost star would touch the title on a narrow screen or with large text.
         val roomy = maxWidth >= 355.dp && LocalDensity.current.fontScale <= 1.05f
         // The ornaments may be a little taller than the header: they keep their size instead of shrinking into it.
         val place = Modifier.align(Alignment.TopEnd).padding(top = top, end = 8.dp)
-            .wrapContentHeight(Alignment.Top, unbounded = true).size(154.dp, 112.dp)
+            .wrapContentHeight(Alignment.Top, unbounded = true).size(154.dp, 112.dp).then(swing)
         Image(painterResource(art), null, place)
         if (roomy) Image(painterResource(small), null, place)
     }
