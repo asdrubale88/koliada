@@ -18,7 +18,7 @@ class PlaybackService : MediaSessionService() {
     override fun onCreate() {
         super.onCreate()
         val player = ExoPlayer.Builder(this)
-            .setMediaSourceFactory(DefaultMediaSourceFactory(AudioCache.dataSource(this)))
+            .setMediaSourceFactory(DefaultMediaSourceFactory(AudioCache.playerSource(this)))
             .setAudioAttributes(
                 AudioAttributes.Builder().setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).setUsage(C.USAGE_MEDIA).build(),
                 true,
