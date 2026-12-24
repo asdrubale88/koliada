@@ -157,7 +157,7 @@ fun Snow(modifier: Modifier = Modifier, calmFrom: () -> Float = { Float.POSITIVE
 }
 
 @Composable
-private fun powerSaving() = LocalContext.current.let { context ->
+internal fun powerSaving() = LocalContext.current.let { context ->
     val power = remember(context) { context.getSystemService(Context.POWER_SERVICE) as PowerManager }
     produceState(power.isPowerSaveMode, power) {
         val receiver = object : BroadcastReceiver() {
@@ -170,7 +170,7 @@ private fun powerSaving() = LocalContext.current.let { context ->
 }
 
 /** Each kind of flake is painted once; afterwards the frames only copy it. */
-private fun sprite(depth: Depth, density: Density): ImageBitmap {
+internal fun sprite(depth: Depth, density: Density): ImageBitmap {
     val px = ceil(depth.sprite * density.density).toInt()
     val image = ImageBitmap(px, px)
     CanvasDrawScope().draw(density, LayoutDirection.Ltr, Canvas(image), Size(px.toFloat(), px.toFloat())) {

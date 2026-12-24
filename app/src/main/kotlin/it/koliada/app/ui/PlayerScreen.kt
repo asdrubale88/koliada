@@ -1,5 +1,7 @@
 package it.koliada.app.ui
 
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
 import android.content.Intent
 import android.net.Uri
 import android.speech.tts.TextToSpeech
@@ -48,7 +50,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
+internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, opening: SongOpening? = null) {
     val song = ui.song ?: return
     val scale = listOf(0.85f, 1f, 1.2f)[ui.textSize]
     val listState = rememberLazyListState()
@@ -70,47 +72,48 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val rich = ui.songDecor == SongDecor.RICH && ui.decor != Decor.NONE
     var textTop by remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
+    // Opened just now: the ornament swings and the garland lights up.
+    val arriving = remember { opening?.busy == true && ui.lively }
+    val lit = remember { Animatable(if (arriving) 0f else 1f) }
+    LaunchedEffect(Unit) { lit.animateTo(1f, tween(1600, easing = LinearEasing)) }
+    val swing = rememberSwing(ui, arriving)
+    val growing = { opening?.growing == true }
     Box(Modifier.fillMaxSize()) {
-        if (ui.snow) Snow(Modifier.fillMaxSize()) { textTop }
+        if (ui.snow && opening == null) Snow(Modifier.fillMaxSize()) { textTop }
         Column(Modifier.fillMaxSize().padding(top = top)) {
             // As in the library: a ready image, so that a snow frame does not draw all of this again.
             Column(if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier) {
-                Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.entering(opening, 0).fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                     TextButton(onClick = onBack) { Ph(R.drawable.ph_caret_left, tint = K.gold, size = 20.dp); Text("Canti", color = K.gold) }
                     Spacer(Modifier.weight(1f))
                     if (ui.status == Status.READY && !ui.syncing && !ui.refining) TextButton({ editor = !editor }) { Ph(R.drawable.ph_timer, tint = if (editor) K.gold else K.mut, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Tempi", color = if (editor) K.gold else K.mut) }
                     if (ui.candidates.size > 1) TextButton(onClick = vm::otherVersion) { Ph(R.drawable.ph_swap, tint = K.gold, size = 20.dp); Spacer(Modifier.width(6.dp)); Text("Altra versione", color = K.gold) }
                 }
-                Box(Modifier.fillMaxWidth()) {
-                    if (rich) HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(end = 12.dp))
+                Box(Modifier.entering(opening, 1).part(opening?.screen, Part.BOX).fillMaxWidth()) {
+                    if (rich) HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(end = 12.dp).then(swing))
                     Column(Modifier.padding(horizontal = 16.dp).padding(end = if (rich) ORNAMENT else 0.dp)) {
-                        Text(song.title, fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
-                        SongNote(song.note, song.noteUk)
+                        Text(song.title, Modifier.part(opening?.screen, Part.TITLE, growing), fontSize = 20.sp, fontWeight = FontWeight.Bold, color = K.txt)
+                        // Only when the title has landed above it.
+                        Box(Modifier.graphicsLayer { alpha = if (growing()) ease((opening!!.progress - .74f) / .2f) else 1f }) { SongNote(song.note, song.noteUk) }
                     }
                 }
                 Spacer(Modifier.height(8.dp))
-                AudioCard(vm, ui)
+                Box(Modifier.entering(opening, 2)) { AudioCard(vm, ui, opening) }
                 val modes = listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    modes.forEachIndexed { i, (m, label) ->
-                        SegmentedButton(
-                            selected = ui.mode == m, onClick = { vm.setMode(m) },
-                            shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                            icon = {},
-                            colors = koliadaSegmentColors(),
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                        ) { Text(label, fontSize = 12.sp, maxLines = 1, softWrap = false) }
-                    }
-                }
+                Segments(modes, ui.mode, vm::setMode, ui.calm, Modifier.entering(opening, 3).padding(horizontal = 16.dp, vertical = 4.dp), 12.sp)
             }
-            BoxWithConstraints(Modifier.weight(1f).fillMaxWidth().clipToBounds().onGloballyPositioned { textTop = it.positionInParent().y + with(density) { top.toPx() } }) {
+            BoxWithConstraints(Modifier.weight(1f).entering(opening, 4).fillMaxWidth().clipToBounds().onGloballyPositioned { textTop = it.positionInParent().y + with(density) { top.toPx() }; opening?.textTop = textTop }) {
                 val garland = ui.decor != Decor.NONE && !recording
                 // No landscape where it would take the place of the text.
                 val ground = rich && !recording && maxHeight >= 300.dp
                 if (ground) Ground(ui.decor)
                 val times = !flowing && ui.marks.isNotEmpty()
                 val sizes = rememberLineSizes(song, ui.mode, scale, ui.showAccents, maxWidth - if (flowing) 32.dp else if (times || ui.syncing) 96.dp else 48.dp)
-                val edges = if (recording) Modifier else Modifier.fadeEdges(garland, ground, if (flowing) .66f else 1f)
+                // In another script the text comes back out of nothing instead of jumping.
+                val first = remember { ui.mode }
+                val appear = remember(ui.mode) { Animatable(if (ui.calm && ui.mode != first) 0f else 1f) }
+                LaunchedEffect(appear) { appear.animateTo(1f, tween(300)) }
+                val edges = Modifier.graphicsLayer { alpha = appear.value }.then(if (recording) Modifier else Modifier.fadeEdges(garland, ground, if (flowing) .66f else 1f))
                 if (flowing) SongFlow(vm, ui, song, sizes, { wordSheet = it }, edges)
                 else LazyColumn(Modifier.fillMaxSize().then(edges), state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (garland) GARLAND else 4.dp, bottom = 4.dp)) {
                     itemsIndexed(song.lines) { i, line ->
@@ -148,9 +151,9 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
                     // Room below the last line, so that it too can reach the top.
                     item { Spacer(Modifier.fillParentMaxHeight(.75f)) }
                 }
-                if (garland) Garland(ui.decor)
+                if (garland) Garland(ui.decor) { lit.value }
             }
-            if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) SyncBar(vm, ui) { editor = false }
+            if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) Box(Modifier.entering(opening, 5)) { SyncBar(vm, ui) { editor = false } }
         }
     }
 
@@ -158,7 +161,7 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
 }
 
 @Composable
-private fun AudioCard(vm: PlayerActions, ui: PlayerUi) {
+private fun AudioCard(vm: PlayerActions, ui: PlayerUi, opening: SongOpening?) {
     val ctx = LocalContext.current
     Column(Modifier.padding(horizontal = 16.dp).fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(if (ui.snow) K.card.copy(alpha = .72f) else K.card).padding(12.dp)) {
         when (ui.status) {
@@ -182,6 +185,7 @@ private fun AudioCard(vm: PlayerActions, ui: PlayerUi) {
                 if (ui.uploader.isNotBlank()) Text(ui.uploader, color = K.mut, fontSize = 11.sp, maxLines = 1)
                 var drag by remember { mutableStateOf<Float?>(null) }
                 Slider(
+                    modifier = Modifier.part(opening?.screen, Part.LINE),
                     value = drag ?: if (ui.durMs > 0) ui.posMs.toFloat() / ui.durMs else 0f,
                     onValueChange = { drag = it },
                     onValueChangeFinished = { drag?.let { vm.seekTo((it * ui.durMs).toLong()) }; drag = null },
@@ -190,11 +194,9 @@ private fun AudioCard(vm: PlayerActions, ui: PlayerUi) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("${fmt(ui.posMs)} / ${fmt(ui.durMs)}", color = K.mut, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Ph(R.drawable.ph_rewind_fill, Modifier.clickable { vm.skip(-5000) }, K.txt, 28.dp)
-                        Box(Modifier.size(46.dp).clip(CircleShape).background(K.gold).clickable(onClick = vm::togglePlay), contentAlignment = Alignment.Center) {
-                            Ph(if (ui.isPlaying) R.drawable.ph_pause_fill else R.drawable.ph_play_fill, tint = androidx.compose.ui.graphics.Color.Black, size = 26.dp)
-                        }
-                        Ph(R.drawable.ph_fast_forward_fill, Modifier.clickable { vm.skip(5000) }, K.txt, 28.dp)
+                        SkipButton(ui, R.drawable.ph_rewind_fill, -1) { vm.skip(-5000) }
+                        PlayButton(ui, PLAY, if (ui.isPlaying) "Metti in pausa" else "Riprendi", Modifier.part(opening?.screen, Part.PLAY) { opening?.growing == true }, onClick = vm::togglePlay)
+                        SkipButton(ui, R.drawable.ph_fast_forward_fill, 1) { vm.skip(5000) }
                     }
                     Spacer(Modifier.width(60.dp))
                 }

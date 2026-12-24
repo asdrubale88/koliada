@@ -1,5 +1,7 @@
 package it.koliada.app.ui
 
+import it.koliada.app.data.Motions
+import it.koliada.app.data.Opening
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
@@ -43,11 +45,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
         }
         Spacer(Modifier.height(8.dp))
         Text("Dimensione del testo", color = K.txt)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            listOf("Piccolo", "Medio", "Grande").forEachIndexed { i, label ->
-                SegmentedButton(ui.textSize == i, { vm.setTextSize(i) }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}, colors = koliadaSegmentColors()) { Text(label) }
-            }
-        }
+        Segments(listOf(0 to "Piccolo", 1 to "Medio", 2 to "Grande"), ui.textSize, vm::setTextSize, ui.calm, Modifier.padding(top = 4.dp))
         Spacer(Modifier.height(24.dp))
         Text("Natale", color = K.gold, fontWeight = FontWeight.SemiBold)
         Row(
@@ -75,17 +73,27 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
         }
         Choice(
             "Icone dei canti", "Scene: piccole illustrazioni a colori. Ricamo: a punto croce, come sulle camicie ricamate",
-            listOf(SongIcons.SCENE to "Scene", SongIcons.RICAMO to "Ricamo"), ui.songIcons, vm::setSongIcons,
+            listOf(SongIcons.SCENE to "Scene", SongIcons.RICAMO to "Ricamo"), ui.songIcons, vm::setSongIcons, ui.calm,
         )
         Spacer(Modifier.height(24.dp))
         Text("Dentro i canti", color = K.gold, fontWeight = FontWeight.SemiBold)
         Choice(
             "Scorrimento del testo", "Continuo: scende sempre, piano. Riga per riga: si muove quando comincia la riga dopo",
-            listOf(Scroll.CONTINUOUS to "Continuo", Scroll.BY_LINE to "Riga per riga"), ui.scroll, vm::setScroll,
+            listOf(Scroll.CONTINUOUS to "Continuo", Scroll.BY_LINE to "Riga per riga"), ui.scroll, vm::setScroll, ui.calm,
         )
         Choice(
             "Addobbi nel canto", "Ricchi: anche l'ornamento vicino al titolo e il paesaggio in basso",
-            listOf(SongDecor.RICH to "Ricchi", SongDecor.GARLAND to "Solo ghirlanda"), ui.songDecor, vm::setSongDecor, enabled = ui.decor != Decor.NONE,
+            listOf(SongDecor.RICH to "Ricchi", SongDecor.GARLAND to "Solo ghirlanda"), ui.songDecor, vm::setSongDecor, ui.calm, enabled = ui.decor != Decor.NONE,
+        )
+        Spacer(Modifier.height(24.dp))
+        Text("Animazioni", color = K.gold, fontWeight = FontWeight.SemiBold)
+        Choice(
+            "Bottoni e passaggi", "Vivaci: anche l'anello dorato, le barrette sulla copertina, l'ornamento che oscilla e le lucine",
+            listOf(Motions.LIVELY to "Vivaci", Motions.CALM to "Sobrie", Motions.NONE to "Nessuna"), ui.motions, vm::setMotions, ui.calm,
+        )
+        Choice(
+            "Apertura del canto", "Barra: cresce fino a riempire lo schermo. Foglio: sale dal basso. Si può anche tirare su la barra con il dito, e giù il titolo per tornare",
+            listOf(Opening.GROW to "Barra", Opening.SHEET to "Foglio", Opening.GUST to "Folata di neve"), ui.opening, vm::setOpening, ui.calm, enabled = ui.calm,
         )
         Spacer(Modifier.height(24.dp))
         Text("Come si legge", color = K.gold, fontWeight = FontWeight.SemiBold)
@@ -112,20 +120,16 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.8.0 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.9.0 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun <T> Choice(title: String, hint: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, enabled: Boolean = true) {
+private fun <T> Choice(title: String, hint: String, options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, slide: Boolean, enabled: Boolean = true) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text(title, color = K.txt)
         Text(hint, color = K.mut, fontSize = 12.sp)
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-            options.forEachIndexed { i, (value, label) ->
-                SegmentedButton(chosen == value, { onChoose(value) }, SegmentedButtonDefaults.itemShape(i, options.size), enabled = enabled, icon = {}, colors = koliadaSegmentColors()) { Text(label) }
-            }
-        }
+        Segments(options, chosen, onChoose, slide, Modifier.padding(top = 4.dp), enabled = enabled)
     }
 }

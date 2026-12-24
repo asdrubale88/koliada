@@ -14,12 +14,15 @@ import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.click
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.graphics.asAndroidBitmap
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
+import it.koliada.app.data.Motions
+import it.koliada.app.data.Opening
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.SongIcons
@@ -44,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithContentDescription
 import it.koliada.app.data.Song
 import it.koliada.app.ui.K
+import it.koliada.app.ui.KoliadaScreens
 import it.koliada.app.ui.KoliadaTheme
 import it.koliada.app.ui.LibraryScreen
 import it.koliada.app.ui.PlayerScreen
@@ -94,6 +98,8 @@ class UiScreenshotTest {
         override fun setScroll(v: Scroll) = set(u.copy(scroll = v))
         override fun setSongDecor(v: SongDecor) = set(u.copy(songDecor = v))
         override fun setSongIcons(v: SongIcons) = set(u.copy(songIcons = v))
+        override fun setOpening(v: Opening) = set(u.copy(opening = v))
+        override fun setMotions(v: Motions) = set(u.copy(motions = v))
         override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 
@@ -298,5 +304,91 @@ class UiScreenshotTest {
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
         shot("7-settings")
+    }
+
+    private fun app(ui: PlayerUi): () -> PlayerUi {
+        var state by mutableStateOf(ui)
+        val fake = Fake({ state }) { state = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, state) { fake.playSong(it) } } }
+        rule.waitForIdle()
+        return { state }
+    }
+
+    private val singing = ready.copy(song = Songs.all[0], marks = Songs.all[0].presetMarks, posMs = 41_500, durMs = 200_000, isPlaying = false)
+
+    /** Every opening, frame by frame, from the bar and back. */
+    @Test fun openingsFromTheBar() {
+        var state by mutableStateOf(singing)
+        val fake = Fake({ state }) { state = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, state) { fake.playSong(it) } } }
+        for (o in Opening.entries) {
+            state = state.copy(opening = o)
+            rule.waitForIdle()
+            rule.onNodeWithText("Tempi").assertDoesNotExist()
+            rule.mainClock.autoAdvance = false
+            rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) }
+            for ((i, ms) in listOf(120L, 100L, 100L, 150L).withIndex()) { rule.mainClock.advanceTimeBy(ms); shot("17-open-${o.name.lowercase()}-$i") }
+            rule.mainClock.autoAdvance = true
+            rule.waitForIdle()
+            rule.onNodeWithText("Tempi").assertExists()
+            rule.onNodeWithText("Opzioni").assertDoesNotExist()
+            shot("17-open-${o.name.lowercase()}-end")
+            rule.onNodeWithText("Canti").performClick()
+            rule.waitForIdle()
+            rule.onNodeWithText("Tempi").assertDoesNotExist()
+            rule.onNodeWithText("Opzioni").assertExists()
+        }
+    }
+
+    @Test fun openingFromARow() {
+        val ui = app(ready.copy(song = null, status = Status.IDLE, isPlaying = false))
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithText("Нова радість стала").performClick()
+        rule.mainClock.advanceTimeBy(250)
+        shot("18-open-row")
+        rule.mainClock.autoAdvance = true
+        rule.waitForIdle()
+        assertTrue(ui().song?.id == Songs.all[1].id)
+        rule.onNodeWithText("Altra versione").assertExists()
+        rule.onNodeWithText("Opzioni").assertDoesNotExist()
+    }
+
+    /** The finger opens the song by pulling the bar up and closes it by pulling the title down; a short pull goes back. */
+    @Test fun pullingTheBarAndTheTitle() {
+        app(singing)
+        fun pull(from: Float, to: Float, ms: Long) { rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * .4f, height * from), androidx.compose.ui.geometry.Offset(width * .4f, height * to), ms) }; rule.waitForIdle() }
+        pull(.84f, .75f, 900)
+        rule.onNodeWithText("Tempi").assertDoesNotExist()
+        pull(.84f, .3f, 500)
+        rule.onNodeWithText("Tempi").assertExists()
+        rule.onNodeWithText("Opzioni").assertDoesNotExist()
+        pull(.1f, .15f, 900)
+        rule.onNodeWithText("Tempi").assertExists()
+        pull(.1f, .7f, 500)
+        rule.onNodeWithText("Tempi").assertDoesNotExist()
+        // Pulled down, the bar goes away with the song.
+        pull(.84f, .95f, 300)
+        rule.onNodeWithContentDescription("Chiudi").assertDoesNotExist()
+    }
+
+    @Test fun withoutAnimationsTheSongOpensAtOnce() {
+        app(singing.copy(motions = Motions.NONE))
+        rule.mainClock.autoAdvance = false
+        rule.onNodeWithContentDescription("Chiudi").performTouchInput { click(androidx.compose.ui.geometry.Offset(-150.dp.toPx(), center.y)) }
+        rule.mainClock.advanceTimeBy(64)
+        rule.onNodeWithText("Tempi").assertExists()
+        rule.onNodeWithText("Opzioni").assertDoesNotExist()
+        rule.mainClock.autoAdvance = true
+    }
+
+    @Test fun motionSettings() {
+        var ui by mutableStateOf(ready)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
+        rule.onNodeWithText("Folata di neve").performScrollTo().performClick()
+        rule.onNodeWithText("Sobrie").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(ui.opening == Opening.GUST && ui.motions == Motions.CALM)
+        shot("19-settings-motions")
     }
 }

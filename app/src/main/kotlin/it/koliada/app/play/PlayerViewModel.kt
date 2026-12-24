@@ -1,5 +1,7 @@
 package it.koliada.app.play
 
+import it.koliada.app.data.Motions
+import it.koliada.app.data.Opening
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
@@ -78,9 +80,14 @@ data class PlayerUi(
     val scroll: Scroll = Scroll.CONTINUOUS,
     val songDecor: SongDecor = SongDecor.RICH,
     val songIcons: SongIcons = SongIcons.SCENE,
+    val opening: Opening = Opening.GROW,
+    val motions: Motions = Motions.LIVELY,
     /** Space taken by the songs kept on the phone. */
     val cacheBytes: Long = 0,
 ) {
+    /** Buttons and pages move at all, or also with the livelier extras. */
+    val calm: Boolean get() = motions != Motions.NONE
+    val lively: Boolean get() = motions == Motions.LIVELY
     val videoId: String? get() = candidates.getOrNull(index)?.videoId
 }
 
@@ -131,13 +138,16 @@ interface PlayerActions {
     fun setScroll(v: Scroll)
     fun setSongDecor(v: SongDecor)
     fun setSongIcons(v: SongIcons)
+    fun setOpening(v: Opening)
+    fun setMotions(v: Motions)
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     val prefs = Prefs(app)
     private val _ui = MutableStateFlow(
         PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize, titleMode = prefs.titleMode,
-            snow = prefs.snow, decor = prefs.decor, scroll = prefs.scroll, songDecor = prefs.songDecor, songIcons = prefs.songIcons),
+            snow = prefs.snow, decor = prefs.decor, scroll = prefs.scroll, songDecor = prefs.songDecor, songIcons = prefs.songIcons,
+            opening = prefs.opening, motions = prefs.motions),
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
@@ -551,6 +561,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     override fun setScroll(v: Scroll) { prefs.scroll = v; _ui.update { it.copy(scroll = v) } }
     override fun setSongDecor(v: SongDecor) { prefs.songDecor = v; _ui.update { it.copy(songDecor = v) } }
     override fun setSongIcons(v: SongIcons) { prefs.songIcons = v; _ui.update { it.copy(songIcons = v) } }
+    override fun setOpening(v: Opening) { prefs.opening = v; _ui.update { it.copy(opening = v) } }
+    override fun setMotions(v: Motions) { prefs.motions = v; _ui.update { it.copy(motions = v) } }
 
     override fun onCleared() { controller?.release() }
 }
