@@ -25,13 +25,13 @@ fun LibraryScreen(nowPlaying: Song?, isPlaying: Boolean, onOpen: (Song) -> Unit,
     Column(Modifier.fillMaxSize()) {
         Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
             Text("Canti di Natale", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
-            Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
+            Text("Колядки · Різдво · le stelle indicano la difficoltà", fontSize = 13.sp, color = K.mut)
         }
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             items(Songs.all, key = { it.id }) { s -> SongRow(s) { onOpen(s) } }
             item {
                 Text(
-                    "Altri canti in arrivo: Бог ся рождає, Ой хто, хто Миколая любить…",
+                    "Altri canti in arrivo: Свят Бог народився…",
                     color = K.mut, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp),
                 )
             }

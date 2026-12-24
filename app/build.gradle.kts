@@ -18,7 +18,7 @@ android {
             commandLine("git", "rev-list", "--count", "HEAD")
             isIgnoreExitValue = true
         }.standardOutput.asText.map { it.trim().toIntOrNull() ?: 1 }.getOrElse(1).coerceAtLeast(1)
-        versionName = "0.2.0"
+        versionName = "0.3.0"
     }
 
     buildTypes {

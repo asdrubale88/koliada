@@ -7,7 +7,7 @@ package it.koliada.app.data
  * I testi e le traduzioni vanno riletti con un madrelingua prima di una versione "vera".
  */
 object Songs {
-    val all: List<Song> = listOf(dobryiVechir(), novaRadist(), bohPredvichnyj(), shchedryk())
+    val all: List<Song> = listOf(dobryiVechir(), novaRadist(), nitchkaTaIasna(), nebo(), ojKhtoKhto(), bohSiaRozhdaie(), voVyfleiemi(), bohPredvichnyj(), shchedryk())
 
     fun byId(id: String): Song? = all.firstOrNull { it.id == id }
 
@@ -314,6 +314,233 @@ object Songs {
             Mark(110011, 28), Mark(113008, 29), Mark(117005, 30), Mark(120003, 31),
             Mark(124016, 32), Mark(127014, 33), Mark(131010, 34), Mark(134008, 35),
             Mark(137005, 36), Mark(141002, 37), Mark(144016, 38), Mark(148013, 39),
+        ),
+    )
+
+    private fun bohSiaRozhdaie() = Song(
+        id = "boh-sia-rozhdaie",
+        title = "Бог ся рождає",
+        titleTr = "Bokh sia rozhdàie",
+        titleIt = "Dio nasce",
+        category = "Natale",
+        level = 2,
+        emoji = "tree",
+        query = "Бог ся рождає колядка",
+        note = "Colyadka antica, con parole d'altri tempi: gli angeli si stupiscono, i pastori s'inginocchiano, " +
+            "Giuseppe culla il Bambino e i tre re portano i doni. Il ritornello («Ангели чудяться…») torna dopo ogni strofa. " +
+            "Il testo è ricostruito da una trascrizione automatica del video: qualche parola, soprattutto «ось смутно пасеться», è incerta.",
+        noteUk = "Давня колядка з архаїчною мовою: ангели дивуються, пастирі клячуть, Йосип колише Дитятко, " +
+            "а три царі приносять дари. Приспів («Ангели чудяться…») повторюється після кожної строфи. " +
+            "Текст відновлено з автоматичної транскрипції відео, тому деякі слова, особливо «ось смутно пасеться», сумнівні.",
+        lines = listOf(
+            line("Бог=Bokh=Dio ся=sia=si рождає,=rozhdàie,=nasce хто=khto=chi ж=zh=mai його=iohò=lo може=mòzhe=può знати?=znàty?=conoscere", "Dio nasce: chi mai può conoscerlo?"),
+            line("Ісусу=Isùsu=a_Gesù ім’я,=imià,=il_nome Марія=Marìia=Maria му=mu=suo мати.=màty.=madre", "Gesù è il suo nome, Maria è sua madre."),
+            line("Ангели=Ànhely=gli_angeli чудяться,=tchùdiatsia,=si_stupiscono рожденого=rozhdènoho=del_Nato бояться,=boiàtsia,=hanno_timore", "Gli angeli si stupiscono, temono il Nato,"),
+            line("а=a=e він=vin=lui стоїть,=stoìt',=sta трясеться,=triasèt'sia,=tremando ось=os'=ecco смутно=smùtno=triste пасеться,=pasèt'sia,=si_strugge", "e lui sta tremando, ecco, triste e smarrito,"),
+            line("пастирі=pàstyri=i_pastori клячуть,=kliàtchut',=s'inginocchiano плоті=plòti=nella_carne Бога=Bòha=Dio бачуть,=bàtchut',=vedono", "i pastori s'inginocchiano, nella carne vedono Dio,"),
+            line("тут=tut=qui же,=zhe=proprio тут=tut=qui же,=zhe=proprio тут=tut=qui же,=zhe=proprio тут=tut=qui", "proprio qui, proprio qui, proprio qui,"),
+            line("Марія=Marìia=Maria му=mu=sua мати=màty=madre прекрасно=prekràsno=bellamente співає,=spivàie,=canta", "Maria, sua madre, canta bellamente,"),
+            line("хор=khor=il_coro ангельський=ànhel's'kyj=angelico їй=ijì=la допомагає.=dopomahàie.=aiuta", "e il coro degli angeli l'aiuta."),
+            line("Тут=Tut=qui Йосип=Iòsyp=Giuseppe старенький=starènkyj=anziano колише=kolìshe=culla дитятко:=dytiàtko:=il_Bambino", "Qui il vecchio Giuseppe culla il Bambino:"),
+            line("«Люляй=«Liuliàj=ninna_nanna же,=zhe=su люляй,=liuliàj,=ninna_nanna мале=màle=piccolo дитятко».=dytiàtko».=bimbo", "«Ninna nanna, ninna nanna, piccolo bimbo»."),
+            line("Три=Try=tre царі=tsarì=re к=k=alla вертепу=vertèpu=grotta приходять,=prykhòdiat',=arrivano", "Tre re arrivano alla grotta,"),
+            line("ливан=lyvàn=incenso і=i=e смирно,=smỳrno,=mirra золото=zòloto=oro приносять.=prynòsiat'.=portano", "portano incenso, mirra e oro."),
+            line("І=I=e ми=my=noi до=do=da нього=nòho=lui ніні=nìni=ora прибігаймо,=prybihàjmo,=corriamo", "E noi corriamo ora da lui,"),
+            line("рожденому=rozhdènomu=al_Nato Богу=Bòhu=Dio хвалу=khvalù=lode й=j=e честь=tchest'=onore віддаймо,=viddàjmo,=rendiamo", "rendiamo lode e onore al Dio nato,"),
+            line("щоб=shchob=perché весело=vèselo=lieti було=bulò=stiano всім.=vsim.=tutti", "perché tutti siano lieti."),
+        ),
+        videoId = "H94Z9FASV8E",
+    )
+
+    private fun ojKhtoKhto() = Song(
+        id = "oj-khto-khto",
+        title = "Ой хто, хто Миколая любить",
+        titleTr = "Oj khto, khto Mykolàia liùbyt'",
+        titleIt = "Oh, chi ama san Nicola",
+        category = "Natale",
+        level = 1,
+        emoji = "star",
+        query = "Ой хто хто Миколая любить",
+        note = "Canto in onore di san Nicola (6 dicembre), il santo che protegge chi viaggia per terra e per mare. " +
+            "Il ritornello («тому святий Миколай на всякий час помагай») torna in ogni strofa. " +
+            "Il testo è ricostruito da una trascrizione automatica del video: controlla le parole se hai dubbi.",
+        noteUk = "Пісня на честь святого Миколая (6 грудня), який береже мандрівників на землі й на морі. " +
+            "Приспів («тому святий Миколай на всякий час помагай») повторюється в кожній строфі. " +
+            "Текст відновлено з автоматичної транскрипції відео — слова можуть бути неточні.",
+        lines = listOf(
+            line("Ой=Oj=oh хто,=khto,=chi хто=khto=chi Миколая=Mykolàia=san_Nicola любить,=liùbyt',=ama", "Oh, chi, chi ama san Nicola,"),
+            line("ой=oj=oh хто,=khto,=chi хто=khto=chi Миколаю=Mykolàiu=san_Nicola служить,=sluzhỳt',=serve", "oh, chi, chi serve san Nicola,"),
+            line("тому=tomù=a_lui святий=sviatỳj=santo Миколай=Mykolàj=Nicola", "a lui san Nicola"),
+            line("на=na=in всякий=vsiàkyj=ogni час=tchas=momento помагай.=pomahàj.=aiuta", "in ogni momento dà aiuto."),
+            line("Ой=Oj=oh хто,=khto,=chi хто=khto=chi спішить=spishỳt'=accorre на=na=alle твої=tvojì=tue двори,=dvorỳ,=case", "Oh, chi, chi accorre alle tue case,"),
+            line("того=tohò=lui ти=ty=tu на=na=in землі,=zemlì,=terra на=na=in морі=mòri=mare", "lui tu, in terra e in mare,"),
+            line("все=vse=sempre хорониш=khoronìsh=proteggi від=vid=da напасти,=napàsty,=sventura", "proteggi sempre dalla sventura,"),
+            line("не=ne=non даєш=daiésh=lasci йому=iomù=a_lui в=v=nel гріх=hrikh=peccato упасти.=upàsty.=cadere", "non lo lasci cadere nel peccato."),
+            line("Миколаю,=Mykolàiu,=san_Nicola молися=molỳsia=prega за=za=per нами,=nàmy,=noi", "San Nicola, prega per noi,"),
+            line("благаємо=blahàiemo=ti_supplichiamo тебе=tebè=ti зі=zi=con сльозами:=sl'ozàmy:=lacrime", "ti supplichiamo con le lacrime:"),
+            line("ми=my=noi тя=tia=ti будем=bùdem=vogliamo вихваляти,=vykhvaliàty,=lodare", "noi vogliamo lodarti,"),
+            line("ім’я=imià=nome твоє=tvoiè=tuo величати.=velytchàty.=esaltare", "esaltare il tuo nome."),
+        ),
+        videoId = "Mlq19WqrCXM",
+    )
+
+    private fun nitchkaTaIasna() = Song(
+        id = "nichka-ta-iasna",
+        title = "Нічка та ясная",
+        titleTr = "Nìtchka ta iasnàia",
+        titleIt = "La notte chiara",
+        category = "Natale",
+        level = 1,
+        emoji = "star",
+        query = "Нічка та ясная колядка",
+        note = "Dolce colyadka sulla notte di Betlemme: la Vergine partorisce, un angelo appare ai pastori e tutti " +
+            "rendono gloria al Bambino. Dopo ogni strofa torna il «Слава Богу», gloria a Dio nell'alto dei cieli.",
+        noteUk = "Лагідна колядка про вифлеємську ніч: Діва народжує Сина, ангел з’являється пастухам, " +
+            "і всі віддають славу Немовляті. Після кожної строфи повертається «Слава Богу».",
+        lines = listOf(
+            line("Нічка=Nìtchka=notte та=ta=quella ясная=iasnàia=chiara зорями=zòriamy=di_stelle світила=svitỳla=brillava", "La notte chiara brillava di stelle"),
+            line("у=u=a Вифлеємі.=Vyfleiemì.=Betlemme", "a Betlemme."),
+            line("Пречиста=Prechỳsta=purissima Діва=Dìva=Vergine Сина=Sỳna=Figlio народила=narodỳla=partorì", "La purissima Vergine partorì un Figlio"),
+            line("в=v=in яслах=iàslakh=mangiatoia на=na=su сіні.=sinì.=fieno", "in una mangiatoia, sul fieno."),
+            line("Слава=Slàva=gloria Богу,=Bòhu,=a_Dio слава=slàva=gloria на=na=nell' висоті,=vysotì,=alto", "Gloria a Dio, gloria nell'alto,"),
+            line("на=na=in землі=zemlì=terra мир,=myr,=pace спокій.=spokìj.=serenità", "in terra pace e serenità."),
+            line("Слава=Slàva=gloria вгорі,=vhorì,=in_alto мир=myr=pace на=na=in землі,=zemlì,=terra", "Gloria in alto, pace in terra,"),
+            line("людям=liùdiam=agli_uomini добра=dobrà=buona воля.=vòlia.=volontà", "agli uomini di buona volontà."),
+            line("В=V=in сяйві=siàjvi=splendore великому=velỳkomu=grande пастухам=pastukhàm=ai_pastori у=u=nel полі=pòli=campo", "In un grande splendore ai pastori nel campo"),
+            line("ангел=ànhel=un_angelo з’явився.=ziavỳvsia.=apparve", "apparve un angelo."),
+            line("Він=Vin=egli сповістив,=spovistỳv,=annunciò що=shcho=che в=v=nella вертепі=vertèpi=grotta убогім=ubòhim=povera", "Annunciò che nella povera grotta"),
+            line("Христос=Khrystòs=Cristo народився.=narodỳvsia.=è_nato", "è nato Cristo."),
+            line("Сповнені=Spòvneni=pieni радістю=ràdistiu=di_gioia до=do=alla хліва=khlìva=stalla побігли,=pobìhly,=corsero", "Pieni di gioia corsero alla stalla,"),
+            line("до=do=alla ясел=iàsel=mangiatoia впали.=vpàly.=si_prostrarono", "si prostrarono alla mangiatoia."),
+            line("Славу=Slàvu=gloria Святому,=Sviatòmu,=al_Santo новородженому=novorodzhènomu=neonato", "Gloria al Santo neonato"),
+            line("Богу=Bòhu=a_Dio віддали.=viddàly.=resero", "resero a Dio."),
+            line("Ми=My=noi також=tàkozh=anche серцем=sèrtsem=col_cuore до=do=alla ясел=iàsel=mangiatoia припадімо,=prypadìmo,=prostriamoci", "Anche noi, col cuore, prostriamoci alla mangiatoia,"),
+            line("Христа=Khrystà=Cristo вітаймо.=vitàjmo.=salutiamo", "salutiamo Cristo."),
+            line("Йому=Iomù=a_lui одному=odnomù=solo новородженому=novorodzhènomu=neonato", "A lui solo, il neonato,"),
+            line("славу=slàvu=gloria віддаймо.=viddàjmo.=rendiamo", "rendiamo gloria."),
+        ),
+        videoId = "6V1kmuRkqTQ",
+        presetMarks = listOf(
+            Mark(18500, 0), Mark(23300, 1), Mark(27039, 2), Mark(30400, 3),
+            Mark(34559, 2), Mark(38360, 3), Mark(42160, 4), Mark(46000, 5),
+            Mark(49800, 6), Mark(53700, 7), Mark(59359, 8), Mark(63100, 9),
+            Mark(67000, 10), Mark(70700, 11), Mark(74600, 10), Mark(78300, 11),
+            Mark(82159, 4), Mark(86000, 5), Mark(89799, 6), Mark(93700, 7),
+            Mark(113000, 12), Mark(116700, 13), Mark(120240, 14), Mark(124000, 15),
+            Mark(127880, 14), Mark(131700, 15), Mark(135480, 4), Mark(139300, 5),
+            Mark(143120, 6), Mark(147000, 7), Mark(152720, 16), Mark(156500, 17),
+            Mark(160440, 18), Mark(164100, 19), Mark(168040, 18), Mark(171700, 19),
+            Mark(175480, 4), Mark(179300, 5), Mark(183159, 6), Mark(187000, 7),
+            Mark(190720, 4), Mark(194500, 5), Mark(198400, 6), Mark(202300, 7),
+        ),
+    )
+
+    private fun voVyfleiemi() = Song(
+        id = "vo-vyfleiemi",
+        title = "Во Вифлеємі ніні новина",
+        titleTr = "Vo Vyfleiemì nìni novỳna",
+        titleIt = "A Betlemme oggi c'è una notizia",
+        category = "Natale",
+        level = 2,
+        emoji = "tree",
+        query = "Во Вифлеємі ніні новина колядка",
+        note = "Una delle colyadke più lunghe e più amate: la notizia della nascita, i pastori, i tre re " +
+            "e infine una preghiera per l'Ucraina. Le strofe hanno parole d'altri tempi. " +
+            "I tempi delle righe sono approssimativi: con «Tempi» e «Affina» puoi renderli precisi.",
+        noteUk = "Одна з найдовших і найулюбленіших колядок: новина про народження, пастирі, три царі " +
+            "і молитва за Україну. У строфах є старовинні слова. " +
+            "Час рядків приблизний: у «Tempi» та «Affina» його можна уточнити.",
+        lines = listOf(
+            line("Во=Vo=a Вифлеємі=Vyfleiemì=Betlemme ніні=nìni=oggi новина:=novỳna:=notizia", "A Betlemme oggi c'è una notizia:"),
+            line("Пречиста=Prechỳsta=purissima Діва=Dìva=Vergine зродила=zrodỳla=ha_generato Сина.=Sỳna.=Figlio", "la purissima Vergine ha dato alla luce il Figlio."),
+            line("В=V=nella яслах=iàslakh=mangiatoia сповитий,=spovỳtyj,=fasciato поміж=pòmizh=tra бидляти=bydliàty=gli_animali", "Fasciato nella mangiatoia, tra gli animali"),
+            line("спочив=spotchỳv=riposò на=na=sul сіні=sinì=fieno Бог=Bokh=Dio необнятий.=neobniàtyj.=immenso", "riposò sul fieno Dio, l'Immenso."),
+            line("Вже=Vzhe=già херувими=kheruvỳmy=i_cherubini славу=slàvu=gloria співають,=spivàiut',=cantano", "Già i cherubini cantano gloria,"),
+            line("ангельські=ànhel's'ki=angeliche хори=khòry=schiere Бога=Bòha=Dio вітають.=vitàiut'.=salutano", "le schiere degli angeli salutano Dio."),
+            line("Пастир=Pastỳr=il_pastore убогий=ubòhyj=povero несе,=nesè,=porta що=shcho=ciò_che може,=mòzhe,=può", "Il povero pastore porta ciò che può,"),
+            line("щоб=shchob=per обдарити=obdarỳty=far_dono Дитятко=Dytiàtko=al_Bambino Боже.=Bòzhe.=divino", "per fare dono al Bambino divino."),
+            line("А=A=e ясна=iasnà=chiara зоря=zorià=la_stella світу=svìtu=al_mondo голосить:=holosỳt':=annuncia", "E la stella chiara annuncia al mondo:"),
+            line("Месія=Mesìia=il_Messia радість,=ràdist',=gioia щастя=shchàstia=felicità приносить.=prynosỳt'.=porta", "il Messia porta gioia e felicità."),
+            line("До=Do=a Вифлеєма=Vyfleiemà=Betlemme спішіть=spishìt'=affrettatevi всі=vsi=tutti ніні,=nìni=oggi", "A Betlemme affrettatevi tutti oggi,"),
+            line("Бога=Bòha=Dio витайте=vytàjte=salutate в=v=nel бідній=bìdnij=povero Дитині.=Dytỳni.=Bambino", "salutate Dio nel povero Bambino."),
+            line("За=Za=seguendo світлом=svìtlom=la_luce зірки=zìrky=della_stella десь=des'=da_qualche_parte аж=azh=fin зі=zi=da сходу=skhòdu=oriente йдуть=jdut'=vengono", "Seguendo la luce della stella, da lontano, dall'oriente vengono"),
+            line("три=try=tre владики=vladỳky=sovrani княжого=kniàzhoho=principesca роду.=ròdu.=stirpe", "tre sovrani di stirpe principesca."),
+            line("Золото,=Zòloto,=oro дари,=darỳ=doni кадило,=kadỳlo,=incenso миро=mỳro=mirra", "Oro, doni, incenso, mirra"),
+            line("враз=vraz=insieme з=z=con серцем=sèrtsem=cuore чистим=tchỳstym=puro несуть=nesùt'=portano в=v=in офіру.=ofìru.=offerta", "portano insieme, con cuore puro, in offerta."),
+            line("Марія=Marìia=Maria мати=màty=madre Сина=Sỳna=il_Figlio леліє,=lelìie,=accarezza", "Maria, la madre, accarezza il Figlio,"),
+            line("Йосиф=Iòsyf=Giuseppe старенький=starènkyj=anziano пелени=pelenỳ=le_fasce гріє.=hrìie.=scalda", "il vecchio Giuseppe scalda le fasce."),
+            line("А=A=e цар=tsar=il_Re всесвіта=vsesvìta=dell'universo в=v=nel зимні=zỳmni=freddo і=i=e болю=bòliu=dolore", "E il Re dell'universo, nel freddo e nel dolore,"),
+            line("благословить=blahoslovỳt'=benedirà нас=nas=noi на=na=per ліпшу=lìpshu=migliore долю.=dòliu.=destino", "ci benedirà per un destino migliore."),
+            line("Ісусе=Isùse=Gesù милий,=mỳlyj,=caro ми=my=noi не=ne=non багаті,=bahàti,=ricchi", "Caro Gesù, noi non siamo ricchi,"),
+            line("золота,=zolotà,=oro дарів=darìv=doni не=ne=non можем=mòzhem=possiamo дати.=dàty.=dare", "oro e doni non possiamo darti."),
+            line("Но=No=ma дар=dar=dono цінніший=tsìnnishyj=più_prezioso несем=nesèm=portiamo від=vid=dal мира,=mỳra,=mondo", "Ma portiamo un dono più prezioso del mondo:"),
+            line("це=tse=è віра=vìra=la_fede серця,=sèrtsia,=del_cuore це=tse=è любов=liubòv=l'amore щира.=shchỳra.=sincero", "è la fede del cuore, è l'amore sincero."),
+            line("Глянь=Hliàn'=guarda оком=òkom=con_occhio щирим,=shchỳrym,=benevolo о=o=o Божий=Bòzhyj=di_Dio Сину,=Sỳnu,=Figlio", "Guarda con occhio benevolo, o Figlio di Dio,"),
+            line("на=na=sulla нашу=nàshu=nostra землю,=zèmliu,=terra на=na=sull' Україну:=Ukrajìnu:=Ucraina", "la nostra terra, l'Ucraina:"),
+            line("зійшли=zijshlì=manda їй=ijì=a_lei з=z=dal неба=nèba=cielo дар=dar=dono превеликий,=prevelỳkyj,=immenso", "mandale dal cielo un dono immenso,"),
+            line("щоб=shchob=perché тя=tia=ti славила=slàvyla=glorifichi во=vo=nei вічні=vìchni=eterni віки.=vìky.=secoli", "perché ti glorifichi per i secoli eterni."),
+        ),
+        videoId = "_a9mArEU1a8",
+        presetMarks = listOf(
+            Mark(11600, 0), Mark(16000, 1), Mark(20600, 2), Mark(26000, 3),
+            Mark(29900, 2), Mark(34500, 3), Mark(41000, 4), Mark(45500, 5),
+            Mark(50760, 6), Mark(55000, 7), Mark(60000, 6), Mark(64500, 7),
+            Mark(80119, 8), Mark(85000, 9), Mark(89960, 10), Mark(94500, 11),
+            Mark(99500, 10), Mark(104000, 11), Mark(109500, 12), Mark(114920, 13),
+            Mark(119500, 14), Mark(124719, 15), Mark(129000, 14), Mark(134480, 15),
+            Mark(148720, 16), Mark(152500, 17), Mark(158500, 18), Mark(162500, 19),
+            Mark(169000, 18), Mark(173000, 19), Mark(177000, 20), Mark(184000, 21),
+            Mark(187800, 22), Mark(194000, 23), Mark(199000, 22), Mark(203000, 23),
+            Mark(207500, 24), Mark(213000, 25), Mark(217500, 26), Mark(221500, 27),
+            Mark(227500, 26), Mark(232000, 27),
+        ),
+    )
+
+    private fun nebo() = Song(
+        id = "nebo-i-zemlia",
+        title = "Небо і земля",
+        titleTr = "Nèbo i zemlià",
+        titleIt = "Cielo e terra",
+        category = "Natale",
+        level = 1,
+        emoji = "star",
+        query = "Небо і земля ніні торжествують колядка",
+        note = "Colyadka allegra e molto cantata: cielo e terra fanno festa, gli angeli cantano, i re salutano e i pastori suonano. " +
+            "Il ritornello («Христос родився…») torna dopo ogni strofa, quindi si impara in fretta.",
+        noteUk = "Весела й дуже співана колядка: небо і земля торжествують, ангели співають, царі вітають, пастирі грають. " +
+            "Приспів («Христос родився…») повертається після кожної строфи — тож її легко вивчити.",
+        lines = listOf(
+            line("Небо=Nèbo=cielo і=i=e земля,=zemlià,=terra небо=nèbo=cielo і=i=e земля=zemlià=terra", "Cielo e terra, cielo e terra"),
+            line("ніні=nìni=oggi торжествують.=torzhestvùiut'.=fanno_festa", "oggi fanno festa."),
+            line("Ангели=Ànhely=gli_angeli й=j=e люди,=liùdy,=gli_uomini ангели=ànhely=gli_angeli й=j=e люди=liùdy=gli_uomini", "Angeli e uomini, angeli e uomini"),
+            line("весело=vèselo=con_gioia святкують.=sviatkùiut'.=festeggiano", "festeggiano con gioia."),
+            line("Христос=Khrystòs=Cristo родився,=rodỳvsia,=è_nato Бог=Bokh=Dio воплотився,=voplotỳvsia,=si_è_incarnato", "Cristo è nato, Dio si è incarnato,"),
+            line("ангели=ànhely=gli_angeli співають,=spivàiut',=cantano царіє=tsarìie=i_re вітають,=vitàiut',=salutano", "gli angeli cantano, i re salutano,"),
+            line("поклін=poklìn=omaggio віддають,=viddàiut',=rendono пастиріє=pastyrìie=i_pastori грають,=hràiut',=suonano", "rendono omaggio, i pastori suonano,"),
+            line("чудо,=tchùdo,=miracolo чудо!=tchùdo!=miracolo повідають.=povidàiut'.=annunciano", "«Miracolo, miracolo!» annunciano."),
+            line("Во=Vo=a Вифлеємі,=Vyfleiemì,=Betlemme во=vo=a Вифлеємі=Vyfleiemì=Betlemme", "A Betlemme, a Betlemme"),
+            line("весела=veselà=lieta новина:=novỳna:=notizia", "una lieta notizia:"),
+            line("Пречиста=Prechỳsta=purissima Діва,=Dìva,=Vergine пречиста=prechỳsta=purissima Діва=Dìva=Vergine", "la purissima Vergine, la purissima Vergine"),
+            line("породила=porodỳla=partorì Сина.=Sỳna.=un_Figlio", "partorì un Figlio."),
+            line("Ангели=Ànhely=gli_angeli служать,=sluzhàt',=servono ангели=ànhely=gli_angeli служать=sluzhàt'=servono", "Gli angeli servono, gli angeli servono"),
+            line("своєму=svoiemù=al_loro Королю=Koroliù=Re", "il loro Re"),
+            line("і=i=e во=vo=nella вертепі,=vertèpi,=grotta і=i=e во=vo=nella вертепі=vertèpi=grotta", "e nella grotta, e nella grotta"),
+            line("творять=tvoriàt'=compiono його=iohò=la_sua волю.=vòliu.=volontà", "compiono la sua volontà."),
+            line("І=I=e ми=my=noi рожденному,=rozhdènomu,=al_Nato і=i=e ми=my=noi рожденному=rozhdènomu=al_Nato", "E noi, al Nato, e noi, al Nato,"),
+            line("Богу=Bòhu=a_Dio поклін=poklìn=omaggio даймо.=dàjmo.=rendiamo", "rendiamo omaggio a Dio."),
+            line("Слава=Slàva=gloria во=vo=nell' Вишніх,=Vỳshnikh,=Altissimo слава=slàva=gloria во=vo=nell' Вишніх=Vỳshnikh=Altissimo", "Gloria nell'Altissimo, gloria nell'Altissimo,"),
+            line("Йому=Iomù=a_lui заспіваймо.=zaspivàjmo.=cantiamo", "a lui cantiamo."),
+        ),
+        videoId = "-Jg6LfFUlys",
+        presetMarks = listOf(
+            Mark(14047, 0), Mark(17255, 1), Mark(21046, 2), Mark(24116, 3),
+            Mark(27794, 4), Mark(31205, 5), Mark(34776, 6), Mark(37948, 7),
+            Mark(41578, 8), Mark(44827, 9), Mark(48351, 10), Mark(51523, 11),
+            Mark(55226, 4), Mark(58653, 5), Mark(62209, 6), Mark(65386, 7),
+            Mark(82710, 12), Mark(85864, 13), Mark(89622, 14), Mark(92626, 15),
+            Mark(96387, 4), Mark(99710, 5), Mark(103331, 6), Mark(106550, 7),
+            Mark(110170, 16), Mark(113321, 17), Mark(116976, 18), Mark(120152, 19),
+            Mark(123776, 4), Mark(127189, 5), Mark(130710, 6), Mark(133937, 7),
         ),
     )
 }

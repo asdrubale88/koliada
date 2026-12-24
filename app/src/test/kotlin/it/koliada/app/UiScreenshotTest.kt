@@ -107,7 +107,8 @@ class UiScreenshotTest {
 
     @Test fun library() {
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Songs.byId("shchedryk")!!, true, {}, {}) } } }
-        rule.onAllNodesWithText("Щедрик").assertCountEquals(2)
+        rule.onAllNodesWithText("Щедрик").assertCountEquals(1) // the list is long: only the now-playing bar is on screen
+        rule.onNodeWithText("Добрий вечір тобі").assertExists()
         shot("1-library")
     }
 
