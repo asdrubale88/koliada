@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Swallow. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FFF7D873" />
+                <item android:offset="1" android:color="#FFEDB63A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M11.6,64a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M83.6,70a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M76,10a2,2 0 1,0 4,0a2,2 0 1,0 -4,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M18,8a2,2 0 1,0 4,0a2,2 0 1,0 -4,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M68,88a2,2 0 1,0 4,0a2,2 0 1,0 -4,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M26.4,74a1.6,1.6 0 1,0 3.2,0a1.6,1.6 0 1,0 -3.2,0Z" />
+    <group android:rotation="28" android:pivotX="50" android:pivotY="50">
+        <group android:translateX="5" android:translateY="5">
+            <group android:scaleX="0.9" android:scaleY="0.9">
+                <path android:fillColor="#FF17304F"
+                    android:pathData="M50 8Q57 13 57 24Q60 32 70 31Q86 29 97 17Q92 42 72 50Q60 54 57 62L56 70L68 94L50 76L32 94L44 70L43 62Q40 54 28 50Q8 42 3 17Q14 29 30 31Q40 32 43 24Q43 13 50 8Z" />
+                <path android:fillColor="#FF24507F"
+                    android:pathData="M50 8Q57 13 57 24Q60 32 70 31Q86 29 97 17Q92 42 72 50Q60 54 57 62L56 70L50 76Z" />
+                <path android:fillColor="#FFF6EFDD"
+                    android:pathData="M44 24Q50 34 56 24Q56 60 50 70Q44 60 44 24Z" />
+                <path android:fillColor="#FFD8344A"
+                    android:pathData="M43 24Q44 12 50 9Q56 12 57 24Q50 33 43 24Z" />
+            </group>
+        </group>
+    </group>
+</vector>

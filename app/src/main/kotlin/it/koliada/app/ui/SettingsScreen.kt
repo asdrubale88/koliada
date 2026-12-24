@@ -17,6 +17,7 @@ import androidx.compose.ui.unit.sp
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
+import it.koliada.app.data.SongIcons
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.PlayerActions
 
@@ -72,6 +73,10 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
                 }
             }
         }
+        Choice(
+            "Icone dei canti", "Scene: piccole illustrazioni a colori. Ricamo: a punto croce, come sulle camicie ricamate",
+            listOf(SongIcons.SCENE to "Scene", SongIcons.RICAMO to "Ricamo"), ui.songIcons, vm::setSongIcons,
+        )
         Spacer(Modifier.height(24.dp))
         Text("Dentro i canti", color = K.gold, fontWeight = FontWeight.SemiBold)
         Choice(
@@ -106,7 +111,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.7.0 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.8.0 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }
 

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Child in the manger. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FF5A2F1E" />
+                <item android:offset="1" android:color="#FF2E1712" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#2EF2C94C"
+        android:pathData="M16,42a34,34 0 1,0 68,0a34,34 0 1,0 -68,0Z" />
+    <path android:fillColor="#40F2C94C"
+        android:pathData="M26,42a24,24 0 1,0 48,0a24,24 0 1,0 -48,0Z" />
+    <path android:fillColor="#FFE3B54A"
+        android:pathData="M10 62Q22 46 46 54L50 66H14Z" />
+    <path android:strokeColor="#FFF0D58A" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M14 60L6 50M22 55L16 44M32 53L28 43" />
+    <group android:translateX="100" android:translateY="0">
+        <group android:scaleX="-1" android:scaleY="1">
+            <path android:fillColor="#FFE3B54A"
+                android:pathData="M10 62Q22 46 46 54L50 66H14Z" />
+            <path android:strokeColor="#FFF0D58A" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round"
+                android:pathData="M14 60L6 50M22 55L16 44M32 53L28 43" />
+        </group>
+    </group>
+    <path android:fillColor="#FFF2C94C"
+        android:pathData="M36,34a14,14 0 1,0 28,0a14,14 0 1,0 -28,0Z" />
+    <path android:fillColor="#FFF5CDA5"
+        android:pathData="M40.5,36a9.5,9.5 0 1,0 19,0a9.5,9.5 0 1,0 -19,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M38 42Q50 50 62 42L59 66H41Z" />
+    <path android:strokeColor="#FFB9C9DC" android:strokeWidth="2" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M40 50L60 56M60 49L41 60" />
+    <path android:strokeColor="#FF7A4A2A" android:strokeWidth="1.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M46 37Q47 38.5 48 37M52 37Q53 38.5 54 37" />
+    <path android:fillColor="#FFA8693A"
+        android:pathData="M8 62H92L82 80H18Z" />
+    <path android:fillColor="#FF7E4A26"
+        android:pathData="M11 68H89L86 73H14Z" />
+    <path android:strokeColor="#FF7E4A26" android:strokeWidth="6" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M26 80L16 95M74 80L84 95" />
+</vector>

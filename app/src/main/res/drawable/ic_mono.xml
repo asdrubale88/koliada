@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher icon for themed icons: the carollers' star, one colour. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:fillColor="#FFFFFFFF" android:fillType="evenOdd"
+        android:pathData="M54.0 23.0L58.7 40.6L67.5 38.5L65.4 47.3L83.0 52.0L65.4 56.7L67.5 65.5L58.7 63.4L54.0 81.0L49.3 63.4L40.5 65.5L42.6 56.7L25.0 52.0L42.6 47.3L40.5 38.5L49.3 40.6ZM48,52a6,6 0 1,0 12,0a6,6 0 1,0 -12,0Z" />
+    <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M49 68Q45 76 47 84M54 68V85M59 68Q58 76 63 83" />
+</vector>

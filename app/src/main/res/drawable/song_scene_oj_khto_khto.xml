@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Saint Nicholas. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FF2A6A9E" />
+                <item android:offset="1" android:color="#FF163F68" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M10.5,18a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M86.5,24a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M8.5,60a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M89.5,62a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M18.8,38a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M80.8,44a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0Z" />
+    <path android:fillColor="#FFD8344A"
+        android:pathData="M16 100Q18 78 50 76Q82 78 84 100Z" />
+    <path android:fillColor="#FFF5CDA5"
+        android:pathData="M29,56a21,22 0 1,0 42,0a21,22 0 1,0 -42,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M29 52Q26 92 50 95Q74 92 71 52Q66 66 58 65Q50 61 42 65Q34 66 29 52Z" />
+    <path android:fillColor="#FFD3DEEA"
+        android:pathData="M50 95Q74 92 71 52Q69 80 50 95Z" />
+    <path android:strokeColor="#FFC2596A" android:strokeWidth="2.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M46 70Q50 73 54 70" />
+    <path android:fillColor="#FF0D1B2E"
+        android:pathData="M39.7,55a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0Z" />
+    <path android:fillColor="#FF0D1B2E"
+        android:pathData="M55.7,55a2.3,2.3 0 1,0 4.6,0a2.3,2.3 0 1,0 -4.6,0Z" />
+    <path android:fillColor="#FFD8344A"
+        android:pathData="M28 48Q22 26 50 5Q78 26 72 48Q50 41 28 48Z" />
+    <path android:fillColor="#FFA11F35"
+        android:pathData="M50 5Q78 26 72 48Q66 45 60 44Q66 24 50 5Z" />
+    <path android:fillColor="#FFF2C94C"
+        android:pathData="M28 48Q50 41 72 48L71 42Q50 35 29 42Z" />
+    <path android:strokeColor="#FFF2C94C" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M50 15V34M43 23H57" />
+</vector>

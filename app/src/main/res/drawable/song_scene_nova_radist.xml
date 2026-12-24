@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Star over the grotto. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FF12305C" />
+                <item android:offset="1" android:color="#FF2F6FC0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#22FFFFFF"
+        android:pathData="M50 26L20 100H80Z" />
+    <path android:fillColor="#FF7A5236"
+        android:pathData="M0 100V76Q14 54 34 52Q50 44 68 53Q88 58 100 78V100Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M0 78Q14 54 34 52Q50 44 68 53Q88 58 100 78Q84 64 68 60Q50 52 34 59Q14 63 0 78Z" />
+    <path android:fillColor="#FFFFC94A"
+        android:pathData="M29 100V84Q32 65 50 65Q68 65 71 84V100Z" />
+    <path android:fillColor="#FFFFE9A8"
+        android:pathData="M36 100V86Q39 73 50 73Q61 73 64 86V100Z" />
+    <path android:fillColor="#FF7A4A22"
+        android:pathData="M38 88H62L58 96H42Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M41,87a9,4 0 1,0 18,0a9,4 0 1,0 -18,0Z" />
+    <path android:fillColor="#FFF2C94C"
+        android:pathData="M50.0 3.0L52.8 20.3L61.2 15.8L56.7 24.2L74.0 27.0L56.7 29.8L61.2 38.2L52.8 33.7L50.0 51.0L47.2 33.7L38.8 38.2L43.3 29.8L26.0 27.0L43.3 24.2L38.8 15.8L47.2 20.3Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M50.0 16.0L51.3 24.0L55.1 21.9L53.0 25.7L61.0 27.0L53.0 28.3L55.1 32.1L51.3 30.0L50.0 38.0L48.7 30.0L44.9 32.1L47.0 28.3L39.0 27.0L47.0 25.7L44.9 21.9L48.7 24.0Z" />
+</vector>

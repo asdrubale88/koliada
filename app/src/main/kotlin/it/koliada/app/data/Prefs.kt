@@ -16,6 +16,9 @@ enum class Scroll { CONTINUOUS, BY_LINE }
 /** How many decorations there are inside a song: all of them, or only the garland. */
 enum class SongDecor { RICH, GARLAND }
 
+/** The pictures of the songs in the library: small coloured scenes, or cross-stitch embroidery. */
+enum class SongIcons { SCENE, RICAMO }
+
 @Serializable
 data class Mark(
     val t: Long,
@@ -157,6 +160,10 @@ class Prefs(context: Context) {
     var songDecor: SongDecor
         get() = runCatching { SongDecor.valueOf(sp.getString("songDecor", "RICH")!!) }.getOrDefault(SongDecor.RICH)
         set(v) = sp.edit().putString("songDecor", v.name).apply()
+
+    var songIcons: SongIcons
+        get() = runCatching { SongIcons.valueOf(sp.getString("songIcons", "SCENE")!!) }.getOrDefault(SongIcons.SCENE)
+        set(v) = sp.edit().putString("songIcons", v.name).apply()
 
     fun savedVideo(songId: String): String? = sp.getString("vid.$songId", null)
     fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()

@@ -22,13 +22,22 @@ import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
+import it.koliada.app.data.SongIcons
 import it.koliada.app.data.lineAt
 import it.koliada.app.data.Songs
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
 import androidx.compose.foundation.background
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
@@ -84,6 +93,7 @@ class UiScreenshotTest {
         override fun setDecor(v: Decor) = set(u.copy(decor = v))
         override fun setScroll(v: Scroll) = set(u.copy(scroll = v))
         override fun setSongDecor(v: SongDecor) = set(u.copy(songDecor = v))
+        override fun setSongIcons(v: SongIcons) = set(u.copy(songIcons = v))
         override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 
@@ -185,6 +195,33 @@ class UiScreenshotTest {
         }
     }
 
+    /** Both sets of song pictures, at the top and at the end of the list. */
+    @Test fun songIcons() {
+        var ui by mutableStateOf(ready.copy(song = null, status = Status.IDLE, isPlaying = false, snow = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(fake, ui, {}, {}) } } }
+        SongIcons.entries.forEach { icons ->
+            ui = ui.copy(songIcons = icons)
+            rule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+            shot("16-icons-${icons.name.lowercase()}")
+            rule.onNode(hasScrollToIndexAction()).performScrollToIndex(5)
+            shot("16-icons-${icons.name.lowercase()}-end")
+        }
+    }
+
+    /** The launcher icon as the phone draws it, with a round mask, and the shape used for themed icons. */
+    @Test fun launcherIcon() {
+        rule.setContent {
+            Row(Modifier.background(Color.White)) {
+                Box(Modifier.size(144.dp).clip(CircleShape)) {
+                    listOf(R.drawable.ic_bg, R.drawable.ic_fg).forEach { Image(painterResource(it), null, Modifier.requiredSize(216.dp)) }
+                }
+                Box(Modifier.size(144.dp).clip(CircleShape).background(K.card2)) { Image(painterResource(R.drawable.ic_mono), null, Modifier.requiredSize(216.dp)) }
+            }
+        }
+        shot("17-launcher")
+    }
+
     @Test fun christmasSettings() {
         var ui by mutableStateOf(ready)
         val fake = Fake({ ui }) { ui = it }
@@ -195,6 +232,10 @@ class UiScreenshotTest {
         rule.onNodeWithText("Carta ritagliata").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(ui.decor == Decor.CARTA)
+        rule.onNodeWithText("Ricamo").performScrollTo().performClick()
+        rule.waitForIdle()
+        assertTrue(ui.songIcons == SongIcons.RICAMO)
+        shot("7c-settings-icons")
         rule.onNodeWithText("Riga per riga").performScrollTo().performClick()
         rule.onNodeWithText("Solo ghirlanda").performScrollTo().performClick()
         rule.waitForIdle()

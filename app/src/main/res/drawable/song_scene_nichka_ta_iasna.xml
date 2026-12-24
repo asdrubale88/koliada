@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Moon and stars. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="54dp"
+    android:height="54dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FF1E1A4D" />
+                <item android:offset="1" android:color="#FF4A3F92" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:translateX="14" android:translateY="-2">
+        <group android:scaleX="0.78" android:scaleY="0.78">
+            <path android:fillColor="#FFFFE8A3"
+                android:pathData="M58 10A34 34 0 1 0 84 62A29 29 0 1 1 58 10Z" />
+        </group>
+    </group>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M80.0 11.0L81.0 17.5L84.2 15.8L82.5 19.0L89.0 20.0L82.5 21.0L84.2 24.2L81.0 22.5L80.0 29.0L79.0 22.5L75.8 24.2L77.5 21.0L71.0 20.0L77.5 19.0L75.8 15.8L79.0 17.5Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M14.5,14a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M8.5,40a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M86.5,44a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M72.8,38a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M58.8,24a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0Z" />
+    <path android:fillColor="#FFDCE6F5"
+        android:pathData="M0 86Q30 72 56 80T100 78V100H0Z" />
+    <path android:fillColor="#FF6B4631"
+        android:pathData="M56,68h30v22h-30Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M50 70L71 50L92 70Z" />
+    <path android:fillColor="#FF8A5B3E"
+        android:pathData="M57 70L71 57L85 70Z" />
+    <path android:fillColor="#FFF2C94C"
+        android:pathData="M67,73h8a1,1 0 0,1 1,1v8a1,1 0 0,1 -1,1h-8a1,1 0 0,1 -1,-1v-8a1,1 0 0,1 1,-1Z" />
+    <path android:strokeColor="#FF6B4631" android:strokeWidth="1.5" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M71 73V83M66 78H76" />
+</vector>

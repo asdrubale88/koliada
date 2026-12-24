@@ -1,4 +1,29 @@
-<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#2F6FC0" android:pathData="M0,0h108v54h-108z"/>
-    <path android:fillColor="#F2C94C" android:pathData="M0,54h108v54h-108z"/>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Launcher background: snowy night. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path android:pathData="M0,0h108v108h-108Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="108">
+                <item android:offset=".15" android:color="#FF0F2547" />
+                <item android:offset=".85" android:color="#FF2A5CA3" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#B0FFFFFF"
+        android:pathData="M26.5,34a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#B0FFFFFF"
+        android:pathData="M78.5,32a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#B0FFFFFF"
+        android:pathData="M82.5,64a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#B0FFFFFF"
+        android:pathData="M24.5,68a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+    <path android:fillColor="#B0FFFFFF"
+        android:pathData="M32.8,82a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0Z" />
+    <path android:fillColor="#B0FFFFFF"
+        android:pathData="M72.8,82a1.2,1.2 0 1,0 2.4,0a1.2,1.2 0 1,0 -2.4,0Z" />
 </vector>
