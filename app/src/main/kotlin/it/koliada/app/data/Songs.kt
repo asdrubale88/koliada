@@ -345,7 +345,7 @@ object Songs {
             line("«Люляй=«Liuliàj=ninna_nanna же,=zhe=su люляй,=liuliàj,=ninna_nanna мале=màle=piccolo дитятко».=dytiàtko».=bimbo", "«Ninna nanna, ninna nanna, piccolo bimbo»."),
             line("Три=Try=tre царі=tsarì=re к=k=alla вертепу=vertèpu=grotta приходять,=prykhòdiat',=arrivano", "Tre re arrivano alla grotta,"),
             line("ливан=lyvàn=incenso і=i=e смирно,=smỳrno,=mirra золото=zòloto=oro приносять.=prynòsiat'.=portano", "portano incenso, mirra e oro."),
-            line("І=I=e ми=my=noi до=do=da нього=nòho=lui ніні=nìni=ora прибігаймо,=prybihàjmo,=corriamo", "E noi corriamo ora da lui,"),
+            line("І=I=e ми=my=noi до=do=da нього=nòho=lui нині=nỳni=ora прибігаймо,=prybihàjmo,=corriamo", "E noi corriamo ora da lui,"),
             line("рожденому=rozhdènomu=al_Nato Богу=Bòhu=Dio хвалу=khvalù=lode й=j=e честь=tchest'=onore віддаймо,=viddàjmo,=rendiamo", "rendiamo lode e onore al Dio nato,"),
             line("щоб=shchob=perché весело=vèselo=lieti було=bulò=stiano всім.=vsim.=tutti", "perché tutti siano lieti."),
         ),
@@ -437,13 +437,13 @@ object Songs {
 
     private fun voVyfleiemi() = Song(
         id = "vo-vyfleiemi",
-        title = "Во Вифлеємі ніні новина",
-        titleTr = "Vo Vyfleiemì nìni novỳna",
+        title = "Во Вифлеємі нині новина",
+        titleTr = "Vo Vyfleiemì nỳni novỳna",
         titleIt = "A Betlemme oggi c'è una notizia",
         category = "Natale",
         level = 2,
         emoji = "tree",
-        query = "Во Вифлеємі ніні новина колядка",
+        query = "Во Вифлеємі нині новина колядка",
         note = "Una delle colyadke più lunghe e più amate: la notizia della nascita, i pastori, i tre re " +
             "e infine una preghiera per l'Ucraina. Le strofe hanno parole d'altri tempi. " +
             "I tempi delle righe sono approssimativi: con «Tempi» e «Affina» puoi renderli precisi.",
@@ -451,7 +451,7 @@ object Songs {
             "і молитва за Україну. У строфах є старовинні слова. " +
             "Час рядків приблизний: у «Tempi» та «Affina» його можна уточнити.",
         lines = listOf(
-            line("Во=Vo=a Вифлеємі=Vyfleiemì=Betlemme ніні=nìni=oggi новина:=novỳna:=notizia", "A Betlemme oggi c'è una notizia:"),
+            line("Во=Vo=a Вифлеємі=Vyfleiemì=Betlemme нині=nỳni=oggi новина:=novỳna:=notizia", "A Betlemme oggi c'è una notizia:"),
             line("Пречиста=Prechỳsta=purissima Діва=Dìva=Vergine зродила=zrodỳla=ha_generato Сина.=Sỳna.=Figlio", "la purissima Vergine ha dato alla luce il Figlio."),
             line("В=V=nella яслах=iàslakh=mangiatoia сповитий,=spovỳtyj,=fasciato поміж=pòmizh=tra бидляти=bydliàty=gli_animali", "Fasciato nella mangiatoia, tra gli animali"),
             line("спочив=spotchỳv=riposò на=na=sul сіні=sinì=fieno Бог=Bokh=Dio необнятий.=neobniàtyj.=immenso", "riposò sul fieno Dio, l'Immenso."),
@@ -461,7 +461,7 @@ object Songs {
             line("щоб=shchob=per обдарити=obdarỳty=far_dono Дитятко=Dytiàtko=al_Bambino Боже.=Bòzhe.=divino", "per fare dono al Bambino divino."),
             line("А=A=e ясна=iasnà=chiara зоря=zorià=la_stella світу=svìtu=al_mondo голосить:=holosỳt':=annuncia", "E la stella chiara annuncia al mondo:"),
             line("Месія=Mesìia=il_Messia радість,=ràdist',=gioia щастя=shchàstia=felicità приносить.=prynosỳt'.=porta", "il Messia porta gioia e felicità."),
-            line("До=Do=a Вифлеєма=Vyfleiemà=Betlemme спішіть=spishìt'=affrettatevi всі=vsi=tutti ніні,=nìni=oggi", "A Betlemme affrettatevi tutti oggi,"),
+            line("До=Do=a Вифлеєма=Vyfleiemà=Betlemme спішіть=spishìt'=affrettatevi всі=vsi=tutti нині,=nỳni=oggi", "A Betlemme affrettatevi tutti oggi,"),
             line("Бога=Bòha=Dio витайте=vytàjte=salutate в=v=nel бідній=bìdnij=povero Дитині.=Dytỳni.=Bambino", "salutate Dio nel povero Bambino."),
             line("За=Za=seguendo світлом=svìtlom=la_luce зірки=zìrky=della_stella десь=des'=da_qualche_parte аж=azh=fin зі=zi=da сходу=skhòdu=oriente йдуть=jdut'=vengono", "Seguendo la luce della stella, da lontano, dall'oriente vengono"),
             line("три=try=tre владики=vladỳky=sovrani княжого=kniàzhoho=principesca роду.=ròdu.=stirpe", "tre sovrani di stirpe principesca."),
@@ -504,14 +504,14 @@ object Songs {
         category = "Natale",
         level = 1,
         emoji = "star",
-        query = "Небо і земля ніні торжествують колядка",
+        query = "Небо і земля нині торжествують колядка",
         note = "Colyadka allegra e molto cantata: cielo e terra fanno festa, gli angeli cantano, i re salutano e i pastori suonano. " +
             "Il ritornello («Христос родився…») torna dopo ogni strofa, quindi si impara in fretta.",
         noteUk = "Весела й дуже співана колядка: небо і земля торжествують, ангели співають, царі вітають, пастирі грають. " +
             "Приспів («Христос родився…») повертається після кожної строфи — тож її легко вивчити.",
         lines = listOf(
             line("Небо=Nèbo=cielo і=i=e земля,=zemlià,=terra небо=nèbo=cielo і=i=e земля=zemlià=terra", "Cielo e terra, cielo e terra"),
-            line("ніні=nìni=oggi торжествують.=torzhestvùiut'.=fanno_festa", "oggi fanno festa."),
+            line("нині=nỳni=oggi торжествують.=torzhestvùiut'.=fanno_festa", "oggi fanno festa."),
             line("Ангели=Ànhely=gli_angeli й=j=e люди,=liùdy,=gli_uomini ангели=ànhely=gli_angeli й=j=e люди=liùdy=gli_uomini", "Angeli e uomini, angeli e uomini"),
             line("весело=vèselo=con_gioia святкують.=sviatkùiut'.=festeggiano", "festeggiano con gioia."),
             line("Христос=Khrystòs=Cristo родився,=rodỳvsia,=è_nato Бог=Bokh=Dio воплотився,=voplotỳvsia,=si_è_incarnato", "Cristo è nato, Dio si è incarnato,"),
