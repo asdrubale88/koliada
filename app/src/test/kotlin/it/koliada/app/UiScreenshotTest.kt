@@ -70,6 +70,7 @@ class UiScreenshotTest {
         override fun exportMarks() = ""
         override fun setTitleMode(m: Mode) = set(u.copy(titleMode = m))
         override fun playSong(song: Song) = set(u.copy(song = song, status = Status.READY, isPlaying = !(u.song?.id == song.id && u.isPlaying)))
+        override fun clearCache() {}
         override fun close() = set(u.copy(song = null, status = Status.IDLE, isPlaying = false))
     }
 

@@ -23,10 +23,16 @@ import it.koliada.app.data.marksAsKotlin
 import it.koliada.app.data.Prefs
 import it.koliada.app.data.Song
 import it.koliada.app.net.Candidate
+import it.koliada.app.net.Audio
+import it.koliada.app.net.Stream
 import it.koliada.app.net.YouTube
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -60,11 +66,14 @@ data class PlayerUi(
     val copyLine: Int? = null,
     val speed: Float = 1f,
     val titleMode: Mode = Mode.CY,
+    /** Space taken by the songs kept on the phone. */
+    val cacheBytes: Long = 0,
 ) {
     val videoId: String? get() = candidates.getOrNull(index)?.videoId
 }
 
 /** What the screens can ask of the player; the ViewModel implements it, tests use a fake. */
+const val NO_AUDIO_MESSAGE = "Non riesco a scaricare l'audio. Controlla la connessione e riprova."
 const val BLOCKED_MESSAGE = "YouTube ha bloccato la richiesta (\"conferma che non sei un bot\"). Di solito passa in pochi minuti: riprova, oppure apri il video su YouTube."
 
 interface PlayerActions {
@@ -92,6 +101,7 @@ interface PlayerActions {
     /** The play button in the library: start this song, or pause and resume it if it is already on. */
     fun playSong(song: Song)
     fun close()
+    fun clearCache()
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
@@ -104,7 +114,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private var controller: MediaController? = null
     private var loadJob: Job? = null
 
-    private var autoRetriedFor: String? = null
+    // The fallback ladder of the video being played: other formats, a fresh address, mirrors, then another video.
+    private val queue = ArrayDeque<Stream>()
+    private var audio: Audio? = null
+    private var playingKey: String? = null
+    private var playingUrl = ""
+    private var fromCache = false
+    private var refreshed = false
+    private var mirrored = false
+    private val downloading = mutableSetOf<String>()
 
     init {
         viewModelScope.launch {
@@ -112,20 +130,17 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
             controller = MediaController.Builder(app, token).buildAsync().await()
             controller?.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
-                    if (isPlaying) autoRetriedFor = null
+                    if (isPlaying) keepForOffline()
                     _ui.update { it.copy(isPlaying = isPlaying) }
                 }
                 override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                    val id = _ui.value.song?.id
-                    // A stale stream URL or a flaky response (HTTP error) usually works on the second try: do it once, quietly.
-                    if (id != null && autoRetriedFor != id && error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
-                        autoRetriedFor = id
-                        retry()
-                        return
-                    }
-                    _ui.update { it.copy(status = Status.ERROR, error = "Riproduzione non riuscita: ${error.errorCodeName}") }
+                    android.util.Log.w("Koliada", "playback: ${error.errorCodeName} ${error.cause?.message} (format $playingKey)")
+                    val at = controller?.currentPosition ?: 0
+                    loadJob?.cancel()
+                    loadJob = viewModelScope.launch { recover(at) }
                 }
             })
+            refreshCacheSize()
             while (true) {
                 controller?.let { c ->
                     _ui.update { u ->
@@ -151,6 +166,18 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             try {
+                // A song already on the phone starts at once, even offline; the other versions are looked up afterwards.
+                val preferred = prefs.savedVideo(song.id) ?: song.videoId
+                val local = preferred?.let { withContext(Dispatchers.IO) { AudioCache.saved(getApplication(), it) } }
+                if (preferred != null && local != null) {
+                    val first = Candidate(preferred, local.title, local.uploader, 0)
+                    _ui.update { it.copy(candidates = listOf(first)) }
+                    playIndex(0)
+                    val others = runCatching { YouTube.search(song.query) }.getOrDefault(emptyList())
+                    ensureActive()
+                    _ui.update { u -> if (u.index == 0) u.copy(candidates = listOf(first) + others.filter { it.videoId != preferred }) else u }
+                    return@launch
+                }
                 val found = if (song.videoId != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
                 val saved = song.videoId ?: prefs.savedVideo(song.id)
                 val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
@@ -173,19 +200,20 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         // Skip videos that cannot be resolved (region lock, age gate, ...) and try the next one.
         while (i < list.size) {
             _ui.update { it.copy(index = i, status = Status.LOADING, error = null) }
+            queue.clear(); refreshed = false; mirrored = false; fromCache = false; playingKey = null
+            val vid = list[i].videoId
             try {
-                val a = YouTube.audio(list[i].videoId)
-                val c = controller ?: throw IllegalStateException("Player non pronto")
-                ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), PlaybackService::class.java))
-                c.setMediaItem(
-                    MediaItem.Builder().setUri(Uri.parse(a.url)).setMediaMetadata(
-                        MediaMetadata.Builder().setTitle(song.title).setArtist(a.uploader.ifBlank { "Koliada" }).build(),
-                    ).build(),
-                )
-                c.prepare(); c.play()
-                val vid = list[i].videoId
-                prefs.saveVideo(song.id, vid)
-                _ui.update { it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = prefs.marks(song.id, vid, if (vid == song.videoId) song.presetMarks else emptyList())) }
+                val local = withContext(Dispatchers.IO) { AudioCache.saved(getApplication(), vid) }
+                if (local != null) {
+                    fromCache = true
+                    audio = Audio(emptyList(), local.title, local.uploader)
+                    start("https://cache.invalid/$vid", local.key, 0)
+                } else {
+                    val a = YouTube.audio(vid)
+                    audio = a
+                    queue.addAll(a.streams)
+                    next(vid, 0)
+                }
                 return
             } catch (e: CancellationException) {
                 throw e
@@ -195,11 +223,101 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                     _ui.update { it.copy(status = Status.ERROR, error = BLOCKED_MESSAGE) }
                     return
                 }
-                android.util.Log.w("Koliada", "skip ${list[i].videoId}: ${e.javaClass.simpleName}: ${e.message}")
+                android.util.Log.w("Koliada", "skip $vid: ${e.javaClass.simpleName}: ${e.message}")
                 lastErr = e; i++
             }
         }
-        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.message ?: "Nessun flusso audio disponibile") }
+        _ui.update { it.copy(status = Status.ERROR, error = lastErr?.message ?: NO_AUDIO_MESSAGE) }
+    }
+
+    private fun next(videoId: String, at: Long) {
+        val s = queue.removeFirst()
+        start(s.url, "$videoId.${s.format}", at)
+    }
+
+    private fun start(url: String, key: String, at: Long) {
+        val song = _ui.value.song ?: return
+        val vid = _ui.value.videoId ?: return
+        val a = audio ?: return
+        val c = controller ?: throw IllegalStateException("Player non pronto")
+        playingKey = key; playingUrl = url
+        ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), PlaybackService::class.java))
+        c.setMediaItem(
+            MediaItem.Builder().setUri(Uri.parse(url)).setCustomCacheKey(key).setMediaMetadata(
+                MediaMetadata.Builder().setTitle(song.title).setArtist(a.uploader.ifBlank { "Koliada" }).build(),
+            ).build(),
+            at,
+        )
+        c.prepare(); c.play()
+        prefs.saveVideo(song.id, vid)
+        _ui.update {
+            // Times being recorded right now must survive a change of address.
+            val marks = if (at > 0) it.marks else prefs.marks(song.id, vid, if (vid == song.videoId) song.presetMarks else emptyList())
+            it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = marks)
+        }
+    }
+
+    /** The player gave up on an address: move down the ladder without bothering the person. */
+    private suspend fun recover(at: Long) {
+        val u = _ui.value
+        val vid = u.videoId ?: return
+        _ui.update { it.copy(status = Status.LOADING, error = null) }
+        try {
+            if (fromCache) {
+                // A damaged copy: throw it away and fetch the song again.
+                playingKey?.let { withContext(Dispatchers.IO) { AudioCache.forget(getApplication(), vid, it) } }
+                playIndex(u.index)
+                return
+            }
+            if (queue.isEmpty() && !refreshed) {
+                refreshed = true
+                runCatching { YouTube.audio(vid) }.getOrNull()?.let { audio = it; queue.addAll(it.streams) }
+            }
+            if (queue.isEmpty() && !mirrored) {
+                mirrored = true
+                YouTube.mirrors(vid)?.let { audio = it; queue.addAll(it.streams) }
+            }
+            currentCoroutineContext().ensureActive()
+            if (queue.isNotEmpty()) next(vid, at)
+            else if (u.index + 1 < u.candidates.size) playIndex(u.index + 1)
+            else _ui.update { it.copy(status = Status.ERROR, error = NO_AUDIO_MESSAGE) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            _ui.update { it.copy(status = Status.ERROR, error = NO_AUDIO_MESSAGE) }
+        }
+    }
+
+    /** Once a song plays, fetch the whole of it, so that next time it needs no network. */
+    private fun keepForOffline() {
+        val vid = _ui.value.videoId ?: return
+        val key = playingKey ?: return
+        val a = audio ?: return
+        if (fromCache || !downloading.add(key)) return
+        val url = playingUrl
+        android.util.Log.i("Koliada", "saving $key")
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                runCatching { AudioCache.download(getApplication(), vid, url, AudioCache.Saved(key, a.title, a.uploader)) }
+                    .onSuccess { android.util.Log.i("Koliada", "saved $key") }
+                    .onFailure { android.util.Log.w("Koliada", "not saved $key: ${it.message}") }
+            }
+            downloading.remove(key)
+            refreshCacheSize()
+        }
+    }
+
+    private suspend fun refreshCacheSize() {
+        val bytes = withContext(Dispatchers.IO) { AudioCache.size(getApplication()) }
+        _ui.update { it.copy(cacheBytes = bytes) }
+    }
+
+    override fun clearCache() {
+        close()
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) { AudioCache.clear(getApplication()) }
+            refreshCacheSize()
+        }
     }
 
     override fun otherVersion() {

@@ -30,8 +30,9 @@ class YouTubeLiveTest {
         assumeTrue(System.getProperty("koliada.live") == "true" || System.getenv("KOLIADA_LIVE") == "true")
         for (s in Songs.all.filter { it.videoId != null }) {
             val a = YouTube.audio(s.videoId!!)
-            val c = URL(a.url).openConnection() as HttpURLConnection
+            val c = URL(a.streams.first().url).openConnection() as HttpURLConnection
             c.setRequestProperty("Range", "bytes=0-1023")
+            c.setRequestProperty("User-Agent", YouTube.userAgentFor(a.streams.first().url))
             println("${s.id}: pinned ${s.videoId} -> ${a.title} HTTP ${c.responseCode} ${c.contentType}")
             assertTrue(c.responseCode in 200..206)
         }
@@ -45,8 +46,9 @@ class YouTubeLiveTest {
             println("${s.id}: ${found.size} results; first = ${found.firstOrNull()}")
             assertTrue(found.isNotEmpty())
             val a = YouTube.audio(found.first().videoId)
-            val c = URL(a.url).openConnection() as HttpURLConnection
+            val c = URL(a.streams.first().url).openConnection() as HttpURLConnection
             c.setRequestProperty("Range", "bytes=0-1023")
+            c.setRequestProperty("User-Agent", YouTube.userAgentFor(a.streams.first().url))
             println("  audio ${a.title} -> HTTP ${c.responseCode} ${c.contentType}")
             assertTrue(c.responseCode in 200..206)
         }
