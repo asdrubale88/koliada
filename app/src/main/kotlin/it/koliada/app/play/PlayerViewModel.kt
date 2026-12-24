@@ -98,14 +98,27 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private var controller: MediaController? = null
     private var loadJob: Job? = null
 
+    private var autoRetriedFor: String? = null
+
     init {
         viewModelScope.launch {
             val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
             controller = MediaController.Builder(app, token).buildAsync().await()
             controller?.addListener(object : Player.Listener {
-                override fun onIsPlayingChanged(isPlaying: Boolean) = _ui.update { it.copy(isPlaying = isPlaying) }
-                override fun onPlayerError(error: androidx.media3.common.PlaybackException) =
+                override fun onIsPlayingChanged(isPlaying: Boolean) {
+                    if (isPlaying) autoRetriedFor = null
+                    _ui.update { it.copy(isPlaying = isPlaying) }
+                }
+                override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
+                    val id = _ui.value.song?.id
+                    // A stale stream URL or a flaky response (HTTP error) usually works on the second try: do it once, quietly.
+                    if (id != null && autoRetriedFor != id && error.errorCode == androidx.media3.common.PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
+                        autoRetriedFor = id
+                        retry()
+                        return
+                    }
                     _ui.update { it.copy(status = Status.ERROR, error = "Riproduzione non riuscita: ${error.errorCodeName}") }
+                }
             })
             while (true) {
                 controller?.let { c ->
