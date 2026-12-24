@@ -1,6 +1,13 @@
 package it.koliada.app.ui
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.core.AnimationVector1D
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.Stable
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
@@ -212,14 +219,48 @@ internal fun PlayingBars(on: Boolean, modifier: Modifier = Modifier) {
     }
 }
 
-/** An ornament on its thread: it swings when a song starts, and on arrival if [arriving]. */
+/** How the ornaments of a screen swing: all together with [angle], and each one by itself when it is [touchable]. */
+@Stable
+internal class Swing(val angle: Animatable<Float, AnimationVector1D>, val touchable: Boolean)
+
+/** The ornaments on their threads: they swing when a song starts, and on arrival if [arriving]. */
 @Composable
-internal fun rememberSwing(ui: PlayerUi, arriving: Boolean = false): Modifier {
+internal fun rememberSwing(ui: PlayerUi, arriving: Boolean = false): Swing {
     val angle = remember { Animatable(0f) }
     val starts = rememberStarts(ui.isPlaying)
     LaunchedEffect(starts) {
         if (!ui.lively || (starts == 0 && !arriving)) return@LaunchedEffect
         angle.animateTo(0f, keyframes { durationMillis = 2200; 11f at 260; -8f at 700; 5f at 1150; -3f at 1540; 1.2f at 1900 })
     }
-    return remember(angle) { Modifier.graphicsLayer { rotationZ = angle.value; transformOrigin = TransformOrigin(.5f, 0f) } }
+    return remember(angle, ui.calm) { Swing(angle, ui.calm) }
+}
+
+/** A thread about 20 cm long: a swing takes a little less than a second, and dies out in four or five. */
+private val PENDULUM = spring<Float>(dampingRatio = .13f, stiffness = 45f, visibilityThreshold = .05f)
+
+/**
+ * The push, in degrees per second, of a finger landing at ([x], [y]), from 0 to 1 across the ornament, on something hung at [pivot].
+ * It goes away from the finger, and further when touched low, where the thread gives more leverage.
+ */
+internal fun flick(x: Float, y: Float, pivot: Float) = (if (x >= pivot) 1 else -1) * (110 + 70 * y.coerceIn(0f, 1f))
+
+/**
+ * Something hung by a thread at [pivot] (0 to 1, from the left). A touch flicks it, and each new one adds to the swing it already
+ * has, as on a real one.
+ */
+@Composable
+internal fun Modifier.hung(swing: Swing?, pivot: Float = .5f): Modifier {
+    if (swing == null) return this
+    val own = remember { Animatable(0f) }
+    val scope = rememberCoroutineScope()
+    val haptics = LocalHapticFeedback.current
+    return graphicsLayer { rotationZ = swing.angle.value + own.value; transformOrigin = TransformOrigin(pivot, 0f) }
+        .then(if (!swing.touchable) Modifier else Modifier.pointerInput(pivot) {
+            awaitEachGesture {
+                val at = awaitFirstDown(requireUnconsumed = false).position
+                val push = own.velocity + flick(at.x / size.width, at.y / size.height, pivot)
+                haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                scope.launch { own.animateTo(0f, PENDULUM, push.coerceIn(-280f, 280f)) }
+            }
+        })
 }
