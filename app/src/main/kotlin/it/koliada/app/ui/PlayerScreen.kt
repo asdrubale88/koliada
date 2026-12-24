@@ -181,7 +181,9 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
             }
             Column(
                 Modifier.entering(opening, 3).fillMaxWidth().background(K.card, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)).padding(top = 4.dp),
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    // Some phones report no room for the system bar: the buttons must not touch the edge of the screen.
+                    .padding(top = 4.dp, bottom = 12.dp),
             ) {
                 if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) SyncBar(vm, ui) { editor = false }
                 NextBar(vm, ui, song)
