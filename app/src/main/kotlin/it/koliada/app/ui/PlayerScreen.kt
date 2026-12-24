@@ -6,10 +6,8 @@ import android.speech.tts.TextToSpeech
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -58,10 +56,7 @@ fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit) {
 
     LaunchedEffect(ui.current) {
         if (ui.current !in song.lines.indices) return@LaunchedEffect
-        // A visible line glides to the top with an eased, constant-length motion; a far one (a refrain) uses the list's own jump.
-        val item = listState.layoutInfo.visibleItemsInfo.firstOrNull { it.index == ui.current }
-        if (item != null) listState.animateScrollBy(item.offset.toFloat(), tween(500, easing = FastOutSlowInEasing))
-        else listState.animateScrollToItem(ui.current)
+        listState.glideToLine(ui.current, song.lines.size)
     }
 
     Column(Modifier.fillMaxSize()) {
