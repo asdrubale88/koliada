@@ -5,12 +5,9 @@ import it.koliada.app.data.Opening
 import android.app.Application
 import android.content.ComponentName
 import android.content.Intent
-import android.net.Uri
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import androidx.media3.common.MediaItem
-import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -28,6 +25,7 @@ import it.koliada.app.data.lineStarts
 import it.koliada.app.data.marksAsKotlin
 import it.koliada.app.data.Prefs
 import it.koliada.app.data.Song
+import it.koliada.app.data.Songs
 import it.koliada.app.net.Candidate
 import it.koliada.app.net.Audio
 import it.koliada.app.net.Stream
@@ -151,7 +149,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
-    private var controller: MediaController? = null
+    private var controller: Player? = null
     private var loadJob: Job? = null
 
     // The fallback ladder of the video being played: other formats, a fresh address, mirrors, then another video.
@@ -166,8 +164,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     init {
         viewModelScope.launch {
             val token = SessionToken(app, ComponentName(app, PlaybackService::class.java))
-            controller = MediaController.Builder(app, token).buildAsync().await()
-            controller?.addListener(object : Player.Listener {
+            val c = MediaController.Builder(app, token).buildAsync().await()
+            controller = c
+            if (resume(c)) loadJob = launch { findOthers() }
+            c.addListener(object : Player.Listener {
                 override fun onIsPlayingChanged(isPlaying: Boolean) {
                     if (isPlaying) keepForOffline()
                     _ui.update { it.copy(isPlaying = isPlaying) }
@@ -193,6 +193,40 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         }
     }
 
+    /**
+     * The audio outlives the screens: leaving the app with Back throws this object away while the song goes on.
+     * Picks up the song that [c] is on, unless the person has already chosen another. True if there was one.
+     */
+    internal fun resume(c: Player): Boolean {
+        if (_ui.value.song != null) return false
+        val on = NowPlaying.of(c.currentMediaItem ?: return false) ?: return false
+        val song = Songs.byId(on.songId) ?: return false
+        audio = Audio(emptyList(), on.title, on.uploader)
+        playingKey = on.key; playingUrl = on.url; fromCache = on.fromCache
+        val failed = c.playerError != null
+        _ui.update {
+            it.copy(
+                song = song, status = if (failed) Status.ERROR else Status.READY, error = if (failed) NO_AUDIO_MESSAGE else null,
+                candidates = listOf(Candidate(on.videoId, on.title, on.uploader, 0)), index = 0, videoTitle = on.title, uploader = on.uploader,
+                marks = marksOf(song, on.videoId), isPlaying = c.isPlaying, posMs = c.currentPosition, durMs = c.duration.coerceAtLeast(0),
+                speed = c.playbackParameters.speed,
+            )
+        }
+        if (c.isPlaying) keepForOffline()
+        return true
+    }
+
+    private fun marksOf(song: Song, videoId: String) = prefs.marks(song.id, videoId, if (videoId == song.videoId) song.presetMarks else emptyList())
+
+    /** The other versions of a song that is already on, looked up without hurry. */
+    private suspend fun findOthers() {
+        val song = _ui.value.song ?: return
+        val first = _ui.value.candidates.firstOrNull() ?: return
+        val others = runCatching { YouTube.search(song.query) }.getOrDefault(emptyList())
+        currentCoroutineContext().ensureActive()
+        _ui.update { u -> if (u.index == 0) u.copy(candidates = listOf(first) + others.filter { it.videoId != first.videoId }) else u }
+    }
+
     /** With recorded line times the current line follows the audio; otherwise it stays where the person tapped. */
     private fun followLine(u: PlayerUi, pos: Long): Int {
         if (u.syncing || u.refining || u.marks.isEmpty() || u.status != Status.READY) return u.current
@@ -213,9 +247,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                     val first = Candidate(preferred, local.title, local.uploader, 0)
                     _ui.update { it.copy(candidates = listOf(first)) }
                     playIndex(0)
-                    val others = runCatching { YouTube.search(song.query) }.getOrDefault(emptyList())
-                    ensureActive()
-                    _ui.update { u -> if (u.index == 0) u.copy(candidates = listOf(first) + others.filter { it.videoId != preferred }) else u }
+                    findOthers()
                     return@launch
                 }
                 val found = if (song.videoId != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
@@ -286,17 +318,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         val c = controller ?: throw IllegalStateException("Player non pronto")
         playingKey = key; playingUrl = url
         ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), PlaybackService::class.java))
-        c.setMediaItem(
-            MediaItem.Builder().setUri(Uri.parse(url)).setCustomCacheKey(key).setMediaMetadata(
-                MediaMetadata.Builder().setTitle(song.title).setArtist(a.uploader.ifBlank { "Koliada" }).build(),
-            ).build(),
-            at,
-        )
+        c.setMediaItem(NowPlaying(song.id, vid, key, url, fromCache, a.title, a.uploader).toMediaItem(song.title), at)
         c.prepare(); c.play()
         prefs.saveVideo(song.id, vid)
         _ui.update {
             // Times being recorded right now must survive a change of address.
-            val marks = if (at > 0) it.marks else prefs.marks(song.id, vid, if (vid == song.videoId) song.presetMarks else emptyList())
+            val marks = if (at > 0) it.marks else marksOf(song, vid)
             it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = marks)
         }
     }
