@@ -50,6 +50,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
@@ -69,6 +72,8 @@ internal fun LibraryScreen(
     list: LazyListState = rememberLazyListState(),
     /** The rows come up one after the other. */
     arriving: Boolean = false,
+    /** Taken at the foot of the screen by the bar floating there: the list goes on behind it. */
+    bottom: Dp = 0.dp,
 ) {
     val playing = ui.song?.takeIf { ui.status != Status.IDLE }
     // The library reaches the top of the screen, so that the snow falls behind the status bar too.
@@ -95,21 +100,24 @@ internal fun LibraryScreen(
             }
             val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
             Segments(modes, ui.titleMode, vm::setTitleMode, ui.calm, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp), 13.sp)
-            LazyColumn(Modifier.weight(1f), list, contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                itemsIndexed(Songs.all, key = { _, s -> s.id }) { i, s ->
-                    val rise = Modifier.graphicsLayer {
-                        val q = ease((arrival.value - i.coerceAtMost(7) * .08f) / .44f)
-                        alpha = q
-                        translationY = 36.dp.toPx() * (1 - q)
+            var mini by remember { mutableIntStateOf(0) }
+            Box(Modifier.weight(1f)) {
+                LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + with(LocalDensity.current) { mini.toDp() }), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    itemsIndexed(Songs.all, key = { _, s -> s.id }) { i, s ->
+                        val rise = Modifier.graphicsLayer {
+                            val q = ease((arrival.value - i.coerceAtMost(7) * .08f) / .44f)
+                            alpha = q
+                            translationY = 36.dp.toPx() * (1 - q)
+                        }
+                        SongRow(s, ui, playing?.id == s.id, opening, rise, onPlay = { vm.playSong(s) }) { onOpen(s) }
                     }
-                    SongRow(s, ui, playing?.id == s.id, opening, rise, onPlay = { vm.playSong(s) }) { onOpen(s) }
+                    style.foot?.let { foot ->
+                        item { Image(painterResource(foot), null, Modifier.fillMaxWidth().padding(top = 14.dp), alignment = Alignment.Center, contentScale = ContentScale.Inside) }
+                    }
+                    item { Spacer(Modifier.height(12.dp)) }
                 }
-                style.foot?.let { foot ->
-                    item { Image(painterResource(foot), null, Modifier.fillMaxWidth().padding(top = 14.dp), alignment = Alignment.Center, contentScale = ContentScale.Inside) }
-                }
-                item { Spacer(Modifier.height(12.dp)) }
+                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).onSizeChanged { mini = it.height }) { MiniPlayer(vm, ui, playing, opening, onResume) }
             }
-            MiniPlayer(vm, ui, playing, opening, onResume)
         }
     }
 }

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -46,33 +47,49 @@ internal val Decor.style: DecorStyle
 
 /** The pictures around the title. They fill the header, which reaches under the status bar ([top] tall). */
 @Composable
-internal fun HeaderArt(decor: Decor, top: Dp, modifier: Modifier = Modifier, swing: Modifier = Modifier) {
+internal fun HeaderArt(decor: Decor, top: Dp, modifier: Modifier = Modifier, swing: Swing? = null) {
     when (decor) {
         Decor.NONE -> Unit
-        Decor.STELLA -> Hanging(R.drawable.deco_stella, R.drawable.deco_stella_small, top, modifier, swing)
-        Decor.PAGLIA -> Hanging(R.drawable.deco_paglia, R.drawable.deco_paglia_small, top, modifier, swing)
+        Decor.STELLA -> Hanging(R.drawable.deco_stella, listOf(Thread(28, 68, 108), Thread(108, 130, 154)), R.drawable.deco_stella_small, Thread(0, 14, 28), top, modifier, swing)
+        Decor.PAGLIA -> Hanging(R.drawable.deco_paglia, listOf(Thread(25, 38, 52), Thread(52, 86, 121), Thread(121, 136, 154)), R.drawable.deco_paglia_small, Thread(0, 12, 25), top, modifier, swing)
         Decor.NOTTE -> Box(modifier.fillMaxSize()) {
             Frieze(R.drawable.deco_notte, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), centered = true)
-            Image(painterResource(R.drawable.deco_notte_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-16).dp, 2.dp).size(56.dp, 70.dp).then(swing))
+            Image(painterResource(R.drawable.deco_notte_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-16).dp, 2.dp).size(56.dp, 70.dp).hung(swing))
         }
         Decor.CARTA -> Box(modifier.fillMaxSize()) {
             Frieze(R.drawable.deco_carta, Modifier.padding(top = top), startAt = (-12).dp)
-            Image(painterResource(R.drawable.deco_carta_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-18).dp, 46.dp).size(50.dp).then(swing))
+            Image(painterResource(R.drawable.deco_carta_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-18).dp, 46.dp).size(50.dp).hung(swing))
         }
     }
 }
 
 /** Ornaments on threads, hung from the lower edge of the status bar so that they never cross its icons. */
 @Composable
-private fun Hanging(@DrawableRes art: Int, @DrawableRes small: Int, top: Dp, modifier: Modifier, swing: Modifier) {
+private fun Hanging(@DrawableRes art: Int, threads: List<Thread>, @DrawableRes small: Int, outermost: Thread, top: Dp, modifier: Modifier, swing: Swing?) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         // The outermost star would touch the title on a narrow screen or with large text.
         val roomy = maxWidth >= 355.dp && LocalDensity.current.fontScale <= 1.05f
         // The ornaments may be a little taller than the header: they keep their size instead of shrinking into it.
         val place = Modifier.align(Alignment.TopEnd).padding(top = top, end = 8.dp)
-            .wrapContentHeight(Alignment.Top, unbounded = true).size(154.dp, 112.dp).then(swing)
-        Image(painterResource(art), null, place)
-        if (roomy) Image(painterResource(small), null, place)
+            .wrapContentHeight(Alignment.Top, unbounded = true).size(154.dp, 112.dp)
+        Box(place) {
+            threads.forEach { Hung(art, it, swing) }
+            if (roomy) Hung(small, outermost, swing)
+        }
+    }
+}
+
+/** One of the threads of a picture: the strip of it, from [left] to [right], with what hangs at [x]. */
+private class Thread(val left: Int, val x: Int, val right: Int)
+
+/** That strip alone, free to swing by itself. */
+@Composable
+private fun Hung(@DrawableRes art: Int, thread: Thread, swing: Swing?) {
+    Box(
+        Modifier.offset(thread.left.dp).size((thread.right - thread.left).dp, 112.dp)
+            .hung(swing, (thread.x - thread.left).toFloat() / (thread.right - thread.left)).clipToBounds(),
+    ) {
+        Image(painterResource(art), null, Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset((-thread.left).dp).size(154.dp, 112.dp))
     }
 }
 

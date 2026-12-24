@@ -177,8 +177,12 @@ internal fun Modifier.pullToOpen(o: SongOpening, barShown: () -> Boolean): Modif
     }
 }
 
-internal fun Modifier.libraryLayer(o: SongOpening): Modifier = onPlaced { o.library = it }.graphicsLayer {
-    if (!o.busy) return@graphicsLayer
+/**
+ * The way ends between composing a frame and drawing it: the screen left behind is still there for that frame, and must not
+ * be drawn whole again. [inSong] is what was composed.
+ */
+internal fun Modifier.libraryLayer(o: SongOpening, inSong: Boolean): Modifier = onPlaced { o.library = it }.graphicsLayer {
+    if (!o.busy) { if (o.open && inSong) alpha = 0f; return@graphicsLayer }
     val p = o.progress
     when (o.style) {
         Opening.GROW -> alpha = 1 - ease((p - .15f) / .6f)
@@ -201,6 +205,7 @@ private fun SongOpening.box(size: Size): Rect {
 private fun SongOpening.sheetTop(height: Float) = mix(if (source === mini) mini.rect(Part.BOX, library)?.top ?: height else height, 0f, progress)
 
 internal fun Modifier.songLayer(o: SongOpening): Modifier = onPlaced { o.song = it }.graphicsLayer {
+    if (!o.busy && !o.open) alpha = 0f
     if (!o.busy || o.style == Opening.GUST) return@graphicsLayer
     clip = true
     if (o.style == Opening.GROW) shape = Cut(o.box(size), mix(16f, 28f, o.progress).dp.toPx())
