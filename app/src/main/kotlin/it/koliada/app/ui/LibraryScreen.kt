@@ -31,7 +31,7 @@ fun LibraryScreen(nowPlaying: Song?, isPlaying: Boolean, onOpen: (Song) -> Unit,
             items(Songs.all, key = { it.id }) { s -> SongRow(s) { onOpen(s) } }
             item {
                 Text(
-                    "Altri canti in arrivo: Нова радість стала, Бог предвічний, Ой хто, хто Миколая любить…",
+                    "Altri canti in arrivo: Бог ся рождає, Ой хто, хто Миколая любить…",
                     color = K.mut, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp),
                 )
             }

@@ -76,7 +76,7 @@ class UiScreenshotTest {
     }
 
     private val ready = PlayerUi(
-        song = Songs.all[1], status = Status.READY, videoTitle = "Хор Львівської національної опери - \"Щедрик\"",
+        song = Songs.byId("shchedryk")!!, status = Status.READY, videoTitle = "Хор Львівської національної опери - \"Щедрик\"",
         uploader = "Lviv National Opera", isPlaying = true, posMs = 34_000, durMs = 99_000, current = 3,
         candidates = listOf(it.koliada.app.net.Candidate("a", "", "", 99), it.koliada.app.net.Candidate("b", "", "", 99)),
         marks = emptyList(),
@@ -106,7 +106,7 @@ class UiScreenshotTest {
     }
 
     @Test fun library() {
-        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Songs.all[1], true, {}, {}) } } }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Songs.byId("shchedryk")!!, true, {}, {}) } } }
         rule.onAllNodesWithText("Щедрик").assertCountEquals(2)
         shot("1-library")
     }
@@ -146,10 +146,10 @@ class UiScreenshotTest {
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         rule.onNodeWithText("Українською").assertDoesNotExist()
-        rule.onNodeWithText(Songs.all[1].note).performClick()
+        rule.onNodeWithText(Songs.byId("shchedryk")!!.note).performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Українською").assertExists()
-        rule.onNodeWithText(Songs.all[1].noteUk).assertExists()
+        rule.onNodeWithText(Songs.byId("shchedryk")!!.noteUk).assertExists()
         shot("9-note-expanded")
     }
 

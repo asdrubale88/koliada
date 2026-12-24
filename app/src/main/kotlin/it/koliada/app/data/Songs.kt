@@ -7,7 +7,7 @@ package it.koliada.app.data
  * I testi e le traduzioni vanno riletti con un madrelingua prima di una versione "vera".
  */
 object Songs {
-    val all: List<Song> = listOf(dobryiVechir(), shchedryk())
+    val all: List<Song> = listOf(dobryiVechir(), novaRadist(), bohPredvichnyj(), shchedryk())
 
     fun byId(id: String): Song? = all.firstOrNull { it.id == id }
 
@@ -195,6 +195,125 @@ object Songs {
             line("будеш=bùdesh=avrai мати=màty=avere мільйон=milijòn=un_milione грошей.=hroshèj.=di_soldi", "avrai un milione di soldi."),
             line("Хоч=Khotch=se не=ne=non гроші,=hròshi,=denaro то=to=allora полова,=polòva,=pula", "Se non denaro, almeno la pula;"),
             line("в=v=in тебе=tebè=casa_tua жінка=zhìnka=moglie чорноброва.»=tchornobròva.»=dalle_sopracciglia_nere", "tua moglie ha le sopracciglia nere!»"),
+        ),
+    )
+
+    private fun novaRadist() = Song(
+        id = "nova-radist",
+        title = "Нова радість стала",
+        titleTr = "Nòva ràdist' stàla",
+        titleIt = "Una nuova gioia è sorta",
+        category = "Natale",
+        level = 1,
+        emoji = "star",
+        query = "Нова радість стала колядка",
+        note = "Una delle colyadke più amate: annuncia la nuova gioia della nascita di Cristo, " +
+            "con la stella sulla grotta, i pastori in ginocchio e gli auguri al padrone di casa e all'Ucraina. " +
+            "Ogni strofa ripete i due versi finali.",
+        noteUk = "Одна з найулюбленіших колядок: вона сповіщає нову радість Різдва — зірку над вертепом, " +
+            "пастушків на колінах і побажання господарям та Україні. Кожна строфа повторює два останні рядки.",
+        lines = listOf(
+            line("Нова=Nòva=nuova радість=ràdist'=gioia стала,=stàla,=è_sorta", "Una nuova gioia è sorta,"),
+            line("Яка=Iakà=quale не=ne=non бувала:=buvàla:=c'era_stata", "come non c'era mai stata:"),
+            line("Над=Nad=sopra вертепом=vertèpom=la_grotta зірка=zìrka=stella ясна=iasnà=luminosa", "sopra la grotta la stella luminosa"),
+            line("На=Na=su весь=ves'=tutto світ=svit=il_mondo засіяла.=zasiiàla.=ha_brillato", "ha brillato su tutto il mondo."),
+            line("Де=De=dove Христос=Khrystòs=Cristo родився,=rodỳvsia,=è_nato", "Dove Cristo è nato,"),
+            line("З=Z=dalla Діви=Dìvy=Vergine воплотився,=voplotỳvsia,=si_è_incarnato", "si è incarnato dalla Vergine,"),
+            line("Як=Iak=come чоловік=tcholovìk=uomo пеленами=pelenàmy=di_fasce", "come un uomo, di fasce"),
+            line("Убого=Ubòho=poveramente оповився.=opovỳvsia.=avvolto", "poveramente avvolto."),
+            line("Пастушки=Pastùshky=pastorelli з=z=con ягнятком=iahniàtkom=l'agnellino", "I pastorelli con l'agnellino"),
+            line("Перед=Pèred=davanti тим=tym=a_quel дитятком=dytiàtkom=bambinello", "davanti a quel bambinello"),
+            line("На=Na=sulle колінця=kolintsià=ginocchia припадають,=prypadàiut',=si_prostrano", "si prostrano in ginocchio,"),
+            line("Царя-Бога=Tsarià-Bòha=il_Re-Dio вихваляють.=vykhvaliàiut'.=lodano", "lodano il Re-Dio."),
+            line("Ой=Oj=oh ти,=ty,=tu Царю,=Tsariù,=Re Царю,=Tsariù,=Re", "Oh tu, Re, Re,"),
+            line("Небесний=Nebèsnyj=celeste Владарю,=Vladariù,=Sovrano", "celeste Sovrano,"),
+            line("Даруй=Darùj=concedi літа=lìta=anni щасливії=shchaslỳvii=felici", "concedi anni felici"),
+            line("Цього=Tsioho=di_questa дому=dòmu=casa господарю.=hospodariù.=al_padrone", "al padrone di questa casa."),
+            line("Даруй=Darùj=concedi господарю,=hospodariù,=al_padrone", "Concedi al padrone,"),
+            line("Його=Iohò=suo господині,=hospodỳni,=alla_padrona", "alla sua padrona,"),
+            line("Нашій=Nàshij=alla_nostra славній=slàvnij=gloriosa Україні.=Ukrajìni.=Ucraina", "alla nostra gloriosa Ucraina."),
+        ),
+        videoId = "C-8PDjg9kjg",
+        presetMarks = listOf(
+            Mark(11330, 0), Mark(16384, 1), Mark(21550, 2), Mark(26765, 3),
+            Mark(31690, 2), Mark(36956, 3), Mark(42069, 4), Mark(47134, 5),
+            Mark(52348, 6), Mark(57607, 7), Mark(62640, 6), Mark(67790, 7),
+            Mark(72866, 8), Mark(78067, 9), Mark(83287, 10), Mark(88404, 11),
+            Mark(93530, 10), Mark(98712, 11), Mark(103770, 12), Mark(108940, 13),
+            Mark(114078, 14), Mark(119270, 15), Mark(124307, 14), Mark(129582, 15),
+            Mark(134733, 16), Mark(139821, 17), Mark(144929, 14), Mark(150224, 18),
+            Mark(155156, 14), Mark(160301, 18),
+        ),
+    )
+
+    private fun bohPredvichnyj() = Song(
+        id = "boh-predvichnyj",
+        title = "Бог предвічний народився",
+        titleTr = "Bokh predvìtchnyj narodỳvsia",
+        titleIt = "Il Dio eterno è nato",
+        category = "Natale",
+        level = 3,
+        emoji = "tree",
+        query = "Бог предвічний народився колядка",
+        note = "Colyadka solenne e antichissima, nota anche come «Бог предвічний». Racconta tutta la storia: " +
+            "la nascita a Betlemme, l'annuncio ai pastori, i tre re, la fuga di Giuseppe. Ha parole antiche, " +
+            "quindi è più difficile delle altre.",
+        noteUk = "Урочиста й дуже давня колядка. Розповідає всю історію: народження у Вифлеємі, " +
+            "благовість пастирям, трьох царів і втечу Йосифа. Має архаїчні слова, тому складніша за інші.",
+        lines = listOf(
+            line("Бог=Bokh=Dio предвічний=predvìtchnyj=eterno народився,=narodỳvsia,=è_nato", "Dio eterno è nato,"),
+            line("Прийшов=Pryjshòv=è_venuto днесь=dnes'=oggi із=iz=da небес,=nebès,=cieli", "è venuto oggi dal cielo,"),
+            line("Щоб=Shchob=per спасти=spastỳ=salvare люд=liud=popolo свій=svij=suo весь,=ves',=intero", "per salvare tutto il suo popolo"),
+            line("І=I=e утішився.=utìshyvsia.=si_è_rallegrato", "e si è rallegrato."),
+            line("В=V=a Вифлеємі=Vyfleiemì=Betlemme народився,=narodỳvsia,=è_nato", "A Betlemme è nato,"),
+            line("Месія,=Mesìia,=Messia Христос=Khrystòs=Cristo наш,=nash,=nostro", "il Messia, il nostro Cristo,"),
+            line("І=I=e пан=pan=Signore наш,=nash,=nostro для=dlia=per всіх=vsikh=tutti нас,=nas,=noi", "e nostro Signore, per tutti noi,"),
+            line("Нам=Nam=a_noi народився.=narodỳvsia.=è_nato", "è nato per noi."),
+            line("Ознаймив=Oznajmỳv=annunciò це=tse=questo Ангел=Ànhel=l'Angelo Божий=Bòzhyj=di_Dio", "Lo annunciò l'Angelo di Dio"),
+            line("Наперед=Napèred=per_primi пастирям,=pàstyriam,=ai_pastori", "per primi ai pastori,"),
+            line("А=A=e потім=pòtim=poi звіздарям=zvizdariàm=agli_astrologi", "poi agli astrologi"),
+            line("І=I=e земним=zemnỳm=della_terra звірям.=zviriàm.=alle_bestie", "e alle bestie della terra."),
+            line("Діва=Dìva=la_Vergine Сина=Sỳna=il_Figlio як=iak=quando породила,=porodỳla,=partorì", "Quando la Vergine partorì il Figlio,"),
+            line("Звізда=Zvizdà=la_stella ста,=sta,=si_fermò де=de=dove Христа=Khrystà=Cristo", "la stella si fermò dove era Cristo,"),
+            line("Невіста=Nevìsta=la_Sposa Пречиста=Prechỳsta=purissima", "la purissima Sposa"),
+            line("Сина=Sỳna=il_Figlio зродила.=zrodỳla.=aveva_generato", "aveva dato alla luce il Figlio."),
+            line("Тріє=Trìie=tre царі=tsarì=re несуть=nesùt'=portano дари=darỳ=doni", "Tre re portano doni"),
+            line("До=Do=a Вифлеєм-міста,=Vyfleiem-mìsta,=città_di_Betlemme", "alla città di Betlemme,"),
+            line("Де=De=dove Діва=Dìva=la_Vergine Пречиста=Prechỳsta=purissima", "dove la Vergine purissima"),
+            line("Сина=Sỳna=il_Figlio повила.=povỳla.=fasciò", "fasciò il Figlio."),
+            line("Звізда=Zvizdà=la_stella їм=iim=a_loro ся=sia=si об’явила,=obiavỳla,=mostrò", "La stella si mostrò a loro,"),
+            line("В=V=lungo дорозі=dorozì=il_cammino о=o=di Бозі,=Bòzi,=Dio", "lungo il cammino, di Dio,"),
+            line("При=Pry=presso волі,=vòli,=il_bue при=pry=presso ослі=oslì=l'asino", "presso il bue, presso l'asino,"),
+            line("Їм=Iim=a_loro ознаймила.=oznajmỳla.=annunciò", "lo annunciò loro."),
+            line("Тріє=Trìie=tre царі,=tsarì,=re де=de=dove ідете?=idète?=andate", "«Tre re, dove andate?»"),
+            line("Ми=My=noi ідем=idèm=andiamo в=v=a Вифлеєм,=Vyfleièm,=Betlemme", "«Andiamo a Betlemme,"),
+            line("Вінчуєм=Vintchùiem=auguriamo спокоєм=spokòiem=di_pace", "con auguri di pace,"),
+            line("І=I=e повернемся».=povernèmsia».=torneremo", "e torneremo»."),
+            line("Іншим=Ìnshym=per_un_altro путем=putèm=cammino повернули,=povernùly,=tornarono", "Tornarono per un'altra strada,"),
+            line("Погану,=Pohànu,=malvagio безстидну,=bezstỳdnu,=spudorato", "al malvagio, spudorato,"),
+            line("Безбожну=Bezbòzhnu=empio Іроду=Iròdu=a_Erode", "all'empio Erode"),
+            line("Не=Ne=non повідали.=povidàly.=dissero", "non dissero nulla."),
+            line("Йосифові=Iosyfòvi=a_Giuseppe Ангел=Ànhel=l'Angelo мовить:=mòvyt':=dice", "A Giuseppe l'Angelo dice:"),
+            line("З=Z=con Дитятком=Dytiàtkom=il_Bambino і=i=e з=z=con Матков,=Màtkov,=la_Madre", "con il Bambino e con la Madre,"),
+            line("З=Z=con бидлятком,=bydliàtkom,=il_bestiame ослятком=osliàtkom=l'asinello", "con il bestiame, con l'asinello,"),
+            line("Хай=Khaj=che ся=sia=si хоронить.=khoronỳt'.=nascondano", "si nascondano."),
+            line("«Слава=«Slàva=gloria Богу!»=Bòhu!»=a_Dio заспіваймо,=zaspivàjmo,=cantiamo", "«Gloria a Dio!» cantiamo,"),
+            line("Честь=Tchest'=onore Сину=Sỳnu=al_Figlio Божому=Bòzhomu=di_Dio", "onore al Figlio di Dio,"),
+            line("Господеви=Hospodèvy=al_Signore нашому=nàshomu=nostro", "al nostro Signore"),
+            line("Поклін=Poklìn=omaggio віддаймо.=viddàjmo.=rendiamo", "rendiamo omaggio."),
+        ),
+        videoId = "zkA0gTDIVuA",
+        presetMarks = listOf(
+            Mark(14006, 0), Mark(17003, 1), Mark(21017, 2), Mark(24014, 3),
+            Mark(27012, 4), Mark(31009, 5), Mark(34006, 6), Mark(38003, 7),
+            Mark(41017, 8), Mark(45014, 9), Mark(48011, 10), Mark(52008, 11),
+            Mark(55006, 12), Mark(59002, 13), Mark(62017, 14), Mark(65014, 15),
+            Mark(69011, 16), Mark(73008, 17), Mark(76005, 18), Mark(79003, 19),
+            Mark(83016, 20), Mark(86014, 21), Mark(89011, 22), Mark(93008, 23),
+            Mark(96006, 24), Mark(100002, 25), Mark(103017, 26), Mark(106014, 27),
+            Mark(110011, 28), Mark(113008, 29), Mark(117005, 30), Mark(120003, 31),
+            Mark(124016, 32), Mark(127014, 33), Mark(131010, 34), Mark(134008, 35),
+            Mark(137005, 36), Mark(141002, 37), Mark(144016, 38), Mark(148013, 39),
         ),
     )
 }
