@@ -21,6 +21,7 @@ import it.koliada.app.data.Decor
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.SongIcons
+import it.koliada.app.play.NEXT_AFTER_S
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.PlayerActions
 
@@ -78,6 +79,16 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
         )
         Spacer(Modifier.height(24.dp))
         Text("Dentro i canti", color = K.gold, fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier.fillMaxWidth().toggleable(ui.autoNext, role = Role.Switch, onValueChange = vm::setAutoNext).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Canto successivo da solo", color = K.txt)
+                Text("Finito un canto, dopo $NEXT_AFTER_S secondi parte quello dopo. Si può sempre annullare", color = K.mut, fontSize = 12.sp)
+            }
+            Switch(ui.autoNext, onCheckedChange = null)
+        }
         Choice(
             "Scorrimento del testo", "Continuo: scende sempre, piano. Riga per riga: si muove quando comincia la riga dopo",
             listOf(Scroll.CONTINUOUS to "Continuo", Scroll.BY_LINE to "Riga per riga"), ui.scroll, vm::setScroll, ui.calm,
@@ -121,7 +132,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.10.1 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.11.0 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }
 

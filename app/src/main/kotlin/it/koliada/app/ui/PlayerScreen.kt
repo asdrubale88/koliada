@@ -6,7 +6,14 @@ import android.content.Intent
 import android.net.Uri
 import android.speech.tts.TextToSpeech
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -27,6 +34,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -40,10 +51,13 @@ import androidx.compose.ui.unit.sp
 import it.koliada.app.R
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Mode
+import it.koliada.app.data.Song
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.Word
 import it.koliada.app.data.stripAccents
+import it.koliada.app.play.NEXT_AFTER_S
 import it.koliada.app.play.PlayerUi
+import it.koliada.app.play.neighbour
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.Status
 import java.util.Locale
@@ -154,6 +168,7 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                 if (garland) Garland(ui.decor) { lit.value }
             }
             if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) Box(Modifier.entering(opening, 5)) { SyncBar(vm, ui) { editor = false } }
+            NextBar(vm, ui, song)
         }
     }
 
@@ -194,13 +209,54 @@ private fun AudioCard(vm: PlayerActions, ui: PlayerUi, opening: SongOpening?) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                     Text("${fmt(ui.posMs)} / ${fmt(ui.durMs)}", color = K.mut, fontSize = 12.sp)
                     Row(horizontalArrangement = Arrangement.spacedBy(18.dp), verticalAlignment = Alignment.CenterVertically) {
-                        SkipButton(ui, R.drawable.ph_rewind_fill, -1) { vm.skip(-5000) }
+                        SkipButton(ui, R.drawable.ph_rewind_fill, -1, "Indietro di 5 secondi") { vm.skip(-5000) }
                         PlayButton(ui, PLAY, if (ui.isPlaying) "Metti in pausa" else "Riprendi", Modifier.part(opening?.screen, Part.PLAY) { opening?.growing == true }, onClick = vm::togglePlay)
-                        SkipButton(ui, R.drawable.ph_fast_forward_fill, 1) { vm.skip(5000) }
+                        SkipButton(ui, R.drawable.ph_fast_forward_fill, 1, "Avanti di 5 secondi") { vm.skip(5000) }
                     }
-                    Spacer(Modifier.width(60.dp))
+                    Box(Modifier.width(60.dp), contentAlignment = Alignment.CenterEnd) {
+                        SkipButton(ui, R.drawable.ph_skip_forward_fill, 1, "Canto successivo") { vm.move(1) }
+                    }
                 }
             }
+        }
+    }
+}
+
+/** The song is over: the next one starts by itself, unless the person stops it here or leaves the song. */
+@Composable
+private fun NextBar(vm: PlayerActions, ui: PlayerUi, song: Song) {
+    val next = remember(song.id) { song.neighbour(1) }
+    // What is still shown while the bar goes away.
+    var seconds by remember { mutableIntStateOf(NEXT_AFTER_S) }
+    ui.nextIn?.let { seconds = it }
+    AnimatedVisibility(
+        ui.nextIn != null,
+        enter = if (ui.calm) expandVertically(tween(250)) + fadeIn(tween(250)) else EnterTransition.None,
+        exit = if (ui.calm) shrinkVertically(tween(200)) + fadeOut(tween(200)) else ExitTransition.None,
+    ) {
+        val left = remember { Animatable(seconds.toFloat() / NEXT_AFTER_S) }
+        LaunchedEffect(seconds) {
+            if (seconds == NEXT_AFTER_S || !ui.calm) left.snapTo(seconds.toFloat() / NEXT_AFTER_S)
+            if (ui.calm) left.animateTo((seconds - 1f) / NEXT_AFTER_S, tween(1000, easing = LinearEasing))
+        }
+        Row(
+            Modifier.fillMaxWidth().background(K.card).padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(Modifier.size(44.dp).drawBehind {
+                val line = Stroke(3.dp.toPx())
+                val inset = Offset(line.width / 2, line.width / 2)
+                val ring = Size(size.width - line.width, size.height - line.width)
+                drawArc(Color2, 0f, 360f, false, inset, ring, style = line)
+                drawArc(K.gold, -90f, 360f * left.value, false, inset, ring, style = line)
+            }, contentAlignment = Alignment.Center) { Text("$seconds", color = K.gold, fontSize = 18.sp, fontWeight = FontWeight.Bold) }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Tra poco", color = K.mut, fontSize = 12.sp)
+                Text(titleIn(next, ui.titleMode, ui.showAccents), color = K.txt, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+            TextButton(vm::cancelNext) { Text("Annulla", color = K.mut) }
+            TextButton({ vm.move(1) }) { Text("Vai ora", color = K.gold) }
         }
     }
 }

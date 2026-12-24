@@ -179,6 +179,11 @@ class Prefs(context: Context) {
         get() = runCatching { Motions.valueOf(sp.getString("motions", "LIVELY")!!) }.getOrDefault(Motions.LIVELY)
         set(v) = sp.edit().putString("motions", v.name).apply()
 
+    /** When a song is over, the next one starts after a few seconds. */
+    var autoNext: Boolean
+        get() = sp.getBoolean("autoNext", true)
+        set(v) = sp.edit().putBoolean("autoNext", v).apply()
+
     fun savedVideo(songId: String): String? = sp.getString("vid.$songId", null)
     fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()
 

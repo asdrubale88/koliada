@@ -63,6 +63,7 @@ import it.koliada.app.data.stripAccents
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
+import it.koliada.app.play.neighbour
 
 @Composable
 internal fun LibraryScreen(
@@ -262,7 +263,7 @@ internal fun MiniContent(s: Song, ui: PlayerUi, parts: Parts?, bare: Boolean = f
             Column(Modifier.weight(1f)) {
                 Text(titleIn(s, ui.titleMode, ui.showAccents), shared.part(parts, Part.TITLE), color = K.txt, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    when (ui.status) {
+                    if (ui.nextIn != null) "Tra ${ui.nextIn} s: ${titleIn(s.neighbour(1), ui.titleMode, ui.showAccents)}" else when (ui.status) {
                         Status.ERROR -> "Audio non disponibile: tocca ▶ per riprovare"
                         Status.LOADING -> "Preparo l'audio…"
                         else -> "${clock(ui.posMs / 1000)} / ${clock(ui.durMs / 1000)}"
