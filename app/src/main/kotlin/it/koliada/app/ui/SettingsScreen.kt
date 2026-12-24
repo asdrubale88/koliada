@@ -17,6 +17,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.koliada.app.BuildConfig
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
@@ -47,7 +48,8 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
         }
         Spacer(Modifier.height(8.dp))
         Text("Dimensione del testo", color = K.txt)
-        Segments(listOf(0 to "Piccolo", 1 to "Medio", 2 to "Grande"), ui.textSize, vm::setTextSize, ui.calm, Modifier.padding(top = 4.dp))
+        Text("Si cambia anche dentro il canto, dal menu in alto", color = K.mut, fontSize = 12.sp)
+        ZoomStepper(ui.zoom, vm::setZoom, Modifier.padding(top = 6.dp).width(220.dp))
         Spacer(Modifier.height(24.dp))
         Text("Natale", color = K.gold, fontWeight = FontWeight.SemiBold)
         Row(
@@ -132,7 +134,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.11.0 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada ${BuildConfig.VERSION_NAME} · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }
 

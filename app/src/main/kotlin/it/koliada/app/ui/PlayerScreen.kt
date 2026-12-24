@@ -47,12 +47,16 @@ import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
@@ -61,6 +65,7 @@ import it.koliada.app.data.Mode
 import it.koliada.app.data.Song
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.Word
+import it.koliada.app.data.ZOOMS
 import it.koliada.app.data.stripAccents
 import it.koliada.app.play.NEXT_AFTER_S
 import it.koliada.app.play.PlayerUi
@@ -73,7 +78,7 @@ import java.util.Locale
 @Composable
 internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, opening: SongOpening? = null) {
     val song = ui.song ?: return
-    val scale = listOf(0.85f, 1f, 1.2f)[ui.textSize]
+    val scale = ui.zoom / 100f
     val listState = rememberLazyListState()
     val density = LocalDensity.current
     var wordSheet by remember { mutableStateOf<Word?>(null) }
@@ -339,21 +344,51 @@ private fun TopRow(
         TopButton(R.drawable.ph_swap, "Altra versione", enabled = canSwap, onClick = vm::otherVersion)
         Box {
             var open by remember { mutableStateOf(false) }
-            TopButton(R.drawable.ph_list, "Viste") { open = true }
+            TopButton(R.drawable.ph_list, "Viste e dimensione del testo") { open = true }
             DropdownMenu(open, { open = false }, shape = RoundedCornerShape(20.dp), containerColor = K.card2) {
                 Text("Cosa mostrare", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = K.mut, fontSize = 13.sp)
                 listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano").forEach { (mode, label) ->
                     val chosen = mode == ui.mode
                     Box(
-                        Modifier.padding(horizontal = 8.dp).widthIn(min = 200.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+                        Modifier.padding(horizontal = 8.dp).fillMaxWidth().widthIn(min = 200.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
                             .background(if (chosen) K.gold else Color.Transparent)
                             .selectable(chosen, role = Role.RadioButton) { vm.setMode(mode); open = false }.padding(horizontal = 14.dp),
                         contentAlignment = Alignment.CenterStart,
                     ) { Text(label, color = if (chosen) Color.Black else K.txt, fontSize = 16.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }
                 }
+                HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 4.dp), color = Color.White.copy(alpha = .12f))
+                // The menu stays open: the text changes size behind it while the person looks for the right one.
+                Text("Dimensione del testo", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = K.mut, fontSize = 13.sp)
+                ZoomStepper(ui.zoom, vm::setZoom, Modifier.padding(horizontal = 8.dp).fillMaxWidth().widthIn(min = 200.dp))
             }
         }
     }
+}
+
+/** A small and a big A, and between them the size of the song text: a tap on it goes back to 100%. */
+@Composable
+internal fun ZoomStepper(zoom: Int, onZoom: (Int) -> Unit, modifier: Modifier = Modifier) {
+    val less = ZOOMS.lastOrNull { it < zoom }
+    val more = ZOOMS.firstOrNull { it > zoom }
+    Row(modifier, verticalAlignment = Alignment.CenterVertically) {
+        ZoomButton("Testo più piccolo", 14.sp, less, onZoom)
+        Box(
+            Modifier.weight(1f).height(48.dp).clip(RoundedCornerShape(14.dp))
+                .clickable(zoom != 100, onClickLabel = "Torna al 100%", role = Role.Button) { onZoom(100) }
+                .semantics { liveRegion = LiveRegionMode.Polite },
+            contentAlignment = Alignment.Center,
+        ) { Text("$zoom%", color = K.gold, fontSize = 16.sp, fontWeight = FontWeight.SemiBold) }
+        ZoomButton("Testo più grande", 24.sp, more, onZoom)
+    }
+}
+
+@Composable
+private fun ZoomButton(label: String, size: TextUnit, to: Int?, onZoom: (Int) -> Unit) {
+    Box(
+        Modifier.size(56.dp, 48.dp).clip(RoundedCornerShape(14.dp)).background(Color.White.copy(alpha = .08f))
+            .clickable(to != null, role = Role.Button) { to?.let(onZoom) }.semantics { contentDescription = label },
+        contentAlignment = Alignment.Center,
+    ) { Text("A", Modifier.clearAndSetSemantics {}, color = K.txt.copy(alpha = if (to == null) .35f else 1f), fontSize = size, fontWeight = FontWeight.SemiBold) }
 }
 
 private val TOP_BUTTON = 40.dp

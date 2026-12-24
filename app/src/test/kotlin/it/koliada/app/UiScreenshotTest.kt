@@ -86,7 +86,7 @@ class UiScreenshotTest {
         override fun undoMark() {}
         override fun setMode(m: Mode) = set(u.copy(mode = m))
         override fun setAccents(v: Boolean) = set(u.copy(showAccents = v))
-        override fun setTextSize(v: Int) = set(u.copy(textSize = v))
+        override fun setZoom(v: Int) = set(u.copy(zoom = v))
         override fun toggleRefine() = set(u.copy(refining = !u.refining))
         override fun tapWord() {}
         override fun skipPass() {}
@@ -180,6 +180,45 @@ class UiScreenshotTest {
         rule.onNodeWithText("щоб весело", substring = true).performTouchInput { click(centerLeft + androidx.compose.ui.geometry.Offset(30.dp.toPx(), 0f)) }
         rule.waitForIdle()
         rule.onNodeWithText("Ascolta la parola").assertExists()
+    }
+
+    /** The size changes from the menu, which stays open, and the text follows in every script. */
+    @Test fun zoomInsideTheSong() {
+        val song = Songs.all.first { it.id == "nova-radist" }
+        var ui by mutableStateOf(ready.copy(song = song, marks = song.presetMarks, posMs = 23_000, durMs = 170_000, isPlaying = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
+        rule.onNodeWithContentDescription("Testo più grande").performClick().performClick()
+        rule.waitForIdle()
+        assertTrue("zoom=${ui.zoom}", ui.zoom == 130)
+        shot("23-zoom-menu", rule.onNode(isPopup()))
+        rule.onNodeWithText("130%").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.zoom == 100)
+        rule.onNodeWithContentDescription("Testo più piccolo").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.zoom == 90)
+        rule.onNodeWithText("Tutto").performClick()
+        for (z in listOf(80, 100, 130, 200)) for (m in Mode.entries) {
+            ui = ui.copy(zoom = z, mode = m)
+            rule.waitForIdle()
+            shot("23-zoom-$z-${m.name.lowercase()}")
+        }
+    }
+
+    /** With a very large system font the menu gets wider, and what is in it fills it. */
+    @Test @Config(fontScale = 2f) fun menuWithALargeSystemFont() {
+        var ui by mutableStateOf(ready)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
+        rule.waitForIdle()
+        shot("24-menu-large-font", rule.onNode(isPopup()))
+        val menu = rule.onNode(isPopup()).getUnclippedBoundsInRoot()
+        val more = rule.onNodeWithContentDescription("Testo più grande").getUnclippedBoundsInRoot()
+        assertTrue("$menu", menu.right - menu.left > 230.dp)
+        assertTrue("$more in $menu", menu.right - more.right < 10.dp)
     }
 
     /** Moving the text by hand, or tapping a line by mistake, always leaves a button to go on as before. */
@@ -301,7 +340,7 @@ class UiScreenshotTest {
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         shot("2-player-all")
         rule.onNodeWithText("Pronuncia").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Viste").performClick()
+        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
         rule.waitForIdle()
         shot("2b-views-menu", rule.onNode(isPopup()))
         rule.onNodeWithText("Pronuncia").performClick()
@@ -309,7 +348,7 @@ class UiScreenshotTest {
         assertTrue(ui.mode == Mode.TR)
         rule.onNodeWithText("Pronuncia").assertDoesNotExist()
         shot("3-player-pronunciation")
-        rule.onNodeWithContentDescription("Viste").performClick()
+        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
         rule.onNodeWithText("Кирилиця").performClick()
         rule.waitForIdle()
         shot("4-player-cyrillic")

@@ -22,6 +22,9 @@ enum class SongIcons { SCENE, RICAMO }
 /** How a song opens from the compact bar: the bar grows, a sheet comes up, or a gust of snow. */
 enum class Opening { GROW, SHEET, GUST }
 
+/** The sizes of the song text, in percent. */
+val ZOOMS = listOf(80, 90, 100, 115, 130, 150, 175, 200)
+
 /** How much moves when buttons and pages change. NONE also turns [Opening] off. */
 enum class Motions { LIVELY, CALM, NONE }
 
@@ -157,10 +160,10 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("accents", true)
         set(v) = sp.edit().putBoolean("accents", v).apply()
 
-    /** 0 = small, 1 = medium, 2 = large. */
-    var textSize: Int
-        get() = sp.getInt("textSize", 1)
-        set(v) = sp.edit().putInt("textSize", v).apply()
+    /** Size of the song text in percent: one of [ZOOMS], or what one of the three sizes of before 0.13.0 stood for. */
+    var zoom: Int
+        get() = sp.getInt("zoom", when (sp.getInt("textSize", 1)) { 0 -> 85; 2 -> 120; else -> 100 })
+        set(v) = sp.edit().putInt("zoom", v).apply()
 
     var snow: Boolean
         get() = sp.getBoolean("snow", true)

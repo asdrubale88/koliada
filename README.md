@@ -13,7 +13,7 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Audio: cerca e risolve il video YouTube direttamente sul telefono con [NewPipeExtractor](https://github.com/TeamNewPipe/NewPipeExtractor) (niente server Piped/Invidious: quelle istanze pubbliche sono quasi tutte giù). Riproduzione in background con Media3.
 - Finito un canto, dopo 5 secondi parte quello dopo (si può annullare, o spegnere in «Opzioni»). Dalla notifica e dalle cuffie si passa al canto successivo o precedente.
 - Con i tempi registrati il canto è scritto per intero come si canta (il ritornello torna ogni volta) e il testo scende soltanto: in modo continuo o riga per riga, a scelta in «Opzioni».
-- Dentro il canto quasi tutto lo schermo è per il testo: in alto una riga sola con titolo, «Tempi», «Altra versione» e il menu ☰ delle scritture, in basso il player. Toccando il titolo si apre la descrizione.
+- Dentro il canto quasi tutto lo schermo è per il testo: in alto una riga sola con titolo, «Tempi», «Altra versione» e il menu ☰ con le scritture e la dimensione del testo (dall'80% al 200%), in basso il player. Toccando il titolo si apre la descrizione.
 - Cirillico e pronuncia stanno sempre su una riga sola, uno sotto l'altro: le righe lunghe si stringono. Una scrittura da sola è molto più grande.
 - Neve e decorazioni natalizie nella libreria e dentro i canti (Leopoli di notte, stella dei cantori, paglia, carta ritagliata), da scegliere o spegnere in «Opzioni».
 - Ogni canto ha la sua icona, con un soggetto preso dal testo, in due serie: «Scene» (predefinita) e «Ricamo», da scegliere in «Opzioni».
