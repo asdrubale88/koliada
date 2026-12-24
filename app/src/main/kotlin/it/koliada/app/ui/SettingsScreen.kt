@@ -90,8 +90,9 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
         Spacer(Modifier.height(24.dp))
         Text("Come si legge", color = K.gold, fontWeight = FontWeight.SemiBold)
         Text(
-            "ч → c (davanti a e/i) o tch · ш → sh · щ → shch · ж → zh · х → kh · г → h aspirata\n" +
-                "и → y (tra i ed e) · й → j · я → ia · ю → iu · є → ie · ь → '\n" +
+            "c, c' → sempre dolce davanti a e, i e all'apostrofo, come in «ciao» · shc → sc di «sci» più c di «ciao»\n" +
+                "sh → sc di «sci» · zh → j francese di «abat-jour» · kh → c dura, soffiata · h → aspirata, si sente\n" +
+                "y → i un po' verso la e · ss → s dura di «sasso» · ts → z di «pizza» · z → s dolce di «rosa»\n" +
                 "L'accento tonico è segnato con l'accento grave.",
             color = K.mut, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp),
         )

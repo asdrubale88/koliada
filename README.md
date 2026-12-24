@@ -38,7 +38,7 @@ KOLIADA_LIVE=true ./gradlew :app:testDebugUnitTest   # + test con rete: ricerca 
 ## Da verificare
 - Diritti dei testi (molte colyadky sono tradizionali/pubblico dominio, le traduzioni sono nostre).
 - Stabilità e termini d'uso delle istanze Invidious/Piped.
-- Schema di traslitterazione: la pronuncia ucraina (г = «h» aspirata, и ≈ «ɪ», ч, щ) va resa con grafia intuitiva per un italiano.
+- Pronuncia: le regole sono in testa a `Songs.kt`; accenti presi dal dizionario, da riascoltare sulle registrazioni.
 
 - Icone: [Phosphor Icons](https://phosphoricons.com) (MIT), come vector drawables `ph_*.xml`. Licenza in `licenses/phosphor-icons.txt`.
 
