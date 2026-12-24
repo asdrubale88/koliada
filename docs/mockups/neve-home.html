@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="it"><head><meta charset="utf-8">
+<title>Neve nella home di Koliada</title>
+<meta name="claude:search" content="Mockup animato della schermata iniziale di un'app di canti di Natale ucraini, con la neve che cade in tre livelli di profondità sullo schermo blu notte di un telefono. Quattro varianti: stella a otto punte dei cantori, ornamenti di paglia, Leopoli di notte innevata, carta ritagliata. I fiocchi passano dietro a tutti gli elementi. Si possono cambiare variante, trasparenza delle schede, quantità e fluidità dei fiocchi, e spegnere la neve dalle Opzioni dell'app.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,400;0,500;0,700;1,400&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0D1B2E;--card:#16273F;--card2:#1D3351;--blue:#4A90D9;--gold:#F2C94C;--txt:#EAF0F8;--mut:#8EA3BD}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:#050b14;color:var(--txt);font:16px/1.5 Roboto,"Noto Sans",sans-serif}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+main{display:flex;justify-content:center;align-items:center;gap:56px;min-height:100vh;padding:24px;max-width:960px;margin:auto}
+svg{fill:currentColor;display:block;flex:none}
+
+.phone{position:relative;flex:none;width:390px;height:800px;background:var(--bg);border-radius:36px;box-shadow:0 0 0 1px #2b4466,0 0 0 9px #02060c,0 0 0 10px #233755;overflow:hidden;display:flex;flex-direction:column}
+.screen{container-type:inline-size;position:relative;flex:1;min-height:0}
+#home{position:absolute;inset:0;display:flex;flex-direction:column}
+#home>*:not(canvas){position:relative;z-index:1}
+canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.head{padding:22px 16px 12px}
+.art{position:absolute;left:0;top:0;width:100%;height:100%;overflow:hidden;z-index:-1}
+.art svg{position:absolute;overflow:visible}
+.head{position:relative}
+.stella .head,.paglia .head{padding-bottom:30px}.notte .head{padding-bottom:76px}.carta .head{padding-top:54px}
+.foot{display:block;margin:14px auto 4px}
+@container(max-width:355px){.small{display:none}}
+.big{font-size:26px;font-weight:700;line-height:1.25}
+.sub{font-size:13px;color:var(--mut)}
+.seg{display:flex;border:1px solid var(--card2);border-radius:22px;overflow:hidden;background:var(--card)}
+.seg button{flex:1;min-height:44px;font-size:14px;color:#a3b5cc;padding:4px 6px}
+.four{display:grid;grid-template-columns:1fr 1fr}.four button:nth-child(n+3){border-top:1px solid var(--card2)}
+.seg button+button{border-left:1px solid var(--card2)}
+.seg [aria-pressed=true]{background:#2f6fb5;color:#fff;font-weight:500}
+#modes{margin:0 16px 10px}#modes button{min-height:40px;font-size:13px}
+#list{flex:1;overflow-y:auto;padding:0 16px 12px;scrollbar-width:none}
+.song{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid transparent;border-radius:14px;padding:10px;margin-bottom:10px;transition:border-color .3s}
+.glass .song{background:#16273Fb8}
+.song.on{border-color:var(--gold)}
+.song>div{flex:1}
+.cover{width:54px;height:54px;border-radius:10px;background:linear-gradient(#2F6FC0 50%,var(--gold) 50%);display:grid;place-items:center;flex:none;color:#fff}
+.t{font-weight:700;line-height:1.3}
+.l{font-size:13px;line-height:17px;color:var(--mut)}.l.tr{color:#d1b04a;font-style:italic}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:6px;font-size:11px;color:var(--mut)}
+.meta span{display:flex;align-items:center;gap:3px}
+.meta b{padding:0 8px;border-radius:10px;line-height:17px}
+.l1{background:#1F4A37;color:#8EE0B0}.l2{background:#4A3F1C;color:var(--gold)}.l3{background:#4A2630;color:#FF9FAE}
+.play{width:40px;height:40px;border-radius:50%;background:var(--gold);color:#000;display:grid;place-items:center;flex:none}
+#mini{margin:8px 10px;background:var(--card2);border-radius:16px;overflow:hidden}
+#mini i{display:block;height:3px;background:linear-gradient(90deg,var(--gold) 38%,#2B4466 38%)}
+#mini div{display:flex;align-items:center;gap:10px;padding:8px 12px}
+#mini p{flex:1;margin:0;font-size:14px;font-weight:500;line-height:1.35}
+#mini small{display:block;font-size:12px;font-weight:400;color:var(--mut)}
+#mini .cover{width:40px;height:40px}#mini .play{width:36px;height:36px}
+#close{width:36px;height:36px;display:grid;place-items:center;color:var(--mut)}
+#opts{position:absolute;inset:0;padding:22px 16px}
+.row{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:10px 0;margin-top:10px;min-height:44px}
+.row span:first-child{flex:1}.row small{display:block;font-size:12px;color:var(--mut)}
+.sw{width:52px;height:32px;border-radius:16px;border:2px solid var(--mut);position:relative;flex:none}
+.sw::after{content:"";position:absolute;left:6px;top:6px;width:16px;height:16px;border-radius:50%;background:var(--mut);transition:.2s}
+[aria-checked=true] .sw{background:var(--gold);border-color:var(--gold)}
+[aria-checked=true] .sw::after{left:22px;top:2px;width:24px;height:24px;background:#000}
+nav{display:flex;background:var(--card);padding:10px 0 14px}
+nav button{flex:1;display:grid;justify-items:center;gap:4px;font-size:12px;font-weight:500;color:var(--mut)}
+nav span{padding:4px 20px;border-radius:16px}
+nav [aria-pressed=true]{color:var(--gold)}nav [aria-pressed=true] span{background:var(--card2)}
+
+aside{width:340px}
+h1{font-size:32px;line-height:1.1;margin:0 0 10px}
+aside p{color:#a3b5cc;margin:0 0 24px}
+h2{font-size:15px;font-weight:500;margin:20px 0 8px}
+#run{width:100%;min-height:48px;margin-top:28px;border-radius:24px;background:var(--gold);color:#000;font-weight:700}
+@media(max-width:800px){main{flex-direction:column;gap:32px;padding:16px 0 40px}
+.phone{width:min(390px,calc(100vw - 28px));height:min(800px,calc(100vh - 40px));min-height:560px}aside{width:auto;max-width:390px;padding:0 20px}}
+</style></head><body>
+<main>
+<section class="phone" aria-label="Anteprima dell'app">
+ <div class="screen">
+  <div id="home">
+   <canvas id="back" aria-hidden="true"></canvas>
+   <div class="head"><div class="art" id="art" aria-hidden="true"></div><div class="big">Canti di Natale</div><div class="sub">Колядки · Різдво</div></div>
+   <div class="seg" id="modes"><button data-v="0">Кирилиця</button><button data-v="1">Pronuncia</button><button data-v="2">Italiano</button></div>
+   <div id="list" tabindex="0" aria-label="Canti"></div>
+   <div id="mini" hidden></div>
+  </div>
+  <div id="opts" hidden><div class="big">Opzioni</div>
+   <button class="row" id="snow" role="switch" aria-checked="true"><span>Neve nella home<small>Si ferma da sola con il risparmio energetico</small></span><span class="sw"></span></button>
+  </div>
+ </div>
+ <nav><button data-tab="home"><span><svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><path d="M212.92,17.69a8,8,0,0,0-6.86-1.45l-128,32A8,8,0,0,0,72,56V166.08A36,36,0,1,0,88,196V110.25l112-28v51.83A36,36,0,1,0,216,164V24A8,8,0,0,0,212.92,17.69ZM52,216a20,20,0,1,1,20-20A20,20,0,0,1,52,216ZM88,93.75V62.25l112-28v31.5ZM180,184a20,20,0,1,1,20-20A20,20,0,0,1,180,184Z"/></svg></span>Canti</button><button data-tab="opts"><span><svg width="24" height="24" viewBox="0 0 256 256" aria-hidden="true"><path d="M128,80a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,80Zm0,80a32,32,0,1,1,32-32A32,32,0,0,1,128,160Zm88-29.84q.06-2.16,0-4.32l14.92-18.64a8,8,0,0,0,1.48-7.06,107.21,107.21,0,0,0-10.88-26.25,8,8,0,0,0-6-3.93l-23.72-2.64q-1.48-1.56-3-3L186,40.54a8,8,0,0,0-3.94-6,107.71,107.71,0,0,0-26.25-10.87,8,8,0,0,0-7.06,1.49L130.16,40Q128,40,125.84,40L107.2,25.11a8,8,0,0,0-7.06-1.48A107.6,107.6,0,0,0,73.89,34.51a8,8,0,0,0-3.93,6L67.32,64.27q-1.56,1.49-3,3L40.54,70a8,8,0,0,0-6,3.94,107.71,107.71,0,0,0-10.87,26.25,8,8,0,0,0,1.49,7.06L40,125.84Q40,128,40,130.16L25.11,148.8a8,8,0,0,0-1.48,7.06,107.21,107.21,0,0,0,10.88,26.25,8,8,0,0,0,6,3.93l23.72,2.64q1.49,1.56,3,3L70,215.46a8,8,0,0,0,3.94,6,107.71,107.71,0,0,0,26.25,10.87,8,8,0,0,0,7.06-1.49L125.84,216q2.16.06,4.32,0l18.64,14.92a8,8,0,0,0,7.06,1.48,107.21,107.21,0,0,0,26.25-10.88,8,8,0,0,0,3.93-6l2.64-23.72q1.56-1.48,3-3L215.46,186a8,8,0,0,0,6-3.94,107.71,107.71,0,0,0,10.87-26.25,8,8,0,0,0-1.49-7.06Zm-16.1-6.5a73.93,73.93,0,0,1,0,8.68,8,8,0,0,0,1.74,5.48l14.19,17.73a91.57,91.57,0,0,1-6.23,15L187,173.11a8,8,0,0,0-5.1,2.64,74.11,74.11,0,0,1-6.14,6.14,8,8,0,0,0-2.64,5.1l-2.51,22.58a91.32,91.32,0,0,1-15,6.23l-17.74-14.19a8,8,0,0,0-5-1.75h-.48a73.93,73.93,0,0,1-8.68,0,8,8,0,0,0-5.48,1.74L100.45,215.8a91.57,91.57,0,0,1-15-6.23L82.89,187a8,8,0,0,0-2.64-5.1,74.11,74.11,0,0,1-6.14-6.14,8,8,0,0,0-5.1-2.64L46.43,170.6a91.32,91.32,0,0,1-6.23-15l14.19-17.74a8,8,0,0,0,1.74-5.48,73.93,73.93,0,0,1,0-8.68,8,8,0,0,0-1.74-5.48L40.2,100.45a91.57,91.57,0,0,1,6.23-15L69,82.89a8,8,0,0,0,5.1-2.64,74.11,74.11,0,0,1,6.14-6.14A8,8,0,0,0,82.89,69L85.4,46.43a91.32,91.32,0,0,1,15-6.23l17.74,14.19a8,8,0,0,0,5.48,1.74,73.93,73.93,0,0,1,8.68,0,8,8,0,0,0,5.48-1.74L155.55,40.2a91.57,91.57,0,0,1,15,6.23L173.11,69a8,8,0,0,0,2.64,5.1,74.11,74.11,0,0,1,6.14,6.14,8,8,0,0,0,5.1,2.64l22.58,2.51a91.32,91.32,0,0,1,6.23,15l-14.19,17.74A8,8,0,0,0,199.87,123.66Z"/></svg></span>Opzioni</button></nav>
+</section>
+<aside>
+ <h1>Neve nella home</h1>
+ <p>Tocca, scorri e cambia scheda come nell'app. L'interruttore della neve è in Opzioni.</p>
+ <h2>Variante</h2>
+ <div class="seg four" id="decor"><button data-v="stella">Stella dei cantori</button><button data-v="paglia">Paglia</button><button data-v="notte">Leopoli di notte</button><button data-v="carta">Carta ritagliata</button></div>
+ <h2>Schede</h2>
+ <div class="seg" id="cards"><button data-v="solid">Piene</button><button data-v="glass">Un po' trasparenti</button></div>
+ <h2>Quanti fiocchi</h2>
+ <div class="seg" id="count"><button data-v="24">24</button><button data-v="36">36</button><button data-v="54">54</button></div>
+ <h2>Fotogrammi al secondo</h2>
+ <div class="seg" id="fps"><button data-v="30">30</button><button data-v="60">60</button></div>
+ <button id="run"></button>
+</aside>
+</main>
+<script>{
+const songs=[
+{"t": ["Добрий вечір тобі", "Dòbryj vècir tobì", "Buona sera a te"], "level": 1, "icon": "tree", "sec": 200, "lines": 21},
+{"t": ["Нова радість стала", "Nòva ràdist' stàla", "Una nuova gioia è sorta"], "level": 1, "icon": "star", "sec": 171, "lines": 19},
+{"t": ["Нічка та ясная", "Nìtchka ta iasnàia", "La notte chiara"], "level": 1, "icon": "star", "sec": 212, "lines": 20},
+{"t": ["Небо і земля", "Nèbo i zemlià", "Cielo e terra"], "level": 1, "icon": "star", "sec": 153, "lines": 20},
+{"t": ["Ой хто, хто Миколая любить", "Oj khto, khto Mykolàia liùbyt'", "Oh, chi ama san Nicola"], "level": 1, "icon": "star", "sec": 264, "lines": 12},
+{"t": ["Бог ся рождає", "Bokh sia rozhdàie", "Dio nasce"], "level": 2, "icon": "tree", "sec": 276, "lines": 15},
+{"t": ["Во Вифлеємі нині новина", "Vo Vyfleiemì nỳni novỳna", "A Betlemme oggi c'è una notizia"], "level": 2, "icon": "tree", "sec": 258, "lines": 28},
+{"t": ["Бог предвічний народився", "Bokh predvìtchnyj narodỳvsia", "Il Dio eterno è nato"], "level": 3, "icon": "tree", "sec": 187, "lines": 40},
+{"t": ["Свят Бог народився", "Sviat Bokh narodỳvsia", "Il Dio santo è nato"], "level": 2, "icon": "tree", "sec": 197, "lines": 18},
+{"t": ["Щедрик", "Shchèdryk", "Canto augurale di Capodanno"], "level": 2, "icon": "star", "sec": 0, "lines": 12}
+], ico={"tree": "M230.32,187.09l-46-59.09H208a8,8,0,0,0,6.34-12.88l-80-104a8,8,0,0,0-12.68,0l-80,104A8,8,0,0,0,48,128H71.64l-46,59.09A8,8,0,0,0,32,200h88v40a8,8,0,0,0,16,0V200h88a8,8,0,0,0,6.32-12.91ZM48.36,184l46-59.09A8,8,0,0,0,88,112H64.25L128,29.12,191.75,112H168a8,8,0,0,0-6.31,12.91L207.64,184Z", "star": "M234.29,114.85l-45,38.83L203,211.75a16.4,16.4,0,0,1-24.5,17.82L128,198.49,77.47,229.57A16.4,16.4,0,0,1,53,211.75l13.76-58.07-45-38.83A16.46,16.46,0,0,1,31.08,86l59-4.76,22.76-55.08a16.36,16.36,0,0,1,30.27,0l22.75,55.08,59,4.76a16.46,16.46,0,0,1,9.37,28.86Z", "play": "M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z", "pause": "M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z", "x": "M205.66,194.34a8,8,0,0,1-11.32,11.32L128,139.31,61.66,205.66a8,8,0,0,1-11.32-11.32L116.69,128,50.34,61.66A8,8,0,0,1,61.66,50.34L128,116.69l66.34-66.35a8,8,0,0,1,11.32,11.32L139.31,128Z", "timer": "M128,40a96,96,0,1,0,96,96A96.11,96.11,0,0,0,128,40Zm0,176a80,80,0,1,1,80-80A80.09,80.09,0,0,1,128,216ZM173.66,90.34a8,8,0,0,1,0,11.32l-40,40a8,8,0,0,1-11.32-11.32l40-40A8,8,0,0,1,173.66,90.34ZM96,16a8,8,0,0,1,8-8h48a8,8,0,0,1,0,16H104A8,8,0,0,1,96,16Z"};
+const $=i=>document.getElementById(i), svg=(n,s)=>`<svg width="${s}" height="${s}" viewBox="0 0 256 256" aria-hidden="true"><path d="${ico[n]}"/></svg>`;
+const still=matchMedia('(prefers-reduced-motion: reduce)');
+const S={modes:'0',cards:'glass',decor:'stella',count:'36',fps:'30',tab:'home',snow:true,run:!still.matches,song:-1,playing:false};
+const level=['','Facile','Media','Difficile'], clock=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+
+/* Decorazioni: SVG fermi, disegnati una volta sola. */
+const turn=(n,f)=>Array.from({length:n},(_,i)=>`<g transform="rotate(${i*360/n})">${f(i)}</g>`).join('');
+const thread=(x,y)=>`<path d="M${x} 0V${y}" stroke="#8a7a4a" stroke-width=".8"/>`;
+/* Zvizda: la stella a otto punte dei cantori, con pompon e nastri. */
+const zvizda=(x,y)=>`<g transform="translate(${x} ${y})">
+<g fill="none" stroke-width="2.6" stroke-linecap="round">${[['#D8344A',-9,-13],['#F2C94C',-3,-4],['#4A90D9',3,5],['#3FA66B',9,14]].map(([c,a,b],i)=>`<path stroke="${c}" d="M${a} 18Q${a-5} 34 ${b} ${i%3?53:47}"/>`).join('')}</g>
+${turn(8,i=>`<path fill="${i%2?'#F2C94C':'#D8344A'}" d="M0-36L-6.5-15L0-10Z"/><path fill="${i%2?'#C99A24':'#A11F35'}" d="M0-36L6.5-15L0-10Z"/><circle cy="-37" r="2.6" fill="${i%2?'#D8344A':'#FFF3D0'}"/>`)}
+<circle r="15.5" fill="#F2C94C"/><circle r="13" fill="#2F6FC0"/>${turn(8,()=>'<path fill="#FFF3D0" d="M0-10L2-3.5L0 0L-2-3.5Z"/>')}<circle r="2" fill="#D8344A"/></g>`;
+/* Pavuk: il ragno di paglia, fatto di ottaedri appesi. */
+const octa=(x,y,s)=>`<g transform="translate(${x} ${y})" fill="none" stroke="#E6CC82" stroke-width="1.1" stroke-linejoin="round"><path d="M0 0L${-s} ${s*1.2}L0 ${s*2.4}L${s} ${s*1.2}ZM0 0L${-s*.3} ${s*1.45}L0 ${s*2.4}M${-s} ${s*1.2}L${-s*.3} ${s*1.45}L${s} ${s*1.2}"/><circle cy="${s*2.4}" r="1.5" fill="#D8344A" stroke="none"/></g>`;
+const pavuk=(x,y)=>thread(x,y)+octa(x,y,13)+octa(x-13,y+15.6,6)+octa(x+13,y+15.6,6)+octa(x,y+31.2,7);
+const strawStar=(x,y)=>thread(x,y-13)+`<g transform="translate(${x} ${y})">${turn(12,i=>`<path d="M0 0V${i%2?-9:-13}" stroke="#E6CC82" stroke-width="1.5" stroke-linecap="round"/>`)}<circle r="5" fill="none" stroke="#D8344A" stroke-width="1.3"/></g>`;
+/* Didukh: il covone di grano della Vigilia, in fondo all'elenco. */
+const didukh=()=>{let a='';for(let i=-7;i<=7;i++){const x=60+i*7,y=14+Math.abs(i)*2.6,b=60+i*1.7;a+=`<path d="M${b} 72Q${b} 46 ${x} ${y}" fill="none" stroke="${i%2?'#D9B65C':'#B8923C'}" stroke-width="1.6"/><g transform="translate(${x} ${y}) rotate(${i*6})" fill="${i%2?'#F0D58A':'#D9B65C'}"><ellipse cy="-5" rx="1.8" ry="4"/><ellipse cx="-2.6" cy="1" rx="1.6" ry="3.6" transform="rotate(-20)"/><ellipse cx="2.6" cy="1" rx="1.6" ry="3.6" transform="rotate(20)"/></g>`}
+for(let i=-6;i<=6;i++)a+=`<path d="M${60+i*1.9} 78L${60+i*4.6+Math.sign(i)*4} 112" stroke="${i%2?'#D9B65C':'#B8923C'}" stroke-width="2"/>`;
+return `<svg class="foot" width="120" height="114" viewBox="0 0 120 114" aria-hidden="true">${a}<rect x="45" y="69" width="30" height="11" rx="2" fill="#F6EBD2"/><path d="M47 74.5l3.5-3.5 3.5 3.5-3.5 3.5zM56.5 74.5l3.5-3.5 3.5 3.5-3.5 3.5zM66 74.5l3.5-3.5 3.5 3.5-3.5 3.5z" fill="#D8344A"/></svg>`};
+const star8=s=>`<svg width="${s}" height="${s}" viewBox="-13 -13 26 26" aria-hidden="true">${turn(8,i=>`<path d="M0-12L3-5L0 0L-3-5Z" opacity="${i%2?.8:1}"/>`)}</svg>`;
+const strawIcon=s=>`<svg width="${s}" height="${s}" viewBox="-13 -13 26 26" aria-hidden="true">${turn(12,i=>`<path d="M0-2V${i%2?-8:-12}" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>`)}<circle r="4.5" fill="none" stroke="#fff" stroke-width="1.3"/></svg>`;
+/* Vytynanka: carta bianca ritagliata, i vuoti sono veri buchi. */
+const paper='#F3EEE2';
+const rosette=turn(8,i=>`<path fill-rule="evenodd" d="M0-1L4.5-7L3-12.5H-3L-4.5-7ZM0-4.5L-1.8-7.5L0-10.5L1.8-7.5Z"/>`);
+const paperIcon=s=>`<svg width="${s}" height="${s}" viewBox="-13 -13 26 26" aria-hidden="true">${rosette}</svg>`;
+const hung=(w,x)=>`<svg style="right:8px;top:0" width="${w}" height="112" viewBox="0 0 ${w} 112">${x}</svg>`;
+
+/* Leopoli di notte: collina del Castello, chiesa dei Domenicani, municipio, cattedrale latina, torre Korniakt. */
+const lit=(...p)=>p.map(([x,y])=>`<rect x="${x}" y="${y}" width="2.6" height="4.2" rx=".6"/>`).join('');
+const skyline=()=>`<svg style="left:0;bottom:8px" width="100%" height="84" viewBox="0 0 390 84" preserveAspectRatio="xMidYMax slice">
+<path fill="#152A47" d="M0 84V56Q34 30 62 34L63 24H64.5L65 34Q100 42 130 62L390 58V84Z"/>
+<g fill="#24446F"><path d="M88 84V56H94V50Q94 34 112 32V26H116V32Q134 34 134 50V56H140V84Z"/><path d="M178 84V60H190V18H188V14H192V10H208V14H212V18H210V60H224V84Z"/><path d="M199.3 10V0H200.7V10Z"/><path d="M262 84V58L282 44V26H280Q281 18 287 15V6H288.5V15Q295 18 296 26H294V44L310 56V84Z"/><path d="M340 84V34H338L341 28Q342 20 348 17V9H349.3V17Q355 20 356 28L359 34H357V84Z"/></g>
+<path fill="#1D3860" d="M0 84V64L12 54L24 64V60L36 50L48 60V66L60 56L72 66V84ZM66 84V68L80 58L94 68V84ZM138 84V66L150 56L162 66V62L172 53L182 62V84ZM222 84V64L234 54L246 64V68L256 60L266 68V84ZM306 84V66L317 57L328 66V84ZM354 84V62L366 52L378 62V68L390 59V84Z"/>
+<g fill="none" stroke="#E9F1FB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M0 64L12 54L24 64M24 60L36 50L48 60M48 66L60 56L72 66M72 63.5L80 58L94 68M138 66L150 56L162 66M162 62L172 53L182 62M222 64L234 54L246 64M246 68L256 60L266 68M306 66L317 57L328 66M354 62L366 52L378 62M378 68L390 59"/><path d="M96 43Q101 33 114 32Q127 33 132 43M192 10H208M282 24Q283 18 287.8 16Q293 18 294 24M342 26Q343 20 348.6 18Q354 20 355 26"/></g>
+<circle cx="200" cy="27" r="4" fill="#F2C94C"/>
+<g fill="#F2C94C">${lit([10,68],[34,65],[41,72],[58,71],[78,72],[108,60],[116,60],[148,70],[153,70],[170,67],[195,40],[202,40],[195,52],[232,69],[238,75],[254,74],[286,34],[284,62],[290,62],[315,71],[346,42],[346,54],[364,67],[370,74])}</g></svg>
+<svg style="right:16px;top:6px" width="56" height="70" viewBox="-42 -42 84 105">${zvizda(0,0)}</svg>`;
+/* Case di piazza Rynok, in fondo all'elenco. */
+const rynok=()=>{let a='',x=4;for(const [w,t,c,k] of [[44,34,'#B8505A',0],[40,24,'#D9A84A',1],[48,30,'#4F8A74',0],[42,20,'#5C7FB8',1],[46,32,'#C7825A',0],[40,26,'#8A6BA3',1]]){
+  const m=x+w/2;a+=`<path fill="${c}" d="M${x} 96V${t+14}${k?`L${m} ${t-4}`:`H${x+7}V${t+5}H${x+14}V${t-3}H${x+w-14}V${t+5}H${x+w-7}V${t+14}`}H${x+w}${k?'':''}V96Z"/>`.replace(/L(\S+) (\S+)H(\S+)V96/,(q,u,v,z)=>`L${u} ${v}L${z} ${t+14}V96`);
+  a+=`<path fill="none" stroke="#F1F6FC" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" d="${k?`M${x+1} ${t+13}L${m} ${t-4}L${x+w-1} ${t+13}`:`M${x+1} ${t+13}H${x+6}M${x+8} ${t+4}H${x+13}M${x+15} ${t-4}H${x+w-15}M${x+w-13} ${t+4}H${x+w-8}M${x+w-6} ${t+13}H${x+w-1}`}"/>`;
+  for(let r=0;r<3;r++)for(let i=0;i<3;i++)a+=r===2&&i===1?`<path fill="#3A2430" d="M${m-4.5} 96V${84}Q${m} 78 ${m+4.5} 84V96Z"/>`:`<rect x="${x+w*(.2+.3*i)-3}" y="${t+21+r*(72-t)/3}" width="6" height="8.5" rx="1" fill="${(i+r+x)%3?'#FFE39A':'#2A3A55'}"/>`;
+  x+=w+1}
+  return `<svg class="foot" width="274" height="104" viewBox="0 0 274 104" aria-hidden="true">${a}<path d="M4 98.5H270" stroke="#F1F6FC" stroke-width="5" stroke-linecap="round"/></svg>`};
+
+/* Festone di carta lungo il bordo alto, e un albero della vita con due uccelli. */
+const lace=()=>{let a='';for(let i=0;i<9;i++)a+=`<g transform="translate(${i*46-12} 0)"><path fill-rule="evenodd" d="M0 0H46.5V14Q46 20 41 22Q38 34 23 40Q8 34 5 22Q0 20 0 14ZM23 7L17 15L23 23L29 15ZM8 7L5 11L8 15L11 11ZM38 7L35 11L38 15L41 11ZM12 21Q12 28 19 31Q18 24 12 21ZM34 21Q34 28 27 31Q28 24 34 21ZM23 27L21 31L23 35L25 31Z"/></g>`;
+  return `<svg style="left:0;top:0" width="390" height="42" viewBox="0 0 390 42" fill="${paper}">${a}</svg><svg style="right:18px;top:50px" width="50" height="50" viewBox="-13 -13 26 26" fill="${paper}">${rosette}</svg>`};
+const half='<path d="M.4 19H-3V100H.4Z"/><path d="M0 100H-20Q-18 92-3 91V78Q-22 80-34 66Q-18 62-3 72V58Q-20 58-29 45Q-14 42-3 52V38Q-14 36-20 25Q-8 24-3 32V20L-8 12L0 0Z"/><path d="M-32 60Q-44 60-50 50L-62 46L-51 43Q-46 36-39 42Q-34 47-26 40Q-25 54-32 60Z"/><circle cx="-24" cy="84" r="4"/><circle cx="-36" cy="32" r="3.5"/>';
+const holes='<path d="M-9 70Q-18 71-25 67Q-16 66-9 70ZM-9 50Q-17 50-22 47Q-14 46-9 50ZM-36 54Q-41 53-43 49Q-38 48-36 54Z"/><circle cx="-24" cy="84" r="1.5"/><circle cx="-47" cy="44.5" r="1"/>';
+const lifeTree=()=>`<svg class="foot" width="138" height="108" viewBox="-69 -2 138 108" aria-hidden="true">${[1,-1].map(s=>`<g transform="scale(${s} 1)"><g fill="${paper}">${half}</g><g fill="#0D1B2E">${holes}</g></g>`).join('')}<path fill="#0D1B2E" d="M0 8L-3 13L0 18L3 13Z"/></svg>`;
+
+const themes={
+  stella:{icon:star8,head:()=>hung(154,'<g class="small">'+strawStar(14,30)+'</g>'+thread(68,12)+zvizda(68,50)+pavuk(130,12)),foot:didukh},
+  paglia:{icon:strawIcon,head:()=>hung(154,'<g class="small">'+strawStar(12,46)+'</g>'+strawStar(136,34)+strawStar(38,24)+thread(86,6)+octa(86,6,22)+octa(64,32.4,9)+octa(108,32.4,9)+octa(86,58.8,11)+octa(75,72,5)+octa(97,72,5)+octa(86,85.2,5)),foot:didukh},
+  notte:{icon:star8,head:skyline,foot:rynok},
+  carta:{icon:paperIcon,head:lace,foot:lifeTree}};
+const cover=(s,n)=>s.icon==='star'?themes[S.decor].icon(n+5):svg(s.icon,n);
+
+function songsView(){
+  const m=+S.modes;
+  $('art').innerHTML=themes[S.decor].head();
+  $('list').innerHTML=songs.map((s,i)=>{const on=i===S.song,p=on&&S.playing;
+    return `<div class="song${on?' on':''}"><span class="cover">${cover(s,27)}</span><div><div class="t">${s.t[m]}</div>${[0,1,2].filter(k=>k!==m).map(k=>`<div class="l${k===1?' tr':''}">${s.t[k]}</div>`).join('')}<div class="meta"><b class="l${s.level}">${level[s.level]}</b>${s.sec?`<span>${svg('timer',12)}${clock(s.sec)}</span>`:''}<span>${s.lines} righe</span></div></div><button class="play" data-play="${i}" aria-label="${p?'Pausa':'Ascolta'} ${s.t[0]}">${svg(p?'pause':'play',20)}</button></div>`}).join('')+themes[S.decor].foot();
+  const s=songs[S.song]; $('mini').hidden=!s;
+  if(s)$('mini').innerHTML=`<i></i><div><span class="cover">${cover(s,20)}</span><p>${s.t[m]}<small>${s.sec?clock(Math.round(s.sec*.38))+' / '+clock(s.sec):'In ascolto'}</small></p><button class="play" data-play="${S.song}" aria-label="${S.playing?'Metti in pausa':'Riprendi'}">${svg(S.playing?'pause':'play',18)}</button><button id="close" aria-label="Chiudi">${svg('x',20)}</button></div>`;
+}
+function controls(){
+  for(const g of ['modes','decor','cards','count','fps'])for(const b of $(g).children)b.setAttribute('aria-pressed',b.dataset.v===S[g]);
+  for(const b of document.querySelectorAll('[data-tab]'))b.setAttribute('aria-pressed',b.dataset.tab===S.tab);
+  $('home').className=S.decor+(S.cards==='glass'?' glass':'');
+  $('home').hidden=S.tab!=='home';$('opts').hidden=S.tab!=='opts';
+  $('snow').setAttribute('aria-checked',S.snow);
+  $('run').textContent=S.run?'Ferma la neve':'Fai nevicare';
+}
+
+/* Tre sprite disegnati una volta sola, poi soltanto copiati a ogni fotogramma. */
+const dpr=Math.min(devicePixelRatio||1,3);
+function sprite(size,paint){const c=document.createElement('canvas');c.width=c.height=Math.ceil(size*dpr);const g=c.getContext('2d');g.scale(dpr,dpr);g.translate(size/2,size/2);paint(g,size/2);return c}
+const dot=soft=>(g,r)=>{const f=g.createRadialGradient(0,0,0,0,0,r);f.addColorStop(0,'#fff');f.addColorStop(soft,'#fff');f.addColorStop(1,'#fff0');g.fillStyle=f;g.fillRect(-r,-r,2*r,2*r)};
+const crystal=(g,r)=>{g.strokeStyle='#fff';g.lineCap='round';g.lineWidth=1.3;for(let i=0;i<6;i++){g.rotate(Math.PI/3);g.beginPath();g.moveTo(0,0);g.lineTo(0,-r+1);g.moveTo(-r*.3,-r*.82);g.lineTo(0,-r*.55);g.lineTo(r*.3,-r*.82);g.stroke()}};
+const kinds={
+  far:{img:sprite(8,dot(.3)),size:[3,4.5],speed:[16,24],sway:[5,10],alpha:[.35,.55]},
+  mid:{img:sprite(14,dot(.45)),size:[5.5,8],speed:[28,40],sway:[10,18],alpha:[.55,.8]},
+  near:{img:sprite(22,crystal),size:[14,20],speed:[42,58],sway:[16,28],alpha:[.65,.9]}};
+let seed=24;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647},pick=([a,b])=>a+(b-a)*rnd();
+/* Ogni sei fiocchi: uno vicino, due medi, tre lontani. */
+const flakes=Array.from({length:54},(_,i)=>{const kind=['near','far','mid','far','mid','far'][i%6],k=kinds[kind];
+  return{kind,x:rnd(),y:rnd(),size:pick(k.size),v:pick(k.speed),sway:pick(k.sway),a:pick(k.alpha),w:.5+rnd()*.6,p:rnd()*6.28,spin:(rnd()-.5)*.8}});
+
+const c=$('back'),g=c.getContext('2d');
+let W=0,H=0,clockT=20,last=0;
+function draw(){
+  g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,c.width,c.height);
+  if(!S.snow)return;
+  for(const f of flakes.slice(0,+S.count)){
+    const m=24;
+    const y=(f.y*(H+2*m)+f.v*clockT)%(H+2*m)-m, x=f.x*W+f.sway*Math.sin(f.w*clockT+f.p), a=f.kind==='near'?f.spin*clockT:0;
+    const cos=Math.cos(a)*dpr,sin=Math.sin(a)*dpr;
+    g.setTransform(cos,sin,-sin,cos,x*dpr,y*dpr);g.globalAlpha=f.a;
+    g.drawImage(kinds[f.kind].img,-f.size/2,-f.size/2,f.size,f.size);
+  }
+}
+function resize(){const r=$('home').getBoundingClientRect();if(!r.width)return;W=r.width;H=r.height;c.width=Math.round(W*dpr);c.height=Math.round(H*dpr);draw()}
+let raf=0;
+function tick(t){
+  raf=requestAnimationFrame(tick);
+  const gap=1000/S.fps; if(t-last<gap-3)return;
+  clockT+=Math.min(t-last,100)/1000; last=t; draw();
+}
+/* Nessun fotogramma richiesto quando la neve non si vede. */
+function sync(){cancelAnimationFrame(raf);raf=0;draw();if(S.run&&S.snow&&S.tab==='home'&&!document.hidden){last=performance.now();raf=requestAnimationFrame(tick)}}
+function update(){controls();sync()}
+
+for(const g of ['modes','decor','cards','count','fps'])$(g).onclick=e=>{const b=e.target.closest('button');if(!b)return;S[g]=b.dataset.v;if(g==='modes'||g==='decor')songsView();update()};
+for(const b of document.querySelectorAll('[data-tab]'))b.onclick=()=>{S.tab=b.dataset.tab;update()};
+$('snow').onclick=()=>{S.snow=!S.snow;update()};
+$('run').onclick=()=>{S.run=!S.run;if(S.run){S.snow=true;S.tab='home'}update()};
+$('home').addEventListener('click',e=>{if(e.target.closest('#close')){S.song=-1;S.playing=false;songsView();return}
+  const b=e.target.closest('[data-play]');if(!b)return;const i=+b.dataset.play;S.playing=i===S.song?!S.playing:true;S.song=i;songsView()});
+document.addEventListener('visibilitychange',sync);
+still.addEventListener('change',()=>{S.run=!still.matches;update()});
+const ro=new ResizeObserver(resize);ro.observe($('home'));
+songsView();update();
+}</script></body></html>

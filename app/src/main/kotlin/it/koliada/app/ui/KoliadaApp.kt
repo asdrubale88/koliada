@@ -5,8 +5,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -31,9 +34,11 @@ fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
         var playerOpen by rememberSaveable { mutableStateOf(false) }
         BackHandler(enabled = playerOpen) { playerOpen = false }
 
-        Box(Modifier.fillMaxSize().background(K.bg).safeDrawingPadding()) {
+        Box(Modifier.fillMaxSize().background(K.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))) {
+            // The library draws its decorations behind the status bar and keeps clear of it by itself.
+            val belowStatusBar = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
             if (playerOpen && ui.song != null) {
-                PlayerScreen(vm, ui, onBack = { playerOpen = false })
+                Box(belowStatusBar) { PlayerScreen(vm, ui, onBack = { playerOpen = false }) }
             } else {
                 Column(Modifier.fillMaxSize()) {
                     Box(Modifier.weight(1f)) {
@@ -43,7 +48,7 @@ fun KoliadaApp(vm: PlayerViewModel = viewModel()) {
                                 onOpen = { vm.open(it); playerOpen = true },
                                 onResume = { playerOpen = true },
                             )
-                        } else SettingsScreen(vm, ui)
+                        } else Box(belowStatusBar) { SettingsScreen(vm, ui) }
                     }
                     NavigationBar(containerColor = K.card) {
                         val colors = NavigationBarItemDefaults.colors(

@@ -7,6 +7,9 @@ import kotlinx.serialization.json.Json
 
 enum class Mode { ALL, CY, TR, IT }
 
+/** Christmas decorations of the library. */
+enum class Decor { NONE, STELLA, PAGLIA, NOTTE, CARTA }
+
 @Serializable
 data class Mark(
     val t: Long,
@@ -132,6 +135,14 @@ class Prefs(context: Context) {
     var textSize: Int
         get() = sp.getInt("textSize", 1)
         set(v) = sp.edit().putInt("textSize", v).apply()
+
+    var snow: Boolean
+        get() = sp.getBoolean("snow", true)
+        set(v) = sp.edit().putBoolean("snow", v).apply()
+
+    var decor: Decor
+        get() = runCatching { Decor.valueOf(sp.getString("decor", "NOTTE")!!) }.getOrDefault(Decor.NOTTE)
+        set(v) = sp.edit().putString("decor", v.name).apply()
 
     fun savedVideo(songId: String): String? = sp.getString("vid.$songId", null)
     fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()
