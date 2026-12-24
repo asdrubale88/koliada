@@ -11,14 +11,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -52,8 +50,8 @@ internal val Decor.style: DecorStyle
 internal fun HeaderArt(decor: Decor, top: Dp, modifier: Modifier = Modifier) {
     when (decor) {
         Decor.NONE -> Unit
-        Decor.STELLA -> Hanging(R.drawable.deco_stella, R.drawable.deco_stella_small, listOf(68, 130), 14, top, modifier)
-        Decor.PAGLIA -> Hanging(R.drawable.deco_paglia, R.drawable.deco_paglia_small, listOf(38, 86, 136), 12, top, modifier)
+        Decor.STELLA -> Hanging(R.drawable.deco_stella, R.drawable.deco_stella_small, top, modifier)
+        Decor.PAGLIA -> Hanging(R.drawable.deco_paglia, R.drawable.deco_paglia_small, top, modifier)
         Decor.NOTTE -> Box(modifier.fillMaxSize()) {
             Frieze(R.drawable.deco_notte, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), centered = true)
             Image(painterResource(R.drawable.deco_notte_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-16).dp, 2.dp).size(56.dp, 70.dp))
@@ -65,21 +63,17 @@ internal fun HeaderArt(decor: Decor, top: Dp, modifier: Modifier = Modifier) {
     }
 }
 
-/** Ornaments on threads. The threads go on up to the edge of the screen, behind the status bar. */
+/** Ornaments on threads, hung from the lower edge of the status bar so that they never cross its icons. */
 @Composable
-private fun Hanging(@DrawableRes art: Int, @DrawableRes small: Int, threads: List<Int>, smallThread: Int, top: Dp, modifier: Modifier) {
+private fun Hanging(@DrawableRes art: Int, @DrawableRes small: Int, top: Dp, modifier: Modifier) {
     BoxWithConstraints(modifier.fillMaxSize()) {
         // The outermost star would touch the title on a narrow screen or with large text.
         val roomy = maxWidth >= 355.dp && LocalDensity.current.fontScale <= 1.05f
-        val all = if (roomy) threads + smallThread else threads
-        Box(
-            Modifier.align(Alignment.TopEnd).padding(end = 8.dp).drawBehind {
-                all.forEach { x -> drawLine(Color(0xFF8A7A4A), Offset(x.dp.toPx(), 0f), Offset(x.dp.toPx(), top.toPx()), .8.dp.toPx()) }
-            }.padding(top = top),
-        ) {
-            Image(painterResource(art), null, Modifier.size(154.dp, 112.dp))
-            if (roomy) Image(painterResource(small), null, Modifier.size(154.dp, 112.dp))
-        }
+        // The ornaments may be a little taller than the header: they keep their size instead of shrinking into it.
+        val place = Modifier.align(Alignment.TopEnd).padding(top = top, end = 8.dp)
+            .wrapContentHeight(Alignment.Top, unbounded = true).size(154.dp, 112.dp)
+        Image(painterResource(art), null, place)
+        if (roomy) Image(painterResource(small), null, place)
     }
 }
 

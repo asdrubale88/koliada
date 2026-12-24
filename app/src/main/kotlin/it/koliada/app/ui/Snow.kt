@@ -5,6 +5,8 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Paint
+import android.graphics.RectF
 import android.os.PowerManager
 import androidx.compose.animation.core.withInfiniteAnimationFrameNanos
 import androidx.compose.foundation.Canvas
@@ -23,11 +25,12 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Density
@@ -111,7 +114,7 @@ internal suspend fun snowTicks(onTick: (Float) -> Unit) {
 @Composable
 fun Snow(modifier: Modifier = Modifier) {
     val density = LocalDensity.current
-    val sprites = remember(density.density) { Depth.entries.associateWith { sprite(it, density) } }
+    val sprites = remember(density.density) { Depth.entries.map { sprite(it, density).asAndroidBitmap() } }
     val snow = remember { flakes() }
     var time by remember { mutableFloatStateOf(20f) }
     val saving by powerSaving()
@@ -122,20 +125,30 @@ fun Snow(modifier: Modifier = Modifier) {
             if (ValueAnimator.areAnimatorsEnabled()) snowTicks { time += it }
         }
     }
+    // One paint and one rectangle for all the flakes: a frame allocates nothing and only copies the sprites.
+    val paint = remember { Paint(Paint.FILTER_BITMAP_FLAG) }
+    val box = remember { RectF() }
     Canvas(modifier.graphicsLayer { clip = true }) {
         val t = time
-        val w = size.width / this.density
-        val h = size.height / this.density
-        snow.forEach { f ->
-            val image = sprites.getValue(f.depth)
-            val x = f.x(t, w).dp.toPx()
-            val y = f.y(t, h).dp.toPx()
-            val k = f.size.dp.toPx() / image.width
-            withTransform({
-                translate(x, y)
-                rotate(f.angle(t), Offset.Zero)
-                scale(k, k, Offset.Zero)
-            }) { drawImage(image, Offset(-image.width / 2f, -image.height / 2f), alpha = f.alpha) }
+        val scale = this.density
+        val w = size.width / scale
+        val h = size.height / scale
+        val canvas = drawContext.canvas.nativeCanvas
+        for (i in snow.indices) {
+            val f = snow[i]
+            val x = f.x(t, w) * scale
+            val y = f.y(t, h) * scale
+            val half = f.size * scale / 2
+            if (y < -half || y > size.height + half) continue
+            paint.alpha = (f.alpha * 255).toInt()
+            box.set(x - half, y - half, x + half, y + half)
+            val image = sprites[f.depth.ordinal]
+            if (f.depth == Depth.NEAR) {
+                canvas.save()
+                canvas.rotate(f.angle(t), x, y)
+                canvas.drawBitmap(image, null, box, paint)
+                canvas.restore()
+            } else canvas.drawBitmap(image, null, box, paint)
         }
     }
 }
