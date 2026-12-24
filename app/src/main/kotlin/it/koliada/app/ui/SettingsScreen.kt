@@ -2,16 +2,29 @@ package it.koliada.app.ui
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import it.koliada.app.data.Decor
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.PlayerActions
+
+private val decorNames = listOf(
+    Decor.NOTTE to "Leopoli di notte",
+    Decor.STELLA to "Stella dei cantori",
+    Decor.PAGLIA to "Paglia",
+    Decor.CARTA to "Carta ritagliata",
+    Decor.NONE to "Nessuna",
+)
 
 @Composable
 fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
@@ -30,6 +43,31 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
         SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(top = 8.dp)) {
             listOf("Piccolo", "Medio", "Grande").forEachIndexed { i, label ->
                 SegmentedButton(ui.textSize == i, { vm.setTextSize(i) }, SegmentedButtonDefaults.itemShape(i, 3), icon = {}, colors = koliadaSegmentColors()) { Text(label) }
+            }
+        }
+        Spacer(Modifier.height(24.dp))
+        Text("Natale", color = K.gold, fontWeight = FontWeight.SemiBold)
+        Row(
+            Modifier.fillMaxWidth().toggleable(ui.snow, role = Role.Switch, onValueChange = vm::setSnow).padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text("Neve nella home", color = K.txt)
+                Text("Si ferma da sola con il risparmio energetico", color = K.mut, fontSize = 12.sp)
+            }
+            Switch(ui.snow, onCheckedChange = null)
+        }
+        Text("Decorazioni", color = K.txt, modifier = Modifier.padding(top = 8.dp))
+        Column(Modifier.selectableGroup()) {
+            decorNames.forEach { (d, name) ->
+                Row(
+                    Modifier.fillMaxWidth().selectable(ui.decor == d, role = Role.RadioButton) { vm.setDecor(d) }.heightIn(min = 44.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    RadioButton(ui.decor == d, onClick = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text(name, color = K.txt, fontSize = 15.sp)
+                }
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -56,6 +94,6 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada 0.5.0 · versione di prova", color = K.mut, fontSize = 12.sp)
+        Text("Koliada 0.6.0 · versione di prova", color = K.mut, fontSize = 12.sp)
     }
 }

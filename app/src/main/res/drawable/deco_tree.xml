@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cut paper tree of life. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="138dp"
+    android:height="108dp"
+    android:viewportWidth="138"
+    android:viewportHeight="108">
+    <group android:translateX="69" android:translateY="2">
+        <group android:scaleX="1" android:scaleY="1">
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M.4 19H-3V100H.4Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M0 100H-20Q-18 92-3 91V78Q-22 80-34 66Q-18 62-3 72V58Q-20 58-29 45Q-14 42-3 52V38Q-14 36-20 25Q-8 24-3 32V20L-8 12L0 0Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M-32 60Q-44 60-50 50L-62 46L-51 43Q-46 36-39 42Q-34 47-26 40Q-25 54-32 60Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M-28,84a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M-39.5,32a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0Z" />
+            <path android:fillColor="#FF0D1B2E"
+                android:pathData="M-9 70Q-18 71-25 67Q-16 66-9 70ZM-9 50Q-17 50-22 47Q-14 46-9 50ZM-36 54Q-41 53-43 49Q-38 48-36 54Z" />
+            <path android:fillColor="#FF0D1B2E"
+                android:pathData="M-25.5,84a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+            <path android:fillColor="#FF0D1B2E"
+                android:pathData="M-48,44.5a1,1 0 1,0 2,0a1,1 0 1,0 -2,0Z" />
+        </group>
+        <group android:scaleX="-1" android:scaleY="1">
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M.4 19H-3V100H.4Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M0 100H-20Q-18 92-3 91V78Q-22 80-34 66Q-18 62-3 72V58Q-20 58-29 45Q-14 42-3 52V38Q-14 36-20 25Q-8 24-3 32V20L-8 12L0 0Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M-32 60Q-44 60-50 50L-62 46L-51 43Q-46 36-39 42Q-34 47-26 40Q-25 54-32 60Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M-28,84a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z" />
+            <path android:fillColor="#FFF3EEE2"
+                android:pathData="M-39.5,32a3.5,3.5 0 1,0 7,0a3.5,3.5 0 1,0 -7,0Z" />
+            <path android:fillColor="#FF0D1B2E"
+                android:pathData="M-9 70Q-18 71-25 67Q-16 66-9 70ZM-9 50Q-17 50-22 47Q-14 46-9 50ZM-36 54Q-41 53-43 49Q-38 48-36 54Z" />
+            <path android:fillColor="#FF0D1B2E"
+                android:pathData="M-25.5,84a1.5,1.5 0 1,0 3,0a1.5,1.5 0 1,0 -3,0Z" />
+            <path android:fillColor="#FF0D1B2E"
+                android:pathData="M-48,44.5a1,1 0 1,0 2,0a1,1 0 1,0 -2,0Z" />
+        </group>
+        <path android:fillColor="#FF0D1B2E"
+            android:pathData="M0 8L-3 13L0 18L3 13Z" />
+    </group>
+</vector>

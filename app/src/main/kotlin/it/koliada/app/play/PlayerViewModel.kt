@@ -12,6 +12,7 @@ import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
+import it.koliada.app.data.Decor
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
 import it.koliada.app.data.applyWordMark
@@ -66,6 +67,8 @@ data class PlayerUi(
     val copyLine: Int? = null,
     val speed: Float = 1f,
     val titleMode: Mode = Mode.CY,
+    val snow: Boolean = true,
+    val decor: Decor = Decor.NOTTE,
     /** Space taken by the songs kept on the phone. */
     val cacheBytes: Long = 0,
 ) {
@@ -102,12 +105,15 @@ interface PlayerActions {
     fun playSong(song: Song)
     fun close()
     fun clearCache()
+    fun setSnow(v: Boolean)
+    fun setDecor(v: Decor)
 }
 
 class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     val prefs = Prefs(app)
     private val _ui = MutableStateFlow(
-        PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize, titleMode = prefs.titleMode),
+        PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, textSize = prefs.textSize, titleMode = prefs.titleMode,
+            snow = prefs.snow, decor = prefs.decor),
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
@@ -506,6 +512,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     override fun setMode(m: Mode) { prefs.mode = m; _ui.update { it.copy(mode = m) } }
     override fun setAccents(v: Boolean) { prefs.showAccents = v; _ui.update { it.copy(showAccents = v) } }
     override fun setTextSize(v: Int) { prefs.textSize = v; _ui.update { it.copy(textSize = v) } }
+
+    override fun setSnow(v: Boolean) { prefs.snow = v; _ui.update { it.copy(snow = v) } }
+    override fun setDecor(v: Decor) { prefs.decor = v; _ui.update { it.copy(decor = v) } }
 
     override fun onCleared() { controller?.release() }
 }

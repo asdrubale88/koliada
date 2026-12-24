@@ -7,6 +7,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -27,8 +28,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -37,6 +41,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
+import it.koliada.app.data.Decor
 import it.koliada.app.data.Mode
 import it.koliada.app.data.Song
 import it.koliada.app.data.Songs
@@ -48,27 +53,45 @@ import it.koliada.app.play.Status
 @Composable
 fun LibraryScreen(vm: PlayerActions, ui: PlayerUi, onOpen: (Song) -> Unit, onResume: () -> Unit) {
     val playing = ui.song?.takeIf { ui.status != Status.IDLE }
-    Column(Modifier.fillMaxSize()) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-            Text("Canti di Natale", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
-            Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
-        }
-        val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
-        SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
-            modes.forEachIndexed { i, (m, label) ->
-                SegmentedButton(
-                    selected = ui.titleMode == m, onClick = { vm.setTitleMode(m) },
-                    shape = SegmentedButtonDefaults.itemShape(i, modes.size),
-                    icon = {},
-                    colors = koliadaSegmentColors(),
-                ) { Text(label, fontSize = 13.sp, maxLines = 1) }
+    // The library reaches the top of the screen, so that the snow falls behind the status bar too.
+    val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
+    val style = ui.decor.style
+    Box(Modifier.fillMaxSize()) {
+        if (ui.snow) Snow(Modifier.fillMaxSize())
+        // With snow the screen is redrawn all the time. The content is kept as a ready image, redone only when it
+        // changes, so that a snow frame does not have to draw every text and card again.
+        val still = if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier
+        Column(Modifier.fillMaxSize().then(still)) {
+            Box(Modifier.fillMaxWidth()) {
+                HeaderArt(ui.decor, top, Modifier.matchParentSize())
+                Column(
+                    Modifier.padding(top = top).heightIn(min = style.minHeight).padding(horizontal = 16.dp, vertical = 12.dp)
+                        .padding(top = style.titleTop, bottom = style.titleBottom, end = style.titleEnd),
+                ) {
+                    Text("Canti di Natale", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
+                    Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
+                }
             }
+            val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 10.dp)) {
+                modes.forEachIndexed { i, (m, label) ->
+                    SegmentedButton(
+                        selected = ui.titleMode == m, onClick = { vm.setTitleMode(m) },
+                        shape = SegmentedButtonDefaults.itemShape(i, modes.size),
+                        icon = {},
+                        colors = koliadaSegmentColors(),
+                    ) { Text(label, fontSize = 13.sp, maxLines = 1) }
+                }
+            }
+            LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(Songs.all, key = { it.id }) { s -> SongRow(s, ui, playing?.id == s.id, onPlay = { vm.playSong(s) }) { onOpen(s) } }
+                style.foot?.let { foot ->
+                    item { Image(painterResource(foot), null, Modifier.fillMaxWidth().padding(top = 14.dp), alignment = Alignment.Center, contentScale = ContentScale.Inside) }
+                }
+                item { Spacer(Modifier.height(12.dp)) }
+            }
+            MiniPlayer(vm, ui, playing, onResume)
         }
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            items(Songs.all, key = { it.id }) { s -> SongRow(s, ui, playing?.id == s.id, onPlay = { vm.playSong(s) }) { onOpen(s) } }
-            item { Spacer(Modifier.height(12.dp)) }
-        }
-        MiniPlayer(vm, ui, playing, onResume)
     }
 }
 
@@ -81,11 +104,11 @@ private fun titleIn(s: Song, m: Mode, accents: Boolean) = when (m) {
 private fun clock(seconds: Long) = "%d:%02d".format(seconds / 60, seconds % 60)
 
 @Composable
-private fun Cover(s: Song, size: Int) {
+private fun Cover(s: Song, size: Int, decor: Decor) {
     Box(
         Modifier.size(size.dp).clip(RoundedCornerShape(10.dp)).background(Brush.verticalGradient(0.5f to Color(0xFF2F6FC0), 0.5f to K.gold)),
         contentAlignment = Alignment.Center,
-    ) { Ph(if (s.emoji == "tree") R.drawable.ph_tree_evergreen else R.drawable.ph_star_fill, tint = Color.White, size = (size / 2).dp) }
+    ) { Ph(if (s.emoji == "tree") R.drawable.ph_tree_evergreen else decor.style.star, tint = Color.White, size = (size / 2).dp) }
 }
 
 @Composable
@@ -105,10 +128,10 @@ private fun SongRow(s: Song, ui: PlayerUi, current: Boolean, onPlay: () -> Unit,
     val shape = RoundedCornerShape(14.dp)
     val edge by animateFloatAsState(if (current) 1f else 0f, tween(300), label = "edge")
     Row(
-        Modifier.fillMaxWidth().clip(shape).background(K.card).border(1.dp, K.gold.copy(alpha = edge), shape).clickable(onClick = onClick).padding(10.dp),
+        Modifier.fillMaxWidth().clip(shape).background(if (ui.snow) K.card.copy(alpha = .72f) else K.card).border(1.dp, K.gold.copy(alpha = edge), shape).clickable(onClick = onClick).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Cover(s, 54)
+        Cover(s, 54, ui.decor)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(titleIn(s, ui.titleMode, ui.showAccents), color = K.txt, fontWeight = FontWeight.Bold, fontSize = 16.sp)
@@ -178,7 +201,7 @@ private fun MiniPlayer(vm: PlayerActions, ui: PlayerUi, song: Song?, onResume: (
                 Box(Modifier.fillMaxWidth(progress).fillMaxHeight().background(K.gold))
             }
             Row(Modifier.padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Cover(s, 40)
+                Cover(s, 40, ui.decor)
                 Spacer(Modifier.width(10.dp))
                 Column(Modifier.weight(1f)) {
                     Text(titleIn(s, ui.titleMode, ui.showAccents), color = K.txt, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
