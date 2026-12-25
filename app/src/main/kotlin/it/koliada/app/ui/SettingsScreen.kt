@@ -17,7 +17,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import it.koliada.app.BuildConfig
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
@@ -25,6 +24,9 @@ import it.koliada.app.data.SongIcons
 import it.koliada.app.play.NEXT_AFTER_S
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.PlayerActions
+import it.koliada.app.update.NoUpdates
+import it.koliada.app.update.UpdateActions
+import it.koliada.app.update.UpdateUi
 
 private val decorNames = listOf(
     Decor.NOTTE to "Leopoli di notte",
@@ -35,7 +37,7 @@ private val decorNames = listOf(
 )
 
 @Composable
-fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
+fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp).padding(bottom = bottom)) {
         Text("Opzioni", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
         Spacer(Modifier.height(12.dp))
@@ -134,7 +136,7 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp) {
             TextButton(vm::clearCache, enabled = ui.cacheBytes > 0) { Text("Svuota") }
         }
         Spacer(Modifier.height(24.dp))
-        Text("Koliada ${BuildConfig.VERSION_NAME} · versione di prova", color = K.mut, fontSize = 12.sp)
+        UpdateOptions(update, updates, ui)
     }
 }
 
