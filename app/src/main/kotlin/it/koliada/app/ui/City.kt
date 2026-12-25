@@ -12,6 +12,7 @@ import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
+import kotlin.math.sqrt
 import kotlin.random.Random
 
 /*
@@ -86,11 +87,32 @@ internal class Carollers(var x: Float) {
     var step = 0f
     /** The goat of the group is dancing. */
     var dance = 0f
+    var speed = 0f; private set
+    /** Where each of them looks, from -1, left, to 1: the star bearer, the other two and the goat. */
+    val face = FloatArray(4) { 1f }
+    fun turning(i: Int) = abs(way - face[i]) > .05f
+
+    /** Goes on their [way] at [pace]. To turn back they slow down, and go round one after the other, the star first. */
+    fun walk(dt: Float, pace: Float) {
+        for (i in face.indices) face[i] += (way - face[i]).coerceIn(-TURNS[i] * dt, TURNS[i] * dt)
+        val wanted = way * pace * if (face[1] * way > 0) 1f else .25f
+        speed += (wanted - speed).coerceIn(-90 * dt, 90 * dt)
+        x += speed * dt
+        step += (abs(speed) * .42f + if (turning(3)) 6f else 0f) * dt
+    }
+
+    /** Goes to [to], slowing down before it. True once there. */
+    fun walkTo(dt: Float, to: Float, pace: Float): Boolean {
+        val d = to - x
+        if (abs(d) > 2) way = if (d < 0) -1 else 1
+        walk(dt, minOf(pace, sqrt(90 * abs(d))))
+        return abs(to - x) < 2 && abs(speed) < 20
+    }
+
+    private companion object { val TURNS = floatArrayOf(2.6f, 2.1f, 1.75f, 1.5f) }
 }
 
-internal class Cat(var house: Building) {
-    var x = house.middle
-    var y = house.top
+internal class Cat<H>(var house: H, var x: Float, var y: Float) {
     var way = 1
     var t = 0f
     var from: Pair<Float, Float>? = null
@@ -119,7 +141,7 @@ internal class City(seed: Long = Random.nextLong()) {
     var skaters = emptyList<Skater>(); private set
     var stalls = emptyList<Stall>(); private set
     var carollers = Carollers(0f); private set
-    lateinit var cat: Cat; private set
+    lateinit var cat: Cat<Building>; private set
     var tram: Tram? = null; private set
     var sled: Sled? = null; private set
     var snowman = 3; private set
@@ -224,7 +246,7 @@ internal class City(seed: Long = Random.nextLong()) {
         strings = emptyList()
         stalls = listOf(Stall(-28f, 0), Stall(0f, 1), Stall(28f, 2)).shuffled(r).mapIndexed { i, s -> Stall(-28f + 28 * i, s.color) }
         skaters = List(3) { Skater(it * 2.1f + rnd(0f, .5f), rnd(.7f, 1.05f), it) }
-        cat = Cat(built.filter { it.kind == Kind.HOUSE }.minBy { abs(it.middle - width / 2 - rnd(-90f, 90f)) })
+        cat = built.filter { it.kind == Kind.HOUSE }.minBy { abs(it.middle - width / 2 - rnd(-90f, 90f)) }.let { Cat(it, it.middle, it.top) }
         carollers = Carollers(width / 2 - 230).apply { step = 0f }
         if (seen > 0) camera = start()
         cameraSpeed = 0f
@@ -446,19 +468,14 @@ internal class City(seed: Long = Random.nextLong()) {
             if (r.nextFloat() < dt * 4) note(c.x + rnd(-22f, 22f), 74f)
             buildings.find { c.x in it }?.windows?.forEach { it.turn(true) }
             if (c.singing <= 0) c.goal = null
+            c.walk(dt, 0f)
         } else {
-            var pace = if (alone) 13f else 0f
-            c.goal?.let { goal ->
-                val d = goal - c.x
-                c.way = if (d < 0) -1 else 1
-                pace = 46f
-                if (abs(d) < 2) { c.singing = 3.6f; pace = 0f; buildings.find { c.x in it }?.let { it.hopSpeed += 2 } }
-            }
-            c.x += c.way * pace * dt
-            c.step += pace * dt * .42f
+            val goal = c.goal
+            if (goal == null) c.walk(dt, if (alone) 13f else 0f)
+            else if (c.walkTo(dt, goal, 46f)) { c.singing = 3.6f; buildings.find { c.x in it }?.let { it.hopSpeed += 2 } }
             // They stay about where the person is looking.
             if (c.goal == null) { if (c.x > minOf(width - 24, camera + seen + 45)) c.way = -1; if (c.x < maxOf(24f, camera - 45)) c.way = 1 }
-            if (pace > 0) buildings.find { c.x + c.way * 10 in it }?.windows?.forEach { if (!it.on && r.nextFloat() < dt * 5) it.turn(true) }
+            if (abs(c.speed) > 1) buildings.find { c.x + c.way * 10 in it }?.windows?.forEach { if (!it.on && r.nextFloat() < dt * 5) it.turn(true) }
         }
     }
 

@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import it.koliada.app.data.Prefs
 import it.koliada.app.data.Song
 import it.koliada.app.play.PlayerActions
 import androidx.lifecycle.Lifecycle
@@ -83,9 +84,14 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val city = remember { City() }
     val density = LocalDensity.current.density
     remember(city.plan) { scope.launch(Dispatchers.Default) { prepare(city, ui.star, density) } }
+    // So do the houses at the end of the songs, each time in one of three ways.
+    val context = LocalContext.current
+    val prefs = remember { Prefs(context) }
+    val row = remember { Rynok(prefs.nextRowIdea()) }
+    remember(row.houses) { scope.launch(Dispatchers.Default) { prepare(row, density) } }
     var away by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { away = true }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (away) { away = false; city.rebuild() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (away) { away = false; city.rebuild(); row.start(prefs.nextRowIdea()) } }
     opening.style = ui.opening
     opening.instant = !ui.calm || !ValueAnimator.areAnimatorsEnabled()
     val song = ui.song
@@ -118,7 +124,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
             Pages(tab, ui.calm, Modifier.fillMaxSize()) { page ->
                 if (page == 0) LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
-                    opening = opening, list = list, arriving = !arrived, bottom = room, city = city,
+                    opening = opening, list = list, arriving = !arrived, bottom = room, city = city, row = row,
                     notice = { UpdateCard(update, updates, ui) },
                 ) else Box(belowStatusBar) { SettingsScreen(vm, ui, room, update, updates) }
             }
