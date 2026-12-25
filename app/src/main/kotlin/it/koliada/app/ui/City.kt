@@ -5,6 +5,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.graphics.Path
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -108,6 +109,8 @@ internal class City(seed: Long = Random.nextLong()) {
     var tree = Tree(0f, 1f); private set
     /** The points between which the strings of lights hang. */
     var cords = emptyList<Pair<Float, Float>>(); private set
+    /** What is drawn between them. */
+    var strings = emptyList<Path>()
     var hills = 0f; private set
     val specks = mutableListOf<Speck>()
     val gifts = mutableListOf<Gift>()
@@ -147,7 +150,6 @@ internal class City(seed: Long = Random.nextLong()) {
     var camera = 0f; private set
     private var cameraSpeed = 0f
     private var held = false
-    private var hint = 3f
     var seen = 0f; private set
 
     private class Later(var t: Float, val run: () -> Unit)
@@ -156,7 +158,7 @@ internal class City(seed: Long = Random.nextLong()) {
     private var untilWindow = 0f
     private var untilTram = 5f
     private var untilSled = 12f
-    private var lastFrame = 0L
+    private var lastFrame = -1L
     private var left = 0f
     /** Whether the town still has to move after a touch, when it does not move by itself. */
     var awake by mutableStateOf(false); private set
@@ -219,13 +221,13 @@ internal class City(seed: Long = Random.nextLong()) {
         // Nothing tall in front of the tree, if it can be helped.
         var tries = 0
         do placeProps() while (++tries < 40 && props.any { it.prop != Prop.RINK && abs(it.x - tree.x) < it.prop.width / 2 + 9 })
+        strings = emptyList()
         stalls = listOf(Stall(-28f, 0), Stall(0f, 1), Stall(28f, 2)).shuffled(r).mapIndexed { i, s -> Stall(-28f + 28 * i, s.color) }
         skaters = List(3) { Skater(it * 2.1f + rnd(0f, .5f), rnd(.7f, 1.05f), it) }
         cat = Cat(built.filter { it.kind == Kind.HOUSE }.minBy { abs(it.middle - width / 2 - rnd(-90f, 90f)) })
         carollers = Carollers(width / 2 - 230).apply { step = 0f }
         if (seen > 0) camera = start()
         cameraSpeed = 0f
-        hint = 3f
     }
 
     private fun house(x: Float): Building {
@@ -288,21 +290,17 @@ internal class City(seed: Long = Random.nextLong()) {
         if (first) camera = start()
     }
 
-    /** Moves on by [dt]. While a screen gives way to another two views show the same town: only one of them moves it.
-     * [calm] is behind a text to read: there half of the frames are enough, unless somebody is playing with it. */
-    fun frame(dt: Float, alone: Boolean, calm: Boolean = false) {
-        val now = System.nanoTime()
-        if (now - lastFrame < 12_000_000) return
-        lastFrame = now
+    /** Moves on by [dt] at the frame [at]. While a screen gives way to another two views show the same town: only one of them moves it. */
+    fun frame(dt: Float, alone: Boolean, at: Long) {
+        if (at == lastFrame) return
+        lastFrame = at
         val touched = awake
         step(dt.coerceAtMost(.06f), alone)
-        ticks++
-        val walking = camera != drawnAt
-        drawnAt = camera
-        val even = ticks % 2 == 0
-        if (even || !calm || walking || touched) frames++
+        frames++
         // Lights that breathe do not need as many frames as what moves.
-        if (even || walking || touched || !calm && (sled != null || buildings.any { abs(it.hopSpeed) > .4f })) backFrames++
+        val moving = touched || camera != drawnAt || sled != null || buildings.any { abs(it.hopSpeed) > .08f }
+        if (moving || ++ticks % 3 == 0) backFrames++
+        drawnAt = camera
     }
 
     /** [alone]: it moves by itself; otherwise only what a touch has set off. */
@@ -324,8 +322,6 @@ internal class City(seed: Long = Random.nextLong()) {
         if (held || seen == 0f) return
         camera += cameraSpeed * dt
         cameraSpeed *= exp(-dt * 3)
-        // At first it sways a little: the town goes on beyond the edges.
-        if (hint > 0) { hint -= dt; camera += sin((3 - hint) / 3 * TAU) * 24 * dt }
         val last = (width - seen).coerceAtLeast(0f)
         if (camera < 0) camera += -camera * minOf(1f, dt * 9)
         if (camera > last) camera += (last - camera) * minOf(1f, dt * 9)
@@ -517,7 +513,7 @@ internal class City(seed: Long = Random.nextLong()) {
 
     private fun wake(seconds: Float) { left = seconds; awake = true }
 
-    fun hold() { held = true; cameraSpeed = 0f; hint = 0f }
+    fun hold() { held = true; cameraSpeed = 0f }
     fun pull(dx: Float) { camera -= dx; frames++; backFrames++ }
     fun release(speed: Float) { held = false; cameraSpeed = -speed.coerceIn(-1400f, 1400f); wake(4f) }
 

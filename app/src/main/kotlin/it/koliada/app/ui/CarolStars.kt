@@ -1,8 +1,6 @@
 package it.koliada.app.ui
 
 import android.graphics.Bitmap
-import android.graphics.Paint
-import android.graphics.RectF
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -104,14 +102,13 @@ internal class Glow(color: Color) {
     }.asAndroidBitmap()
 }
 
-private val glowPaint = Paint(Paint.FILTER_BITMAP_FLAG)
-private val glowBox = RectF()
-
 internal fun DrawScope.halo(glow: Glow, x: Float, y: Float, r: Float, alpha: Float) {
     if (alpha <= .01f) return
-    glowPaint.alpha = (alpha * 255).toInt().coerceAtMost(255)
-    glowBox.set(x - r, y - r, x + r, y + r)
-    drawContext.canvas.nativeCanvas.drawBitmap(glow.image, null, glowBox, glowPaint)
+    val tools = TOOLS.get()!!
+    tools.paint.alpha = (alpha * 255).toInt().coerceAtMost(255)
+    tools.paint.colorFilter = null
+    tools.box.set(x - r, y - r, x + r, y + r)
+    drawContext.canvas.nativeCanvas.drawBitmap(glow.image, null, tools.box, tools.paint)
 }
 
 private val candle = Glow(Color(0xFFFFCF5A))
@@ -243,6 +240,13 @@ private fun DrawScope.ribbons(star: CarolStar, speed: Float, time: Float, path: 
         path.cubicTo(x - 2, 28f, x + pull * .35f + 3, 34f, x * 1.35f + pull + sin(time * 3 + i) * 1.2f, RIBBON_END - 2 - abs(pull) * .35f - if (i % 3 == 0) 0 else 5)
         drawPath(path, color, style = Stroke(2.6f, cap = StrokeCap.Round))
     }
+}
+
+/** Paints ahead of time what the frames will copy: all of [star], and the small star of the carollers. */
+internal fun prepareStar(star: CarolStar, density: Float) {
+    wheels.getValue(star).forEach { it.sprite.prepare(density) }
+    hubs.getValue(star).prepare(density)
+    heads.getValue(star).prepare(density)
 }
 
 internal fun DrawScope.starHead(star: CarolStar, degrees: Float) = rotate(degrees, Offset.Zero) { copy(heads.getValue(star)) }
