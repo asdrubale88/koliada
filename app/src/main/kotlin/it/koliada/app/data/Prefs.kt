@@ -22,8 +22,8 @@ enum class SongIcons { SCENE, RICAMO }
 /** How the lights of the garland behave: one for each word sung, a trail running along them, or some flying away and back. */
 enum class Lights { WORDS, TRAIL, FIREFLIES }
 
-/** How the houses at the end of the songs come to life: carollers and bells, the twelve dishes of Christmas Eve, or eyes that look at the finger. */
-enum class RowIdea { CAROLS, SUPPER, CURIOUS }
+/** How the houses at the end of the songs come to life: carollers and bells, or the twelve dishes of Christmas Eve. */
+enum class RowIdea { CAROLS, SUPPER }
 
 /** The carollers' stars that take turns, in the order they come up when the star is touched. */
 enum class CarolStar {

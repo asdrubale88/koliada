@@ -15,10 +15,8 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import it.koliada.app.data.CarolStar
 import it.koliada.app.data.RowIdea
-import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.hypot
 import kotlin.math.sin
 
 /* How the row of houses of Rynok.kt looks. */
@@ -73,19 +71,16 @@ internal fun DrawScope.row(row: Rynok) {
         canvas.save()
         canvas.translate(h.middle, GROUND_Y)
         canvas.scale(1 + h.squash * .5f, 1 - h.squash)
-        canvas.skew(-h.lean, 0f)
         canvas.translate(-h.middle, -GROUND_Y)
-        house(h, row)
+        house(h)
         canvas.restore()
     }
     line(4f, 98.5f, 270f, 98.5f, white, 5f)
 }
 
-private fun DrawScope.house(h: RowHouse, row: Rynok) {
-    val curious = row.idea == RowIdea.CURIOUS
+private fun DrawScope.house(h: RowHouse) {
     copy(h.walls())
-    for ((k, p) in h.panes.withIndex()) {
-        if (curious && (k == 0 || k == 2)) continue
+    for (p in h.panes) {
         val l = maxOf(p.level, p.flash).coerceAtMost(1f)
         if (l > .02f) {
             halo(warm, p.x, p.y, 10 + 6 * p.flash, l * .5f)
@@ -93,42 +88,17 @@ private fun DrawScope.house(h: RowHouse, row: Rynok) {
         }
         if (p.open) for (s in 0..1) { val x = if (s == 0) p.x - 6 else p.x + 3.4f; box(x, p.y - 4.6f, 2.6f, 9.2f, china); box(x + .8f, p.y - 1.2f, 1f, 2.4f, scarlet) }
     }
-    if (curious) face(h, row) else {
-        val k = doorOpen(h)
-        halo(warm, h.middle, 88f, 18f, k)
-        curveFill(if (k > .05f) Color(0xFFFFD98A) else dark, h.middle)
-    }
+    val k = doorOpen(h)
+    halo(warm, h.middle, 88f, 18f, k)
+    door(if (k > .05f) Color(0xFFFFD98A) else dark, h.middle)
     copy(h.roof(), .12f + .88f * h.snow)
 }
 
 private fun doorOpen(h: RowHouse) = if (h.door <= 0) 0f else ease(minOf(1f, h.door * 3, (Rynok.DOOR_S - h.door) * 3))
 
-private fun DrawScope.curveFill(color: Color, m: Float) {
+private fun DrawScope.door(color: Color, m: Float) {
     box(m - 4.5f, 84f, 9f, 12f, color)
     drawArc(color, 180f, 180f, true, Offset(m - 4.5f, 80.8f), Size(9f, 6.6f))
-}
-
-/** Two windows are the eyes and the door is the mouth. */
-private fun DrawScope.face(h: RowHouse, row: Rynok) {
-    val o = h.surprise
-    if (o > .05f) { oval(h.middle, 88 - o, 4.6f + o * 1.4f, 3 + o * 4.5f, dark); oval(h.middle, 90f, 1 + 2.6f * o, 1.6f * o, Color(0xFFFF9FAE)) }
-    else drawArc(dark, 0f, 180f, true, Offset(h.middle - 4.6f, 85f), Size(9.2f, 6f))
-    for (k in 0..2 step 2) {
-        val p = h.panes[k]
-        val r = 5.4f + o * 1.2f
-        var dx = row.lookX - p.x
-        var dy = row.lookY - p.y
-        // With nobody there they look around.
-        if (row.looking <= 0) { dx = sin(row.time * .5f + h.i) * 30; dy = 8f }
-        val far = hypot(dx, dy).coerceAtLeast(1f)
-        val m = minOf(2.6f, far * .1f) / far
-        scale(1f, if (h.blink < 0) .12f else 1f, Offset(p.x, p.y)) {
-            disc(p.x, p.y, r, brightPane)
-            disc(p.x + dx * m, p.y + dy * m, 2.7f + o * .5f, Color(0xFF22304A))
-            disc(p.x + dx * m + 1, p.y + dy * m - 1, .8f, Color.White)
-        }
-    }
-    for (s in -1..1 step 2) oval(h.middle + s * h.width * .33f, h.panes[0].y + 10, 3f, 1.8f, Color(0x59FFB4B4))
 }
 
 private fun DrawScope.oval(x: Float, y: Float, rx: Float, ry: Float, color: Color) = drawOval(color, Offset(x - rx, y - ry), Size(2 * rx, 2 * ry))
@@ -136,11 +106,10 @@ private fun DrawScope.oval(x: Float, y: Float, rx: Float, ry: Float, color: Colo
 /** Who is in the street and on the roofs, and all that flies about. */
 internal fun DrawScope.rowFolk(row: Rynok, star: CarolStar) {
     val t = row.time
-    if (row.idea != RowIdea.SUPPER) cat(row.cat, t)
     when (row.idea) {
-        RowIdea.CURIOUS -> if (row.snowman > 0) translate(Rynok.SNOWMAN_X, -1f) { scale(.8f, Offset(0f, 103f)) { snowman(row.snowman, 0f, t) } }
         RowIdea.SUPPER -> candles(row)
         RowIdea.CAROLS -> {
+            cat(row.cat, t)
             for (h in row.houses) {
                 disc(h.middle, 114f, 1.8f, if (h.i in row.visited) yellow else Color(0xFF2B4466))
                 val k = doorOpen(h)

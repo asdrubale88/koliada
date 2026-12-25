@@ -84,7 +84,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val city = remember { City() }
     val density = LocalDensity.current.density
     remember(city.plan) { scope.launch(Dispatchers.Default) { prepare(city, ui.star, density) } }
-    // So do the houses at the end of the songs, each time in one of three ways.
+    // So do the houses at the end of the songs, each time in one of two ways.
     val context = LocalContext.current
     val prefs = remember { Prefs(context) }
     val row = remember { Rynok(prefs.nextRowIdea()) }

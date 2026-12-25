@@ -9,13 +9,12 @@ import it.koliada.app.data.RowIdea
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
-import kotlin.math.exp
 import kotlin.math.hypot
 import kotlin.math.sin
 import kotlin.random.Random
 
 /*
- * The six coloured houses at the end of the songs, and the three ways they come to life. As in City.kt there is only what
+ * The six coloured houses at the end of the songs, and the two ways they come to life. As in City.kt there is only what
  * happens here, in units of the drawing (274 wide, with the street at 96); how it looks is in RynokArt.kt.
  */
 
@@ -39,14 +38,9 @@ internal class RowHouse(val i: Int, val x: Float, val width: Float, val eave: Fl
     val panes = lit.mapIndexedNotNull { k, c -> if (k == 7) null else Pane(x + width * PLACES[k % 3], firstPane + floor * (k / 3) + 4.25f, c == '1') }
     var squash = 0f
     var squashSpeed = 0f
-    var lean = 0f
-    var leanSpeed = 0f
     var snow = 1f
     /** Seconds left with somebody at the door. */
     var door = 0f
-    /** Wide eyes and mouth, for the surprise. */
-    var surprise = 0f
-    var blink = 1f
     var walls: Sprite? = null
     var roof: Sprite? = null
 
@@ -75,12 +69,7 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
     var served: Served? = null; private set
     /** The first star of Christmas Eve is up by this much. */
     var star = 0f; private set
-    var snowman = 0; private set
     var time = 0f; private set
-    /** What the houses look at, while [looking] lasts. */
-    var lookX = 137f; private set
-    var lookY = 40f; private set
-    var looking = 0f; private set
 
     /** Somebody has touched them lately. */
     var awake by mutableStateOf(false); private set
@@ -92,8 +81,6 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
     private var lastFrame = 0L
 
     private var held: RowHouse? = null
-    private var fingerX = 0f
-    private var fromX = 0f
 
     /** Sounds the bell of a house. */
     var onNote: (Int) -> Unit = {}
@@ -113,13 +100,12 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
             RowHouse(2, 90f, 48f, 44f, true, 2, 51f, 14f, "011110101"), RowHouse(3, 139f, 42f, 34f, false, 3, 41f, 17.333f, "110101001"),
             RowHouse(4, 182f, 46f, 46f, true, 4, 53f, 13.333f, "101011100"), RowHouse(5, 229f, 40f, 40f, false, 5, 47f, 15.333f, "110101001"),
         )
-        houses.forEach { it.blink = rnd(1f, 5f) }
         specks.clear(); balls.clear(); visited.clear(); found.clear()
         cat = houses[3].let { Cat(it, it.middle, it.top) }
         carollers = Carollers(-26f)
         host = null; guests = null; served = null; held = null
         gave = false; called = false; heard = false
-        wait = 1.5f; star = 0f; snowman = 0; tuneEnd = 0
+        wait = 1.5f; star = 0f; tuneEnd = 0
         frames++; backFrames++
     }
 
@@ -134,7 +120,7 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         frames++
         ticks++
         // Lights that only fade do not need as many frames as what moves.
-        if (idea == RowIdea.CURIOUS || awake || ticks % 3 == 0 || houses.any { abs(it.squashSpeed) > .02f || it.door > 0 }) backFrames++
+        if (awake || ticks % 3 == 0 || houses.any { abs(it.squashSpeed) > .02f || it.door > 0 }) backFrames++
     }
 
     /** [alone]: they move by themselves; otherwise only what a touch has set off. */
@@ -142,9 +128,8 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         time += dt
         left -= dt
         if (left <= 0 && held == null) awake = false
-        looking = maxOf(0f, looking - dt)
         moveHouses(dt, alone)
-        if (idea != RowIdea.SUPPER) moveCat(dt, alone)
+        if (idea == RowIdea.CAROLS) moveCat(dt, alone)
         moveSpecks(dt)
         served?.let { it.t += dt; if (it.t > SERVED_S) served = null }
         if (star > 0) { star = minOf(1f, star + dt * .5f); if (star == 1f && r.nextFloat() < dt * 5) gold(STAR_X + rnd(-14f, 14f), STAR_Y + rnd(-14f, 14f), 1) }
@@ -152,24 +137,11 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
     }
 
     private fun moveHouses(dt: Float, alone: Boolean) {
-        val h0 = held.takeIf { idea == RowIdea.CURIOUS }
         for (h in houses) {
-            var squash = 0f
-            var lean = 0f
-            if (h0 != null) {
-                val pull = fingerX - fromX
-                // The others lean a little too, the nearer the more.
-                if (h === h0) { squash = .2f; lean = (pull / 110).coerceIn(-.26f, .26f) } else lean = (pull / 130).coerceIn(-.2f, .2f) * exp(-abs(h.i - h0.i) * .6f)
-            }
-            h.squashSpeed += ((squash - h.squash) * 190 - h.squashSpeed * 8) * dt
+            h.squashSpeed += (-h.squash * 190 - h.squashSpeed * 8) * dt
             h.squash += h.squashSpeed * dt
-            h.leanSpeed += ((lean - h.lean) * 130 - h.leanSpeed * 6) * dt
-            h.lean += h.leanSpeed * dt
             h.snow = minOf(1f, h.snow + dt * .14f)
-            h.surprise = maxOf(0f, h.surprise - dt * 1.4f)
             h.door = maxOf(0f, h.door - dt)
-            h.blink -= dt
-            if (h.blink < -.16f) h.blink = rnd(1.5f, 6f)
             for (p in h.panes) { p.flash = maxOf(0f, p.flash - dt * 2); p.level += ((if (p.on) 1f else 0f) - p.level) * minOf(1f, dt * 9) }
         }
         if (!alone) return
@@ -187,7 +159,7 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         c.t += dt
         val from = c.from
         if (from == null) {
-            c.x = h.middle + h.lean * (GROUND_Y - h.top)
+            c.x = h.middle
             c.y = h.top + h.squash * (GROUND_Y - h.top)
             if (c.t > 7 && alone) leap()
             return
@@ -227,7 +199,6 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
             if (b.t < 1) continue
             balls.removeAt(i)
             b.target.squashSpeed += 4
-            b.target.surprise = 1f
             shed(b.target)
             b.target.panes.forEach { it.on = true }
         }
@@ -326,14 +297,9 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
 
     private fun houseAt(x: Float, y: Float) = if (y > GROUND_Y + 3) null else houses.find { x >= it.x - .5f && x <= it.x + it.width + .5f && y > it.top - 10 }
 
-    fun look(x: Float, y: Float) { lookX = x; lookY = y; looking = 3f }
-
     fun press(x: Float, y: Float) {
         awake = true
         left = 9f
-        look(x, y)
-        fingerX = x
-        fromX = x
         val h = houseAt(x, y)
         held = h
         if (idea == RowIdea.CAROLS && y > 74 && abs(x - carollers.x) < 24) {
@@ -343,10 +309,9 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
             held = null
             return
         }
-        if (idea != RowIdea.SUPPER && cat.from == null && hypot(x - cat.x, y - cat.y + 6) < 11) { leap(); heart(cat.x, cat.y - 12); held = null; return }
-        if (h == null) { if (y >= GROUND_Y - 2) throwSnow(x) else gold(x, y, 7); return }
+        if (idea == RowIdea.CAROLS && cat.from == null && hypot(x - cat.x, y - cat.y + 6) < 11) { leap(); heart(cat.x, cat.y - 12); held = null; return }
+        if (h == null) { if (y >= GROUND_Y - 2) balls += RowBall(x, houses.random(r)) else gold(x, y, 7); return }
         when (idea) {
-            RowIdea.CURIOUS -> { h.squashSpeed += 4.5f; h.surprise = 1f; shed(h); if (r.nextBoolean()) heart(h.middle, h.top - 6) }
             RowIdea.SUPPER -> serve(h, x, y)
             RowIdea.CAROLS -> { call(h); if (r.nextFloat() < .4f) shed(h) }
         }
@@ -354,8 +319,6 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
 
     /** Sliding over the houses plays them one after the other. */
     fun slide(x: Float, y: Float) {
-        look(x, y)
-        fingerX = x
         left = 9f
         if (idea != RowIdea.CAROLS) return
         val h = houseAt(x, y) ?: return
@@ -363,11 +326,6 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
     }
 
     fun release() { held = null }
-
-    private fun throwSnow(x: Float) {
-        if (idea == RowIdea.CURIOUS && snowman < 4) { snowman++; repeat(8) { specks += Speck(Bit.SNOW, SNOWMAN_X + rnd(-6f, 6f), 100f, rnd(-16f, 16f), rnd(-26f, -6f), .8f, 1.4f) } }
-        balls += RowBall(x, houses.random(r))
-    }
 
     /** Behind every window there is one of the twelve dishes of Christmas Eve. With the last one the first star comes up. */
     private fun serve(h: RowHouse, x: Float, y: Float) {
@@ -388,7 +346,6 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         const val DISHES = 12
         const val SERVED_S = 2.8f
         const val DOOR_S = 2.4f
-        const val SNOWMAN_X = 262f
         const val STAR_X = 137f
         const val STAR_Y = -9f
         /** The beginning of «Щедрик»: which bell and how many seconds. */

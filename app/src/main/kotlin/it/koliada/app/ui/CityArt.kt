@@ -731,7 +731,7 @@ private fun DrawScope.rink(city: City) = translate(0f, 100f) {
 /** As it is with one, two, three or four touches. */
 private val snowmen = List(4) { made ->
     val pieces = made + 1
-    Sprite(-12f, -34f, 24f, 36f, 1.4f) {
+    Sprite(-12f, -34f, 24f, 36f) {
         if (pieces >= 1) { disc(0f, -6f, 7f, Color.White); disc(2f, -4.5f, 5f, Color(0xFF6F8FBE), .25f) }
         if (pieces >= 2) disc(0f, -16f, 5.2f, Color.White)
         if (pieces >= 3) {
@@ -752,7 +752,7 @@ private val snowmen = List(4) { made ->
     }
 }
 
-internal fun DrawScope.snowman(pieces: Int, hop: Float, t: Float) = translate(0f, 103 - abs(sin(hop * 4 * PI.toFloat())) * 3) {
+private fun DrawScope.snowman(pieces: Int, hop: Float, t: Float) = translate(0f, 103 - abs(sin(hop * 4 * PI.toFloat())) * 3) {
     copy(snowmen[pieces - 1])
     if (pieces >= 3) line(5f, -17f, 10f, -22 - if (hop > 0) sin(t * 18) * 4 else 0f, wood, 1.1f)
 }

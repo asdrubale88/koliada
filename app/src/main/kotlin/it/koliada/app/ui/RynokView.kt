@@ -103,7 +103,6 @@ internal fun Modifier.rowRoom(row: Rynok, animated: Boolean): Modifier = layout 
         var at = down.position
         var moved = Offset.Zero
         var pressed = false
-        row.look(at.inX(), at.inY())
         // Whoever only scrolls must not set off anything: it waits to see if the finger stays.
         val still = withTimeoutOrNull(HOLD_MS) {
             while (true) {

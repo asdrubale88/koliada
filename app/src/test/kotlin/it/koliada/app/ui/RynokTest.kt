@@ -49,7 +49,6 @@ class RynokTest {
     }
 
     @Test fun pictures() {
-        sheet("rynok-curious", listOf({ run(3f) }, { press(110f, 70f); run(.1f) }, { slide(150f, 70f); run(.5f) }, { release(); repeat(4) { press(262f, 104f); release() }; run(.35f) }), Rynok(RowIdea.CURIOUS, 1))
         sheet("rynok-supper", (0 until 12).map<Int, Rynok.() -> Unit> { i -> { press(20f + i * 21, 70f); release(); run(1.2f) } } + listOf({ run(4f) }), Rynok(RowIdea.SUPPER, 2))
         // They turn back at the third picture.
         sheet("rynok-carols", listOf<Rynok.() -> Unit>({ press(160f, 70f); release(); run(4f) }, { press(20f, 70f); release(); run(.25f) }) + List(6) { { run(.2f) } } + listOf({ run(5.2f) }, { run(1.2f) }), Rynok(RowIdea.CAROLS, 3))
@@ -140,7 +139,7 @@ class RynokTest {
                 if (it % 40 == 0) { row.press(r.nextFloat() * 300 - 10, r.nextFloat() * 150 - 30); if (r.nextBoolean()) row.release() }
                 row.slide(r.nextFloat() * 300, r.nextFloat() * 100)
                 row.step(r.nextFloat() * .06f)
-                for (h in row.houses) assertTrue("squash ${h.squash}", h.squash in -1f.. .8f && abs(h.lean) < 1)
+                for (h in row.houses) assertTrue("squash ${h.squash}", h.squash in -1f.. .8f)
                 assertTrue(row.specks.size < 1500)
                 assertTrue(row.carollers.x in -60f..300f)
             }
@@ -149,7 +148,7 @@ class RynokTest {
 
     @Test fun anotherIdeaAtEveryOpening() {
         val prefs = Prefs(ApplicationProvider.getApplicationContext())
-        assertEquals(RowIdea.entries + RowIdea.entries, List(6) { prefs.nextRowIdea() })
+        assertEquals(RowIdea.entries + RowIdea.entries, List(4) { prefs.nextRowIdea() })
     }
 
     @Test fun aBellRisesAndDiesOut() {
