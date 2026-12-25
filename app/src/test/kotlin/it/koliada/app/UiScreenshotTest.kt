@@ -913,4 +913,18 @@ class UiScreenshotTest {
         val later = rule.onNodeWithText("Più tardi").getUnclippedBoundsInRoot()
         assertTrue("$later", later.bottom < 640.dp)
     }
+
+    /** Dropping, it never goes past its place: the page would show above it. */
+    @Test fun theDrawerStopsAtTheTop() {
+        var offers = 0
+        val updates = object : UpdateActions { override fun offer() = offers++ == 0 }
+        val state = ready.copy(song = null, status = Status.IDLE, isPlaying = false, snow = false)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { KoliadaTheme { KoliadaScreens(Fake({ state }) {}, state, UpdateUi(Step.AVAILABLE, Release("99.0.0", listOf("Novità: tante."), "", 13_629_976, "")), updates) {} } }
+        val tops = List(150) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.onAllNodesWithText("NUOVA VERSIONE").fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
+        }.filterNotNull()
+        assertTrue("$tops", tops.size > 20 && tops.first() < tops.last() && tops.max() <= tops.last() + .5f)
+    }
 }

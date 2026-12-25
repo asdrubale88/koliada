@@ -103,7 +103,8 @@ internal fun UpdateDrawer(open: Boolean, update: UpdateUi, actions: UpdateAction
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
         AnimatedVisibility(
             shown,
-            enter = if (ui.calm) slideInVertically(spring(.8f, Spring.StiffnessMediumLow)) { -it } else EnterTransition.None,
+            // Without a bounce: past its place it would leave a gap at the top of the screen.
+            enter = if (ui.calm) slideInVertically(spring(Spring.DampingRatioNoBouncy, Spring.StiffnessMediumLow)) { -it } else EnterTransition.None,
             exit = if (ui.calm) slideOutVertically(tween(250)) { -it } else ExitTransition.None,
         ) {
             // Kept while it slides away.
