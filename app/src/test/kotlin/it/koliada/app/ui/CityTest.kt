@@ -154,6 +154,21 @@ class CityTest {
         assertTrue(c.camera > at + 60)
     }
 
+    /** Behind a text the people move at every frame, and the houses hop with half of them. */
+    @Test fun theHousesOfASongAreDrawnLess() {
+        fun drawn(behindText: Boolean): Pair<Int, Int> {
+            val c = City(6)
+            c.show(411f)
+            c.dancing = true
+            repeat(600) { if (it % 25 == 0) c.beat(it % 100 == 0); c.frame(1 / 60f, true, it.toLong(), behindText) }
+            return c.frames to c.backFrames
+        }
+        val (people, houses) = drawn(true)
+        assertEquals(600, people)
+        assertTrue("$houses", houses in 150..300)
+        assertTrue(drawn(false).second > houses * 1.6f)
+    }
+
     /** What is painted in the background is what the frames copy, even while they are already copying it. */
     @Test fun paintedAheadOfTime() {
         val c = City(9)

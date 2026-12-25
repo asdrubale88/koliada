@@ -290,16 +290,22 @@ internal class City(seed: Long = Random.nextLong()) {
         if (first) camera = start()
     }
 
-    /** Moves on by [dt] at the frame [at]. While a screen gives way to another two views show the same town: only one of them moves it. */
-    fun frame(dt: Float, alone: Boolean, at: Long) {
+    /** Moves on by [dt] at the frame [at]. While a screen gives way to another two views show the same town: only one of them moves it.
+     * [behindText]: in a song the houses hop at every word, and half of the frames are enough for them there, unless somebody is playing with the town. */
+    fun frame(dt: Float, alone: Boolean, at: Long, behindText: Boolean = false) {
         if (at == lastFrame) return
         lastFrame = at
         val touched = awake
         step(dt.coerceAtMost(.06f), alone)
         frames++
         // Lights that breathe do not need as many frames as what moves.
-        val moving = touched || camera != drawnAt || sled != null || buildings.any { abs(it.hopSpeed) > .08f }
-        if (moving || ++ticks % 3 == 0) backFrames++
+        ticks++
+        val every = when {
+            touched || camera != drawnAt -> 1
+            buildings.any { abs(it.hopSpeed) > HOP_SEEN } || !behindText && sled != null -> if (behindText) 2 else 1
+            else -> if (behindText) 4 else 3
+        }
+        if (ticks % every == 0) backFrames++
         drawnAt = camera
     }
 
@@ -604,6 +610,8 @@ internal class City(seed: Long = Random.nextLong()) {
 
     internal companion object {
         const val HOUSE_COLORS = 7
+        /** Slower than this, a house moves by less than half a pixel in a frame. */
+        const val HOP_SEEN = .2f
         const val VISIT_S = 3.2f
         const val SPIDER_S = 3.6f
         const val VERTEP_S = 4.5f

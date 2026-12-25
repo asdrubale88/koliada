@@ -110,7 +110,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
         val belowStatusBar = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         // The same snow goes on falling while the screens change.
         val snow by animateFloatAsState(if (ui.snow && (inSong || tab == 0)) 1f else 0f, if (ui.calm) tween(250) else snap(), label = "snow")
-        if (snow > 0f) Snow(Modifier.fillMaxSize().graphicsLayer { alpha = snow }, smooth = ui.lively) {
+        if (snow > 0f) Snow(Modifier.fillMaxSize().graphicsLayer { alpha = snow }, smooth = ui.lively && !inSong) {
             if (inSong) opening.textTop + (1 - opening.progress) * far else Float.POSITIVE_INFINITY
         }
         if (!inSong || opening.busy) Box(Modifier.fillMaxSize().libraryLayer(opening, inSong)) {
