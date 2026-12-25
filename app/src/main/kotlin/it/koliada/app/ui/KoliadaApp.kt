@@ -23,7 +23,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import it.koliada.app.data.Prefs
 import it.koliada.app.data.Song
 import it.koliada.app.play.PlayerActions
 import androidx.lifecycle.Lifecycle
@@ -87,14 +86,12 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     TownScenes(city, ui, sound, home = tab == 0, inSong = ui.song != null && (opening.open || opening.busy))
     val density = LocalDensity.current.density
     remember(city.plan) { scope.launch(Dispatchers.Default) { prepare(city, ui.star, density) } }
-    // So do the houses at the end of the songs, each time in one of two ways.
-    val context = LocalContext.current
-    val prefs = remember { Prefs(context) }
-    val row = remember { Rynok(prefs.nextRowIdea()) }
+    // So do the houses at the end of the songs.
+    val row = remember { Rynok() }
     remember(row.houses) { scope.launch(Dispatchers.Default) { prepare(row, density) } }
     var away by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { away = true }
-    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (away) { away = false; city.rebuild(); row.start(prefs.nextRowIdea()) } }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (away) { away = false; city.rebuild(); row.start() } }
     opening.style = ui.opening
     opening.instant = !ui.calm || !ValueAnimator.areAnimatorsEnabled()
     val song = ui.song
