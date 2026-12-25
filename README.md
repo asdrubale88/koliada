@@ -18,7 +18,9 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Neve e decorazioni natalizie nella libreria e dentro i canti (Leopoli di notte, stella dei cantori, paglia, carta ritagliata), da scegliere o spegnere in «Opzioni».
 - Ogni canto ha la sua icona, con un soggetto preso dal testo, in due serie: «Scene» (predefinita) e «Ricamo», da scegliere in «Opzioni».
 - Animazioni leggere: il canto si apre dalla barra compatta in tre modi (anche tirandola con il dito), e bottoni e pagine si muovono. Si scelgono o si spengono in «Opzioni».
-- La stella e gli altri ornamenti appesi oscillano se li si tocca. In basso, una barra sospesa con una pillola «liquida» per passare tra canti e opzioni.
+- Una città viva sotto la neve, disposta in modo diverso a ogni apertura: finestre che si accendono, mercatino, pista, tram, gatto, cantori, san Nicola in slitta e un cielo che segue l'ora. Si passeggia trascinandola, e ogni cosa toccata risponde (il ragno d'oro dell'albero, la rondine di «Щедрик», il vertep, il didukh…).
+- La stella dei cantori gira sul suo perno; toccandola si lancia e diventa la successiva di sei stelle. Le lucine dei canti si accendono a parole, a scia o come lucciole: si sceglie nel menù ☰.
+- Gli ornamenti appesi oscillano se li si tocca. In basso, una barra sospesa con una pillola «liquida» per passare tra canti e opzioni.
 - Sincronizzazione testo/audio: ogni canto ha già i tempi di ogni parola per il suo video predefinito, ricavati dall'audio (vedi [tools/align](tools/align/README.md)). Si può sempre rifare a mano («Sincronizza», tocca ogni riga quando inizia): i tempi registrati sono salvati per canto e video e prevalgono su quelli dell'app.
 
 I mockup di partenza sono in `mockups/index.html`.

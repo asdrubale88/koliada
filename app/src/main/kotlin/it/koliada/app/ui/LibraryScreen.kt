@@ -56,6 +56,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.R
+import it.koliada.app.data.Decor
 import it.koliada.app.data.Mode
 import it.koliada.app.data.Song
 import it.koliada.app.data.Songs
@@ -75,6 +76,7 @@ internal fun LibraryScreen(
     arriving: Boolean = false,
     /** Taken at the foot of the screen by the bar floating there: the list goes on behind it. */
     bottom: Dp = 0.dp,
+    city: City = remember { City() },
 ) {
     val playing = ui.song?.takeIf { ui.status != Status.IDLE }
     // The library reaches the top of the screen, so that the snow falls behind the status bar too.
@@ -88,36 +90,44 @@ internal fun LibraryScreen(
         // With snow the screen is redrawn all the time. The content is kept as a ready image, redone only when it
         // changes, so that a snow frame does not have to draw every text and card again.
         val still = if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier
-        Column(Modifier.fillMaxSize().then(still)) {
-            Box(Modifier.fillMaxWidth()) {
+        Column(Modifier.fillMaxSize()) {
+            val town = ui.decor == Decor.NOTTE
+            Box(Modifier.fillMaxWidth().cityTouch(city, town && ui.calm, CITY_FOOT.dp, moonTop = top)) {
+                // What moves all the time stays out of the ready images.
+                if (town) { CityView(city, ui, Modifier.matchParentSize(), top = top); CityBeat(city, ui) }
                 HeaderArt(ui.decor, top, Modifier.matchParentSize(), swing)
+                ui.decor.starPlace?.let { at ->
+                    SpinningStar(ui.star, ui.calm, ui.lively, vm::setStar, at.radius, at.thread, swing, Modifier.align(Alignment.TopEnd).padding(top = top, end = at.end))
+                }
                 Column(
                     Modifier.padding(top = top).heightIn(min = style.minHeight).padding(horizontal = 16.dp, vertical = 12.dp)
-                        .padding(top = style.titleTop, bottom = style.titleBottom, end = style.titleEnd),
+                        .padding(top = style.titleTop, bottom = style.titleBottom, end = style.titleEnd).then(still),
                 ) {
                     Text("Canti di Natale", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
                     Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
                 }
             }
             val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
-            Segments(modes, ui.titleMode, vm::setTitleMode, ui.calm, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp), 13.sp)
-            var mini by remember { mutableIntStateOf(0) }
-            Box(Modifier.weight(1f)) {
-                LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + with(LocalDensity.current) { mini.toDp() }), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    itemsIndexed(Songs.all, key = { _, s -> s.id }) { i, s ->
-                        val rise = Modifier.graphicsLayer {
-                            val q = ease((arrival.value - i.coerceAtMost(7) * .08f) / .44f)
-                            alpha = q
-                            translationY = 36.dp.toPx() * (1 - q)
+            Column(Modifier.weight(1f).then(still)) {
+                Segments(modes, ui.titleMode, vm::setTitleMode, ui.calm, Modifier.padding(horizontal = 16.dp).padding(top = if (town) 10.dp else 0.dp, bottom = 10.dp), 13.sp)
+                var mini by remember { mutableIntStateOf(0) }
+                Box(Modifier.weight(1f)) {
+                    LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + with(LocalDensity.current) { mini.toDp() }), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        itemsIndexed(Songs.all, key = { _, s -> s.id }) { i, s ->
+                            val rise = Modifier.graphicsLayer {
+                                val q = ease((arrival.value - i.coerceAtMost(7) * .08f) / .44f)
+                                alpha = q
+                                translationY = 36.dp.toPx() * (1 - q)
+                            }
+                            SongRow(s, ui, playing?.id == s.id, opening, rise, onPlay = { vm.playSong(s) }) { onOpen(s) }
                         }
-                        SongRow(s, ui, playing?.id == s.id, opening, rise, onPlay = { vm.playSong(s) }) { onOpen(s) }
+                        style.foot?.let { foot ->
+                            item { Image(painterResource(foot), null, Modifier.fillMaxWidth().padding(top = 14.dp), alignment = Alignment.Center, contentScale = ContentScale.Inside) }
+                        }
+                        item { Spacer(Modifier.height(12.dp)) }
                     }
-                    style.foot?.let { foot ->
-                        item { Image(painterResource(foot), null, Modifier.fillMaxWidth().padding(top = 14.dp), alignment = Alignment.Center, contentScale = ContentScale.Inside) }
-                    }
-                    item { Spacer(Modifier.height(12.dp)) }
+                    Box(Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).onSizeChanged { mini = it.height }) { MiniPlayer(vm, ui, playing, opening, onResume) }
                 }
-                Box(Modifier.align(Alignment.BottomCenter).padding(bottom = bottom).onSizeChanged { mini = it.height }) { MiniPlayer(vm, ui, playing, opening, onResume) }
             }
         }
     }

@@ -46,8 +46,8 @@ class SwingTest {
         return IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) }
     }
 
-    /** The picture is 154 dp wide and ends 8 dp from the edge; the star hangs at 68. */
-    private fun tapStar() = rule.onNodeWithTag("header").performTouchInput { click(Offset((411 - 8 - 154 + 85).dp.toPx(), 55.dp.toPx())) }
+    /** The picture is 154 dp wide and ends 8 dp from the edge; its last ornament hangs at 130. */
+    private fun tapStar() = rule.onNodeWithTag("header").performTouchInput { click(Offset((411 - 8 - 154 + 130).dp.toPx(), 55.dp.toPx())) }
 
     @Test fun everyTouchMakesItSwing() {
         header(true)

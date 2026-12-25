@@ -1,6 +1,8 @@
 package it.koliada.app.play
 
 import it.koliada.app.data.Motions
+import it.koliada.app.data.CarolStar
+import it.koliada.app.data.Lights
 import it.koliada.app.data.Opening
 import android.app.Application
 import android.content.ComponentName
@@ -80,6 +82,8 @@ data class PlayerUi(
     val scroll: Scroll = Scroll.CONTINUOUS,
     val songDecor: SongDecor = SongDecor.RICH,
     val songIcons: SongIcons = SongIcons.SCENE,
+    val lights: Lights = Lights.WORDS,
+    val star: CarolStar = CarolStar.ZVIZDA,
     val opening: Opening = Opening.GROW,
     val motions: Motions = Motions.LIVELY,
     /** Whether a song that is over leaves its place to the next one. */
@@ -142,6 +146,8 @@ interface PlayerActions {
     fun setScroll(v: Scroll)
     fun setSongDecor(v: SongDecor)
     fun setSongIcons(v: SongIcons)
+    fun setLights(v: Lights)
+    fun setStar(v: CarolStar)
     fun setOpening(v: Opening)
     fun setMotions(v: Motions)
     fun setAutoNext(v: Boolean)
@@ -156,7 +162,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private val _ui = MutableStateFlow(
         PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, zoom = prefs.zoom, titleMode = prefs.titleMode,
             snow = prefs.snow, decor = prefs.decor, scroll = prefs.scroll, songDecor = prefs.songDecor, songIcons = prefs.songIcons,
-            opening = prefs.opening, motions = prefs.motions, autoNext = prefs.autoNext),
+            lights = prefs.lights, star = prefs.star, opening = prefs.opening, motions = prefs.motions, autoNext = prefs.autoNext),
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
@@ -659,6 +665,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     override fun setScroll(v: Scroll) { prefs.scroll = v; _ui.update { it.copy(scroll = v) } }
     override fun setSongDecor(v: SongDecor) { prefs.songDecor = v; _ui.update { it.copy(songDecor = v) } }
     override fun setSongIcons(v: SongIcons) { prefs.songIcons = v; _ui.update { it.copy(songIcons = v) } }
+    override fun setLights(v: Lights) { prefs.lights = v; _ui.update { it.copy(lights = v) } }
+    override fun setStar(v: CarolStar) { prefs.star = v; _ui.update { it.copy(star = v) } }
     override fun setOpening(v: Opening) { prefs.opening = v; _ui.update { it.copy(opening = v) } }
     override fun setMotions(v: Motions) { prefs.motions = v; _ui.update { it.copy(motions = v) } }
 

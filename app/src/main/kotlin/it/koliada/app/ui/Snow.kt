@@ -94,18 +94,27 @@ internal fun flakes(n: Int = FLAKES): List<Flake> {
 
 /**
  * Calls [onTick] about 30 times a second with the seconds gone by. It sleeps between frames instead of
- * skipping them, so a 120 Hz screen does not wake the app four times as often.
+ * skipping them, so a 120 Hz screen does not wake the app four times as often. Whoever calls it ticks on the same frames:
+ * the snow, the town, the star and the lights must not take turns and make the screen draw twice as many.
  */
 internal suspend fun snowTicks(onTick: (Float) -> Unit) {
     var last = withInfiniteAnimationFrameNanos { it }
     while (true) {
         delay(26)
-        withInfiniteAnimationFrameNanos { now ->
-            onTick(((now - last) / 1e9f).coerceIn(0f, .1f))
-            last = now
-        }
+        do {
+            val ticked = withInfiniteAnimationFrameNanos { now ->
+                if (now > sharedTick && now - sharedTick < 24_000_000) return@withInfiniteAnimationFrameNanos false
+                sharedTick = now
+                onTick(((now - last) / 1e9f).coerceIn(0f, .1f))
+                last = now
+                true
+            }
+        } while (!ticked)
     }
 }
+
+/** The last frame on which anybody ticked. */
+private var sharedTick = 0L
 
 /**
  * Snow drawn on a layer of its own: a tick redraws only this layer, without recomposing anything.

@@ -1,0 +1,117 @@
+package it.koliada.app.ui
+
+import android.animation.ValueAnimator
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.scale
+import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import it.koliada.app.play.PlayerUi
+import java.time.LocalTime
+import kotlin.math.abs
+import kotlin.math.hypot
+
+/** How big the town is behind the text of a song, compared with the library. */
+internal const val SONG_CITY = .84f
+
+private fun hourNow() = LocalTime.now().let { it.hour + it.minute / 60f }
+
+/**
+ * The town at the foot of its box, with the sky over it if [top], the height of the status bar, is given. It moves by itself
+ * when the animations are the lively ones; with the calm ones only after a touch. It stands still while the app is in the
+ * background, with power saving on or with system animations off.
+ */
+@Composable
+internal fun CityView(city: City, ui: PlayerUi, modifier: Modifier, size: Float = 1f, top: Dp? = null, hour: Float = remember(city.plan) { hourNow() }) {
+    val saving by powerSaving()
+    val animated = ui.calm && ValueAnimator.areAnimatorsEnabled()
+    val alone = ui.lively && animated && !saving
+    val owner = LocalLifecycleOwner.current
+    val touched = city.awake
+    LaunchedEffect(city, alone, animated, touched, owner) {
+        if (!alone && !(animated && touched)) return@LaunchedEffect
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            snowTicks { dt -> city.frame(dt, alone) }
+        }
+    }
+    val dancing = ui.isPlaying && alone && ui.marks.isNotEmpty()
+    SideEffect { city.dancing = dancing }
+    val colors = remember(hour, top != null) { if (top != null) SkyColors(hour) else null }
+    val snow = remember(ui.snow) { if (ui.snow) flakes(24) else emptyList() }
+    Canvas(modifier.clipToBounds().graphicsLayer().semantics { contentDescription = "Leopoli sotto la neve" }) {
+        val k = density * size
+        val w = this.size.width / k
+        val h = this.size.height / k
+        city.show(w)
+        city.frames
+        scale(k, Offset.Zero) {
+            if (colors != null) { city.sky(h - top!!.value / size); sky(city, colors, w, h, top.value / size, snow) }
+            translate(0f, h - CITY_FOOT) { town(city, colors, ui.star) }
+        }
+    }
+}
+
+/**
+ * Fingers on the town, which is in the last [height] of this box: a touch wakes something up, and a sideways drag takes a walk.
+ * What is on top of the town gets nothing of those, but keeps the up and down drags, to scroll.
+ */
+internal fun Modifier.cityTouch(city: City?, on: Boolean, height: Dp, size: Float = 1f, moonTop: Dp? = null): Modifier =
+    if (city == null || !on) this else pointerInput(city, height, size, moonTop) {
+        val k = density * size
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+            val townTop = this.size.height - CITY_FOOT * k
+            val inTown = down.position.y >= this.size.height - height.toPx()
+            val moon = moonTop != null && hypot(down.position.x - (this.size.width - MOON_X * k), down.position.y - moonTop.toPx() - MOON_Y * k) < 26 * k
+            if (!inTown && !moon) return@awaitEachGesture
+            val speed = VelocityTracker()
+            var walking = false
+            var moved = Offset.Zero
+            while (true) {
+                val change = awaitPointerEvent(PointerEventPass.Initial).changes.firstOrNull { it.id == down.id } ?: run { if (walking) city.release(0f); return@awaitEachGesture }
+                speed.addPosition(change.uptimeMillis, change.position)
+                moved += change.positionChange()
+                if (!change.pressed) {
+                    if (walking) city.release(speed.calculateVelocity().x / k)
+                    else if (moon) city.tapMoon()
+                    else city.tap(down.position.x / k, (down.position.y - townTop) / k)
+                    change.consume()
+                    break
+                }
+                if (!walking && moved.getDistance() > viewConfiguration.touchSlop) {
+                    // Up and down it is not for the town.
+                    if (moon || abs(moved.y) >= abs(moved.x)) return@awaitEachGesture
+                    walking = true
+                    city.hold()
+                }
+                if (walking) { city.pull(change.positionChange().x / k); change.consume() }
+            }
+        }
+    }
+
+/** Beats time for the town, where there is no text that follows the song. */
+@Composable
+internal fun CityBeat(city: City, ui: PlayerUi) {
+    val at = if (ui.isPlaying) ui.marks.indexOfLast { it.t <= ui.posMs + WORD_LEAD_MS } else -1
+    LaunchedEffect(at) { if (at >= 0) city.beat(ui.marks.getOrNull(at + 1)?.let { it.word <= 0 } == true) }
+}
