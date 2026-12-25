@@ -16,10 +16,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
@@ -116,47 +114,39 @@ private fun GoldButton(update: UpdateUi, ui: PlayerUi, onClick: () -> Unit) {
 /** In the options: which version this is, what is new in the next one, and whether to look for it. */
 @Composable
 internal fun UpdateOptions(update: UpdateUi, actions: UpdateActions, ui: PlayerUi) {
-    Text("Aggiornamenti", color = K.gold, fontWeight = FontWeight.SemiBold)
-    Row(
-        Modifier.fillMaxWidth().toggleable(update.auto, role = Role.Switch, onValueChange = actions::setAuto).padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text("Cerca da sola le nuove versioni", color = K.txt)
-            Text("Quando apri l'app, sulla pagina di Koliada su GitHub. Si scarica solo se tocchi «Aggiorna»", color = K.mut, fontSize = 12.sp)
-        }
-        Switch(update.auto, onCheckedChange = null)
-    }
     val release = update.release
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-        AppIcon(44.dp)
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(if (release != null) "Koliada ${release.version}" else "Koliada ${BuildConfig.VERSION_NAME}", color = K.txt, fontWeight = FontWeight.SemiBold)
-            Text(
-                when {
-                    update.error != null -> update.error
-                    update.step == Step.CHECKING -> "Controllo…"
-                    update.step == Step.DOWNLOADING || update.step == Step.INSTALLING || update.step == Step.READY -> status(update)
-                    release != null -> "Nuova versione" + (if (release.bytes > 0) " · %.0f MB".format(release.bytes / 1048576f) else "") + " · ora hai la ${BuildConfig.VERSION_NAME}"
-                    update.step == Step.CURRENT -> "È l'ultima versione"
-                    else -> "È una versione di prova"
-                },
-                color = if (update.error != null) K.gold else K.mut, fontSize = 12.sp, lineHeight = 16.sp,
-            )
+    OptionsCard {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            AppIcon(44.dp)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (release != null) "Koliada ${release.version}" else "Koliada ${BuildConfig.VERSION_NAME}", color = K.txt, fontWeight = FontWeight.SemiBold)
+                Text(
+                    when {
+                        update.error != null -> update.error
+                        update.step == Step.CHECKING -> "Controllo…"
+                        update.step == Step.DOWNLOADING || update.step == Step.INSTALLING || update.step == Step.READY -> status(update)
+                        release != null -> "Nuova versione" + (if (release.bytes > 0) " · %.0f MB".format(release.bytes / 1048576f) else "") + " · ora hai la ${BuildConfig.VERSION_NAME}"
+                        update.step == Step.CURRENT -> "È l'ultima versione"
+                        else -> "È una versione di prova"
+                    },
+                    color = if (update.error != null) K.gold else K.mut, fontSize = 12.sp, lineHeight = 16.sp,
+                )
+            }
+            Spacer(Modifier.width(8.dp))
+            when (update.step) {
+                Step.AVAILABLE, Step.READY -> GoldButton(update, ui, actions::update)
+                Step.DOWNLOADING -> TextButton(actions::dismiss) { Text("Annulla") }
+                Step.INSTALLING -> {}
+                else -> TextButton(actions::check, enabled = update.step != Step.CHECKING) { Text("Controlla") }
+            }
         }
-        Spacer(Modifier.width(8.dp))
-        when (update.step) {
-            Step.AVAILABLE, Step.READY -> GoldButton(update, ui, actions::update)
-            Step.DOWNLOADING -> TextButton(actions::dismiss) { Text("Annulla") }
-            Step.INSTALLING -> {}
-            else -> TextButton(actions::check, enabled = update.step != Step.CHECKING) { Text("Controlla") }
+        if (release != null && update.step != Step.CHECKING) release.notes.forEach {
+            Row(Modifier.padding(top = 6.dp)) {
+                Text("·", color = K.gold, fontSize = 13.sp, modifier = Modifier.width(12.dp))
+                Text(it, color = K.mut, fontSize = 13.sp)
+            }
         }
     }
-    if (release != null && update.step != Step.CHECKING) release.notes.forEach {
-        Row(Modifier.padding(top = 6.dp)) {
-            Text("·", color = K.gold, fontSize = 13.sp, modifier = Modifier.width(12.dp))
-            Text(it, color = K.mut, fontSize = 13.sp)
-        }
-    }
+    SwitchCard("Cerca da sola le nuove versioni", "Quando apri l'app, sulla pagina di Koliada su GitHub. Si scarica solo se tocchi «Aggiorna»", update.auto, actions::setAuto)
 }

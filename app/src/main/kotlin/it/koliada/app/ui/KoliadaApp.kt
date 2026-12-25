@@ -73,6 +73,7 @@ fun KoliadaApp() {
 @Composable
 internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates, load: (Song) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    var options by rememberSaveable { mutableStateOf<OptionsPage?>(null) }
     var wasOpen by rememberSaveable { mutableStateOf(false) }
     // The rows come up only when the app starts, not every time one comes back to the list.
     var arrived by rememberSaveable { mutableStateOf(false) }
@@ -103,6 +104,8 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     LaunchedEffect(Unit) { delay(1500); arrived = true }
     // After the system closed the app there is no song to go back to.
     LaunchedEffect(Unit) { if (ui.song == null) opening.reset() }
+    BackHandler(enabled = tab == 1 && options != null) { options = null }
+    // After the one of the options: with a song on top, back closes the song.
     BackHandler(enabled = opening.open) { opening.hide() }
 
     val far = with(LocalDensity.current) { 2000.dp.toPx() }
@@ -126,9 +129,9 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
                     opening = opening, list = list, arriving = !arrived, bottom = room, city = city, row = row,
                     notice = { UpdateCard(update, updates, ui) },
-                ) else Box(belowStatusBar) { SettingsScreen(vm, ui, room, update, updates) }
+                ) else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updates) }
             }
-            NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { tab = it }
+            NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { if (it == 1) options = null; tab = it }
         }
         if (inSong) {
             Box(Modifier.fillMaxSize().songLayer(opening)) {
@@ -140,9 +143,9 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     }
 }
 
-/** The two pages side by side: the new one pushes the old one a little and takes its place. */
+/** Pages side by side: the new one pushes the old one a little and takes its place. */
 @Composable
-private fun Pages(page: Int, animate: Boolean, modifier: Modifier, content: @Composable (Int) -> Unit) {
+internal fun Pages(page: Int, animate: Boolean, modifier: Modifier, content: @Composable (Int) -> Unit) {
     val shift = with(LocalDensity.current) { 60.dp.roundToPx() }
     AnimatedContent(
         page, modifier.fillMaxWidth(), label = "page",

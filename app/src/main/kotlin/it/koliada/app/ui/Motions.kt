@@ -173,11 +173,11 @@ internal fun SkipButton(ui: PlayerUi, icon: Int, direction: Int, label: String, 
 @Composable
 internal fun <T> Segments(
     options: List<Pair<T, String>>, chosen: T, onChoose: (T) -> Unit, slide: Boolean,
-    modifier: Modifier = Modifier, fontSize: TextUnit = 14.sp, enabled: Boolean = true,
+    modifier: Modifier = Modifier, fontSize: TextUnit = 14.sp, enabled: Boolean = true, ground: Color = K.card,
 ) {
     val at by animateFloatAsState(options.indexOfFirst { it.first == chosen }.toFloat(), if (slide) spring(.72f, 420f) else snap(), label = "segment")
     Row(
-        modifier.fillMaxWidth().padding(vertical = 4.dp).alpha(if (enabled) 1f else .4f).clip(CircleShape).background(K.card)
+        modifier.fillMaxWidth().padding(vertical = 4.dp).alpha(if (enabled) 1f else .4f).clip(CircleShape).background(ground)
             .drawBehind {
                 val w = size.width / options.size
                 for (i in 1 until options.size) drawLine(K.card2, Offset(i * w, 0f), Offset(i * w, size.height), 1.dp.toPx())

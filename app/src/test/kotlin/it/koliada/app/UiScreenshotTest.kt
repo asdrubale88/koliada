@@ -62,6 +62,7 @@ import it.koliada.app.data.RowIdea
 import androidx.compose.ui.geometry.Offset
 import it.koliada.app.ui.LibraryScreen
 import it.koliada.app.ui.PlayerScreen
+import it.koliada.app.ui.OptionsPage
 import it.koliada.app.ui.SettingsScreen
 import it.koliada.app.update.Release
 import it.koliada.app.update.Step
@@ -352,9 +353,10 @@ class UiScreenshotTest {
     }
 
     @Test fun christmasSettings() {
+        var page by mutableStateOf<OptionsPage?>(OptionsPage.SNOW)
         var ui by mutableStateOf(ready)
         val fake = Fake({ ui }) { ui = it }
-        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui, page, { page = it }) } } }
         rule.onNodeWithText("Neve").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(!ui.snow)
@@ -365,7 +367,13 @@ class UiScreenshotTest {
         rule.waitForIdle()
         assertTrue(ui.songIcons == SongIcons.RICAMO)
         shot("7c-settings-icons")
+        page = OptionsPage.TEXT
+        rule.waitForIdle()
         rule.onNodeWithText("Riga per riga").performScrollTo().performClick()
+        rule.waitForIdle()
+        shot("7d-settings-text")
+        page = OptionsPage.LIGHTS
+        rule.waitForIdle()
         rule.onNodeWithText("Solo ghirlanda").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(ui.scroll == Scroll.BY_LINE && ui.songDecor == SongDecor.GARLAND)
@@ -434,10 +442,21 @@ class UiScreenshotTest {
     }
 
     @Test fun settings() {
+        var page by mutableStateOf<OptionsPage?>(null)
         var ui by mutableStateOf(ready)
         val fake = Fake({ ui }) { ui = it }
-        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui, page, { page = it }) } } }
         shot("7-settings")
+        // Every page opens from its row, and its arrow comes back.
+        OptionsPage.entries.forEach {
+            rule.onNodeWithText(it.title).performScrollTo().performClick()
+            rule.waitForIdle()
+            assertTrue(page == it)
+            shot("28-options-${it.name.lowercase()}")
+            rule.onNodeWithContentDescription("Torna alle opzioni").performClick()
+            rule.waitForIdle()
+            assertTrue(page == null)
+        }
     }
 
     private fun app(ui: PlayerUi): () -> PlayerUi {
@@ -537,6 +556,26 @@ class UiScreenshotTest {
         }
     }
 
+    /** Back leaves a page of the options for their list. */
+    @Test fun backInTheOptions() {
+        lateinit var back: androidx.activity.OnBackPressedDispatcher
+        var ui by mutableStateOf(singing)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent {
+            back = androidx.activity.compose.LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            KoliadaTheme { KoliadaScreens(fake, ui) {} }
+        }
+        rule.onNodeWithText("Opzioni").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Animazioni").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Apertura del canto").assertExists()
+        rule.runOnUiThread { back.onBackPressed() }
+        rule.waitForIdle()
+        rule.onNodeWithText("Apertura del canto").assertDoesNotExist()
+        rule.onNodeWithText("Neve e decorazioni").assertExists()
+    }
+
     /** The pill flows to the page just chosen, and the last lines of both pages clear the bar. */
     @Test fun theBarBetweenThePages() {
         app(singing)
@@ -547,12 +586,18 @@ class UiScreenshotTest {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         shot("21-bar-options")
+        rule.onNodeWithText("Testo e pronuncia").performClick()
+        rule.waitForIdle()
         val bar = rule.onNodeWithText("Canti").fetchSemanticsNode().boundsInRoot.top
         repeat(8) { rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(4f, height * .7f), androidx.compose.ui.geometry.Offset(4f, height * .1f), 80) }; rule.waitForIdle() }
-        val last = rule.onNodeWithText("versione di prova", substring = true).fetchSemanticsNode().boundsInRoot.bottom
+        val last = rule.onNodeWithText("L'accento tonico", substring = true).fetchSemanticsNode().boundsInRoot.bottom
         assertTrue("$last under $bar", last < bar)
         shot("21-bar-options-end")
-        rule.onNodeWithText("Canti").performClick()
+        // Touching the tab again goes back to the list of the options.
+        rule.onNodeWithText("Opzioni").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Aggiornamenti").assertExists()
+        rule.onAllNodesWithText("Canti")[1].performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Canti di Natale").assertExists()
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size + 1)
@@ -629,8 +674,8 @@ class UiScreenshotTest {
     @Test fun motionSettings() {
         var ui by mutableStateOf(ready)
         val fake = Fake({ ui }) { ui = it }
-        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui) } } }
-        rule.onNodeWithText("Folata di neve").performScrollTo().performClick()
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { SettingsScreen(fake, ui, OptionsPage.MOTION, {}) } } }
+        rule.onNodeWithText("Folata").performScrollTo().performClick()
         rule.onNodeWithText("Sobrie").performScrollTo().performClick()
         rule.waitForIdle()
         assertTrue(ui.opening == Opening.GUST && ui.motions == Motions.CALM)
@@ -708,6 +753,10 @@ class UiScreenshotTest {
         rule.onNodeWithContentDescription("Nuova versione").assertExists()
         shot("27-update-dot")
         rule.onNodeWithText("Opzioni").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Nuova versione: 0.14.0").assertExists()
+        shot("26-update-index")
+        rule.onNodeWithText("Aggiornamenti").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Città: le finestre si accendono.").performScrollTo()
         shot("26-update-options")
