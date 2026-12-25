@@ -78,7 +78,7 @@ internal class Stall(val dx: Float, val color: Int) { var hop = 0f; var hopSpeed
 internal class Tram(var x: Float, val way: Int) { var bell = 0f }
 
 /** Saint Nicholas. On the screen, not in the town: he passes in front of the moon. */
-internal class Sled(var x: Float, val way: Int) { var t = 0f; var untilGift = .9f; val y get() = 34 + sin(t * 1.6f) * 6 }
+internal class Sled(var x: Float, val way: Int) { var t = 0f; var untilGift = .9f; var called = false; val y get() = 34 + sin(t * 1.6f) * 6 }
 
 internal class Carollers(var x: Float) {
     var way = 1
@@ -343,7 +343,7 @@ internal class City(seed: Long = Random.nextLong()) {
             val far = abs(x - camera - seen / 2)
             var v = scene.loud(b) * heard() * (.35f + .65f * (1.25f - far / 380).coerceIn(0f, 1f))
             when (b) {
-                Bed.SLEIGH -> v = if (sled != null) .5f * (1.2f - far / 280).coerceIn(0f, 1f) else 0f
+                Bed.SLEIGH -> v = if (sled?.let { talkative || it.called } == true) .5f * (1.2f - far / 280).coerceIn(0f, 1f) else 0f
                 Bed.STEPS -> if (abs(carollers.speed) < 4) v = 0f
                 Bed.CHOIR -> v = maxOf(v, .95f * (choirCloser / 1.5f).coerceIn(0f, 1f))
                 Bed.FAR_CHOIR -> v *= 1 - (choirCloser / 1.5f).coerceIn(0f, 1f)
@@ -364,13 +364,15 @@ internal class City(seed: Long = Random.nextLong()) {
         return true
     }
 
-    private fun greet(x: Float, y: Float, what: Say = GREETINGS.random(r)) {
-        if (!say(what, x)) return
+    /** Not [aloud], there are only the words in the bubble. */
+    private fun greet(x: Float, y: Float, aloud: Boolean = true) {
+        val what = GREETINGS.random(r)
+        if (aloud && !say(what, x)) return
         bubbles += Bubble(what.text!!, x, y, 2.8f)
         // «Христос народився!» wants its answer, from the other side.
         if (what == Say.BORN) after(what.seconds) {
             val from = (x + if (x < camera + seen / 2) 165 else -165).coerceIn(camera + 60, maxOf(camera + 60, camera + seen - 60))
-            if (say(Say.PRAISE, from)) bubbles += Bubble(Say.PRAISE.text!!, from, minOf(y + 10, 66f), 2.6f)
+            if (!aloud || say(Say.PRAISE, from)) bubbles += Bubble(Say.PRAISE.text!!, from, minOf(y + 10, 66f), 2.6f)
         }
     }
 
@@ -419,7 +421,7 @@ internal class City(seed: Long = Random.nextLong()) {
         untilGreeting -= dt
         if (untilGreeting > 0) return
         untilGreeting = rnd(6.5f, 9f)
-        buildings.filter { it.kind == Kind.HOUSE && it.middle > camera + 40 && it.middle < camera + seen - 40 }.randomOrNull(r)?.let { light(it); greet(it.middle, it.top + 4) }
+        buildings.filter { it.kind == Kind.HOUSE && it.middle > camera + 40 && it.middle < camera + seen - 40 }.randomOrNull(r)?.let { light(it); greet(it.middle, it.top + 4, aloud = talkative) }
     }
 
     /** Whether the town is on the screen with nothing in front of it, and no song is on. */
@@ -720,7 +722,7 @@ internal class City(seed: Long = Random.nextLong()) {
     fun release(speed: Float) { held = false; cameraSpeed = -speed.coerceIn(-1400f, 1400f); wake(4f) }
 
     /** A touch on the moon, or on the sky around it. */
-    fun tapMoon() { wake(7f); callSled() }
+    fun tapMoon() { wake(7f); callSled(); sled?.called = true }
 
     /** A touch at [x] of what is seen and at height [y]. False if there is nothing there. */
     fun tap(x: Float, y: Float): Boolean {

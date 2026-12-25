@@ -78,6 +78,22 @@ class TownScenesTest {
         assertTrue(c.bubbles.isNotEmpty())
     }
 
+    /** Two minutes without touching: the greetings are only written. */
+    @Test fun neverSpeaksByItselfWhenOnlyTouchesAreHeard() {
+        for (seed in 0L until 10) {
+            val c = City(seed)
+            c.talkative = false
+            c.show(400f)
+            c.onSay = { what, _ -> throw AssertionError("$what by itself, seed $seed") }
+            var written = 0
+            repeat(120) { c.run(1f); written += c.bubbles.size; assertTrue(c.heard().values.all { it == 0f }) }
+            assertTrue(written > 0)
+            c.tapMoon()
+            c.run(3f)
+            assertTrue(c.heard().getValue(Bed.SLEIGH) > 0)
+        }
+    }
+
     /** Nobody speaks over somebody else, however much one taps. */
     @Test fun oneAtATime() {
         val c = City(8)
