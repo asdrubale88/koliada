@@ -5,6 +5,7 @@ import it.koliada.app.data.Songs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import kotlin.math.abs
 
 class SongMotionTest {
     private val row = 100f
@@ -44,10 +45,38 @@ class SongMotionTest {
         }
     }
 
-    @Test fun continuousReachesEachLineOnTimeWithoutStopping() {
+    /**
+     * What the person asked for: no spurts between one line and the next. In every song, also with rows of different
+     * heights (lines that wrap), the speed changes little by little, and the line being sung stays by the reading line.
+     */
+    @Test fun speedIsEvenInEverySong() {
+        for (song in Songs.all.filter { it.presetMarks.isNotEmpty() }) for (heights in listOf(listOf(1f), listOf(1f, 1.6f, 1f, 1f, 1.6f))) {
+            val rows = passes(song.presetMarks, song.lines.size)
+            val starts = rows.mapNotNull { it.t }
+            val tops = rows.runningFold(0f) { y, p -> y + row * heights[p.line % heights.size] }
+            val motion = SongMotion(starts, false)
+            motion.layout(tops.dropLast(1), tops.last(), 150f)
+            val ys = play(motion, song.seconds!!)
+            // Pixels per second, over each half second.
+            val speeds = ys.windowed(31, 6) { (it.last() - it.first()) * 2 }
+            val change = speeds.windowed(6) { abs(it.last() - it.first()) * 2 }.max()
+            println("${song.id}: speed up to ${speeds.max()} px/s, changes by ${change} px/s in a second")
+            assertTrue("${song.id} spurts: $change", change < row * .08f)
+            val path = SongPath(starts, tops, tops.last())
+            starts.forEachIndexed { i, t -> assertEquals("${song.id}, row $i", tops[i], path.continuous(t.toDouble()), row * .6f) }
+        }
+    }
+
+    @Test fun continuousNeverStopsAndEndsAtTheEnd() {
         val path = SongPath(listOf(1000, 3000, 8000, 9000), tops(4), 400f)
-        listOf(1000.0 to 0f, 3000.0 to 100f, 8000.0 to 200f, 9000.0 to 300f).forEach { (t, y) -> assertEquals(y, path.continuous(t), .01f) }
-        for (t in 1100..8900 step 100) assertTrue("stops at $t", path.continuous(t + 50.0) > path.continuous(t.toDouble()))
+        assertEquals(0f, path.continuous(0.0), 0f)
+        for (t in 1500..18_000 step 100) assertTrue("stops at $t", path.continuous(t + 50.0) > path.continuous(t.toDouble()))
+        assertEquals(400f, path.continuous(30_000.0), .01f)
+        // Two lines marked at the same moment, or a single one, make no jump either.
+        for (p in listOf(SongPath(listOf(0, 5000, 5000, 9000), tops(4), 400f), SongPath(listOf(2000), tops(1), 100f))) {
+            val steps = (0..40_000 step 16).map { p.continuous(it.toDouble()) }.zipWithNext { a, b -> b - a }
+            assertTrue(steps.min() >= 0f && steps.max() < 1f)
+        }
     }
 
     /** A long introduction: the first line waits at the top, and the text sets off only with the singing. */

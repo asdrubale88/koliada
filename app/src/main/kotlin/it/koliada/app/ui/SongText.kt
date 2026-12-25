@@ -311,6 +311,11 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
     // Where the first line waits for the singing to start: just under the garland, clear of the fade.
     val first = if (ui.decor != Decor.NONE) 60.dp else 24.dp
     val drag = rememberScrollableState { motion.drag(it) }
+    // The rows must not depend on the whole [ui]: it changes with the position, five times a second, and drawing
+    // every row again each time makes the text stutter.
+    val mode = ui.mode
+    val accents = ui.showAccents
+    val foot = ui.decor.style.foot
     // Where the song was before a tap on a line moved it, so that a tap by mistake can be undone.
     var before by remember(motion) { mutableStateOf<Long?>(null) }
     LaunchedEffect(before) { if (before != null) { delay(UNDO_MS); before = null } }
@@ -322,11 +327,11 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
                 rows.forEachIndexed { i, p ->
                     val current = i == motion.pass
                     SungLine(
-                        song.lines[p.line], ui.mode, turns[i] ?: 0, sizes[p.line], ui.showAccents,
+                        song.lines[p.line], mode, turns[i] ?: 0, sizes[p.line], accents,
                         light = if (current) 1f else if (p.t != null && i < motion.pass) .32f else .62f,
                         active = if (current) active else null, onWord = onWord,
                     ) {
-                        if (ui.mode != Mode.ALL && i == motion.pass) turns[i] = ((turns[i] ?: 0) + 1) % 3
+                        if (mode != Mode.ALL && i == motion.pass) turns[i] = ((turns[i] ?: 0) + 1) % 3
                         // A line without a time leads nowhere: the text stays where the person put it.
                         if (p.t != null) {
                             before = motion.now.takeIf { abs(it - p.t) > 1000 }
@@ -337,7 +342,7 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
                     }
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-                    ui.decor.style.foot?.let { Image(painterResource(it), null) }
+                    foot?.let { Image(painterResource(it), null) }
                 }
             },
         ) { items, box ->
