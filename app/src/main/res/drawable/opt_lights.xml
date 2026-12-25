@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- String of coloured lights, for the options. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="46dp"
+    android:height="46dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FF2C8A5B" />
+                <item android:offset="1" android:color="#FF17573A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:strokeColor="#FF0E3A26" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M-4 20Q24 58 52 34Q78 14 104 46" />
+    <group android:translateX="17" android:translateY="40" android:rotation="8">
+        <path android:fillColor="#FFE8D9B0"
+            android:pathData="M-2.5,-3h5a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2h-5a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2Z" />
+        <path android:fillColor="#FFD8344A"
+            android:pathData="M0 4C10 10 9 26 0 32C-9 26 -10 10 0 4Z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M-3 12Q-4 17 -2 21" />
+    </group>
+    <group android:translateX="42" android:translateY="41" android:rotation="-6">
+        <path android:fillColor="#FFE8D9B0"
+            android:pathData="M-2.5,-3h5a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2h-5a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2Z" />
+        <path android:fillColor="#FFF2C94C"
+            android:pathData="M0 4C10 10 9 26 0 32C-9 26 -10 10 0 4Z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M-3 12Q-4 17 -2 21" />
+    </group>
+    <group android:translateX="66" android:translateY="28" android:rotation="-4">
+        <path android:fillColor="#FFE8D9B0"
+            android:pathData="M-2.5,-3h5a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2h-5a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2Z" />
+        <path android:fillColor="#FF5BA8F0"
+            android:pathData="M0 4C10 10 9 26 0 32C-9 26 -10 10 0 4Z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M-3 12Q-4 17 -2 21" />
+    </group>
+    <group android:translateX="88" android:translateY="33" android:rotation="8">
+        <path android:fillColor="#FFE8D9B0"
+            android:pathData="M-2.5,-3h5a2,2 0 0,1 2,2v4a2,2 0 0,1 -2,2h-5a2,2 0 0,1 -2,-2v-4a2,2 0 0,1 2,-2Z" />
+        <path android:fillColor="#FFF08A3C"
+            android:pathData="M0 4C10 10 9 26 0 32C-9 26 -10 10 0 4Z" />
+        <path android:strokeColor="#FFFFFFFF" android:strokeWidth="2.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M-3 12Q-4 17 -2 21" />
+    </group>
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M25.6,84a2.4,2.4 0 1,0 4.8,0a2.4,2.4 0 1,0 -4.8,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M56,80a2,2 0 1,0 4,0a2,2 0 1,0 -4,0Z" />
+    <path android:fillColor="#FFFFFFFF"
+        android:pathData="M75.4,86a2.6,2.6 0 1,0 5.2,0a2.6,2.6 0 1,0 -5.2,0Z" />
+</vector>

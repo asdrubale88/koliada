@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Open songbook, for the options. Drawn for Koliada. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="46dp"
+    android:height="46dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path android:pathData="M0,0h100v100h-100Z">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="linear" android:startX="0" android:startY="0" android:endX="0" android:endY="100">
+                <item android:offset="0" android:color="#FFA8283F" />
+                <item android:offset="1" android:color="#FF7C1830" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:fillColor="#FF5A1022"
+        android:pathData="M8 76Q28 66 50 76Q72 66 92 76V84Q72 74 50 84Q28 74 8 84Z" />
+    <path android:fillColor="#FFFFF7E2"
+        android:pathData="M12 30Q32 20 50 32V78Q32 66 12 74Z" />
+    <path android:fillColor="#FFEBDDBB"
+        android:pathData="M88 30Q68 20 50 32V78Q68 66 88 74Z" />
+    <path android:strokeColor="#FFD8344A" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M20 39Q32 34 42 41" />
+    <path android:strokeColor="#FF8A6A3A" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M20 50Q32 45 42 52" />
+    <path android:strokeColor="#FF8A6A3A" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M20 60Q30 56 38 60" />
+    <path android:strokeColor="#FF8A6A3A" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M58 41Q68 34 80 39" />
+    <path android:strokeColor="#FF8A6A3A" android:strokeWidth="3.4" android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M58 52Q68 45 80 50" />
+    <path android:fillColor="#FFF2C94C"
+        android:pathData="M70 60V84L75 79L80 84V58Z" />
+</vector>
