@@ -30,33 +30,49 @@ internal class SongPath(private val starts: List<Long>, private val tops: List<F
     private val n = starts.size
     private fun gap(i: Int) = (starts[i + 1] - starts[i]).coerceAtLeast(1).toFloat()
 
-    // Monotone cubic (Fritsch-Carlson): it meets the start of every line and never goes back in between.
-    private val slopes: List<Float> = run {
-        val d = List((n - 1).coerceAtLeast(0)) { (tops[it + 1] - tops[it]) / gap(it) }
-        List(n) { i ->
-            when {
-                n < 2 || i == n - 1 -> 0f
-                i == 0 -> d[0]
-                d[i - 1] + d[i] <= 0f -> 0f
-                else -> 2 * d[i - 1] * d[i] / (d[i - 1] + d[i])
+    /**
+     * The corners of the broken line that joins the starts of the lines: when, and by how much the speed changes there.
+     * The last line takes [LAST_MS] to leave room to the picture that closes the song, and there the text ends.
+     */
+    private val corners: List<Pair<Double, Double>>
+    private val firstSpeed: Double
+
+    init {
+        var at = starts.firstOrNull()?.toDouble() ?: 0.0
+        var speed = 0.0
+        var first = 0.0
+        corners = buildList {
+            for (i in 0 until n) {
+                val ms = if (i < n - 1) gap(i).toDouble() else LAST_MS
+                val next = ((if (i < n - 1) tops[i + 1] else end) - tops[i]) / ms
+                if (i == 0) first = next else add(at to next - speed)
+                speed = next
+                at += ms
             }
+            add(at to -speed)
         }
+        firstSpeed = first
     }
 
     fun passAt(t: Double): Int = starts.indexOfLast { it <= t }
 
-    /** The text never stops: each line takes as long to go by as it takes to sing. */
+    /**
+     * The text never stops, and its speed changes too slowly to be noticed. If every line took exactly as long to go by
+     * as it takes to sing, the text would brake and spurt between a long line and a short one. So the speed is the
+     * average of the [EVEN_MS] before and after (the nearer, the more it counts): lines pass the reading line a little
+     * early or late, by about half a row at most. Never goes back, because no line has a negative speed.
+     */
     fun continuous(t: Double): Float {
         if (n == 0) return 0f
-        val i = passAt(t)
-        if (i < 0) return tops[0]
-        if (i == n - 1) return tops[i] + (end - tops[i]) * ease(((t - starts[i]) / LAST_MS).toFloat())
-        val h = gap(i)
-        val u = ((t - starts[i]) / h).toFloat()
-        val u2 = u * u
-        val u3 = u2 * u
-        return tops[i] * (2 * u3 - 3 * u2 + 1) + slopes[i] * h * (u3 - 2 * u2 + u) +
-            tops[i + 1] * (3 * u2 - 2 * u3) + slopes[i + 1] * h * (u3 - u2)
+        val y = tops[0] + firstSpeed * (t - starts[0]) + corners.sumOf { (at, change) -> change * bend(t - at) }
+        return y.toFloat().coerceIn(tops[0], maxOf(end, tops[0]))
+    }
+
+    /** From 0 to [x], as max(0, x), but with the corner rounded over [EVEN_MS] on each side. */
+    private fun bend(x: Double): Double = when {
+        x <= -EVEN_MS -> 0.0
+        x >= EVEN_MS -> x
+        else -> (EVEN_MS - abs(x)).let { it * it * it / (6 * EVEN_MS * EVEN_MS) } + maxOf(x, 0.0)
     }
 
     /** The text rests, and glides down across the start of each line. Two glides never overlap. */
@@ -75,6 +91,7 @@ internal class SongPath(private val starts: List<Long>, private val tops: List<F
         const val GLIDE_MS = 900f
         /** How long the last line takes to leave room to the picture that closes the song. */
         const val LAST_MS = 9000.0
+        const val EVEN_MS = 8000.0
     }
 }
 
