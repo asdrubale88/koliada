@@ -233,7 +233,9 @@ internal fun LightGarland(decor: Decor, kind: Lights, motion: LightsMotion, move
     val owner = LocalLifecycleOwner.current
     LaunchedEffect(kind, on, owner) {
         if (!on) { motion.still(); return@LaunchedEffect }
-        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { snowTicks(smooth = true) { motion.frame(it, kind) } }
+        // Those that only light up and fade out do with fewer frames than those that fly.
+        val flying = kind == Lights.FIREFLIES
+        owner.repeatOnLifecycle(Lifecycle.State.STARTED) { snowTicks(smooth = flying) { motion.frame(it, kind) } }
     }
     val live by rememberUpdatedState(kind)
     val touch = if (!on) Modifier else Modifier.pointerInput(motion) {

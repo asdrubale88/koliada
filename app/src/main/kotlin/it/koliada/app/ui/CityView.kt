@@ -54,7 +54,7 @@ internal fun CityView(city: City, ui: PlayerUi, modifier: Modifier, size: Float 
     LaunchedEffect(city, alone, animated, touched, owner) {
         if (!alone && !(animated && touched)) return@LaunchedEffect
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snowTicks(smooth = true) { dt -> city.frame(dt, alone, lastTick) }
+            snowTicks(smooth = true) { dt -> city.frame(dt, alone, lastTick, behindText = top == null) }
         }
     }
     val dancing = ui.isPlaying && alone && ui.marks.isNotEmpty()

@@ -57,6 +57,9 @@ import it.koliada.app.ui.City
 import it.koliada.app.ui.K
 import it.koliada.app.ui.KoliadaScreens
 import it.koliada.app.ui.KoliadaTheme
+import it.koliada.app.ui.Rynok
+import it.koliada.app.data.RowIdea
+import androidx.compose.ui.geometry.Offset
 import it.koliada.app.ui.LibraryScreen
 import it.koliada.app.ui.PlayerScreen
 import it.koliada.app.ui.SettingsScreen
@@ -293,6 +296,32 @@ class UiScreenshotTest {
             rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size)
             shot("12-decor-${d.name.lowercase()}-end")
         }
+    }
+
+    /** The houses at the end of the list feel the finger, but not when it only scrolls. */
+    @Test fun housesAtTheEnd() {
+        val ui = ready.copy(song = null, status = Status.IDLE, isPlaying = false)
+        val row = Rynok(RowIdea.CAROLS, 1)
+        val notes = mutableListOf<Int>()
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Fake({ ui }) { }, ui, {}, {}, row = row) } } }
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size)
+        rule.waitForIdle()
+        row.onNote = { notes += it }
+        val houses = rule.onNodeWithContentDescription("Case di piazza Rynok sotto la neve")
+        houses.performTouchInput { down(center); moveBy(Offset(0f, 60f)); moveBy(Offset(0f, 200f)); up() }
+        rule.waitForIdle()
+        assertTrue("$notes", notes.isEmpty() && !row.awake)
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size)
+        rule.waitForIdle()
+        // Out of sight the bells had been put away.
+        row.onNote = { notes += it }
+        // The fourth house, a little right of the middle.
+        houses.performTouchInput { click(Offset(width * .58f, height * .6f)) }
+        rule.waitForIdle()
+        assertTrue("$notes", notes == listOf(3))
+        houses.performTouchInput { swipe(Offset(width * .05f, height * .6f), Offset(width * .95f, height * .6f), 600) }
+        rule.waitForIdle()
+        assertTrue("$notes", notes.drop(1) == (0..5).toList())
     }
 
     /** Both sets of song pictures, at the top and at the end of the list. */
