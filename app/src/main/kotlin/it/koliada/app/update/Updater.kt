@@ -59,7 +59,7 @@ interface UpdateActions {
 
 object NoUpdates : UpdateActions
 
-private const val OFFLINE = "Non riesco a controllare: verifica la connessione e riprova."
+private const val OFFLINE = "Non riesco a controllare. Verifica la rete e riprova."
 private const val NOT_DOWNLOADED = "Download non riuscito. Controlla la rete e riprova."
 private const val NOT_INSTALLED = "Android non ha installato l'aggiornamento. Riprova."
 private const val NO_SPACE = "Non c'è abbastanza spazio sul telefono per l'aggiornamento."
@@ -80,6 +80,8 @@ class Updater internal constructor(
     val ui: StateFlow<UpdateUi> = _ui.asStateFlow()
 
     private var job: Job? = null
+    /** What was there before the person asked to look. */
+    private var before = _ui.value
     private var session = -1
     /** Android has been asked to show its confirmation. */
     private var confirming = false
@@ -121,18 +123,26 @@ class Updater internal constructor(
     override fun check() = look(asked = true)
 
     private fun look(asked: Boolean) {
-        if (job?.isActive == true || _ui.value.step == Step.INSTALLING) return
-        val before = _ui.value
-        if (asked) _ui.update { it.copy(step = Step.CHECKING, error = null) }
+        val step = _ui.value.step
+        if (step == Step.DOWNLOADING || step == Step.INSTALLING || step == Step.CHECKING) return
+        if (asked) {
+            before = _ui.value
+            _ui.update { it.copy(step = Step.CHECKING, error = null) }
+        }
+        // The app may be looking by itself right now: then its answer is for the person too.
+        if (job?.isActive == true) return
         job = scope.launch {
             try {
                 val body = withContext(Dispatchers.IO) { latest() }
-                sp.edit().putLong("checked", System.currentTimeMillis()).putString("latest", body).apply()
+                val wanted = _ui.value.step == Step.CHECKING
+                sp.edit().putLong("checked", System.currentTimeMillis()).putString("latest", body).apply {
+                    if (wanted) remove("hidden") // whoever asks wants to see it, also if they had put it off
+                }.apply()
                 val r = parseRelease(body)
-                if (r == null || !propose(r)) _ui.update { it.copy(step = if (asked) Step.CURRENT else Step.NONE, release = null, error = null) }
+                if (r == null || !propose(r)) _ui.update { it.copy(step = if (wanted) Step.CURRENT else Step.NONE, release = null, error = null) }
             } catch (e: IOException) {
                 Log.w("Koliada", "update check: ${e.message}")
-                if (asked) _ui.value = before.copy(step = if (before.release != null) before.step else Step.NONE, error = OFFLINE)
+                if (_ui.value.step == Step.CHECKING) _ui.update { it.copy(step = if (before.release != null) before.step else Step.NONE, error = OFFLINE) }
             }
         }
     }

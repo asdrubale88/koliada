@@ -761,4 +761,63 @@ class UiScreenshotTest {
         rule.onNodeWithText("Città: le finestre si accendono.").performScrollTo()
         shot("26-update-options")
     }
+
+    @Test fun pullingTheLibraryDownLooksForANewVersion() {
+        var update by mutableStateOf(UpdateUi())
+        var checks = 0
+        val updates = object : UpdateActions {
+            override fun check() { checks++; update = update.copy(step = Step.CHECKING, error = null) }
+        }
+        var ui by mutableStateOf(ready.copy(song = null, status = Status.IDLE, isPlaying = false, snow = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, ui, update, updates) {} } }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        fun frames(ms: Long) { rule.mainClock.advanceTimeBy(ms) }
+        fun pull(from: Float, by: Float, shot: String? = null) {
+            rule.onRoot().performTouchInput { down(androidx.compose.ui.geometry.Offset(width * .6f, height * from)) }
+            repeat(10) { rule.onRoot().performTouchInput { moveBy(androidx.compose.ui.geometry.Offset(0f, by.dp.toPx() / 10)) }; frames(16) }
+            frames(32)
+            shot?.let { shot(it) }
+            rule.onRoot().performTouchInput { up() }
+            frames(32)
+        }
+        // A short pull is only a pull.
+        pull(.5f, 70f, "28-pull-short")
+        frames(600)
+        assertTrue(checks == 0)
+        rule.onNodeWithText("Tira per cercare una nuova versione").assertDoesNotExist()
+        // From the songs.
+        pull(.5f, 190f, "28-pull-far")
+        assertTrue(checks == 1)
+        frames(400)
+        rule.onNodeWithText("Cerco una nuova versione…").assertExists()
+        shot("28-pull-checking")
+        update = update.copy(step = Step.CURRENT)
+        frames(400)
+        rule.onNodeWithText("Hai già l'ultima versione", substring = true).assertExists()
+        shot("28-pull-current")
+        frames(5000)
+        rule.onNodeWithText("Hai già l'ultima versione", substring = true).assertDoesNotExist()
+        // From the title, where there is nothing to scroll; without network.
+        pull(.03f, 190f)
+        assertTrue(checks == 2)
+        update = update.copy(step = Step.NONE, error = "Non riesco a controllare. Verifica la rete e riprova.")
+        frames(400)
+        rule.onNodeWithText("Non riesco a controllare", substring = true).assertExists()
+        shot("28-pull-offline")
+        // Again while the answer is still there; this time there is one, and the card is the answer.
+        pull(.5f, 190f)
+        assertTrue(checks == 3)
+        update = UpdateUi(Step.AVAILABLE, Release("99.0.0", listOf("Novità: tante."), "", 13_629_976, ""))
+        frames(800)
+        rule.onNodeWithText("Koliada 99.0.0").assertExists()
+        rule.onNodeWithText("Cerco una nuova versione…").assertDoesNotExist()
+        shot("28-pull-found")
+        // The list still scrolls.
+        rule.mainClock.autoAdvance = true
+        rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * .5f, height * .7f), androidx.compose.ui.geometry.Offset(width * .5f, height * .3f), 200) }
+        rule.waitForIdle()
+        assertTrue(checks == 3)
+    }
 }
