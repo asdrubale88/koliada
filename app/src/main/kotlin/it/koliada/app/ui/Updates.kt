@@ -64,7 +64,7 @@ import kotlinx.coroutines.flow.drop
 
 /** The icon of the app, as on the home screen of the phone. */
 @Composable
-private fun AppIcon(size: Dp) {
+internal fun AppIcon(size: Dp) {
     Box(Modifier.size(size).clip(CircleShape), contentAlignment = Alignment.Center) {
         // The launcher shows the middle two thirds of the two layers.
         listOf(R.drawable.ic_bg, R.drawable.ic_fg).forEach { Image(painterResource(it), null, Modifier.requiredSize(size * 1.5f)) }
@@ -79,7 +79,7 @@ private fun status(u: UpdateUi): String = u.error ?: when (u.step) {
     else -> u.release?.notes?.joinToString(" · ") { it.substringBefore(":") }?.ifBlank { null } ?: "C'è una nuova versione"
 }
 
-private val UpdateUi.proposed get() = release != null && !hidden && step != Step.CHECKING
+internal val UpdateUi.proposed get() = release != null && !hidden && step != Step.CHECKING
 
 /** Pulling the library down looks for a new version, and always says how it went: here, or with the [UpdateCard]. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -166,7 +166,7 @@ internal fun PullStrip(pull: UpdatePull, update: UpdateUi, ui: PlayerUi) {
 
 /** Above the songs, when there is a new version. */
 @Composable
-internal fun UpdateCard(update: UpdateUi, actions: UpdateActions, ui: PlayerUi, modifier: Modifier = Modifier) {
+internal fun UpdateCard(update: UpdateUi, actions: UpdateActions, ui: PlayerUi, modifier: Modifier = Modifier, onOpen: () -> Unit = {}) {
     // Keep showing it while it goes away.
     var last by remember { mutableStateOf(update) }
     val shown = update.proposed
@@ -179,7 +179,7 @@ internal fun UpdateCard(update: UpdateUi, actions: UpdateActions, ui: PlayerUi, 
         val shape = RoundedCornerShape(14.dp)
         val done by animateFloatAsState(if (last.step == Step.DOWNLOADING) last.percent / 100f else 0f, if (ui.calm) tween(200) else snap(), label = "download")
         Row(
-            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().clip(shape).background(K.card2)
+            Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp).fillMaxWidth().clip(shape).background(K.card2).clickable(onClickLabel = "Mostra le novità", onClick = onOpen)
                 .drawBehind { drawRect(K.gold, size = Size(size.width * done, 3.dp.toPx())) }
                 .border(1.dp, K.gold.copy(alpha = .45f), shape).padding(start = 10.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
             verticalAlignment = Alignment.CenterVertically,

@@ -55,6 +55,8 @@ interface UpdateActions {
     /** Stops the download, or puts this version off. */
     fun dismiss() {}
     fun setAuto(v: Boolean) {}
+    /** Whether the new version should show itself now, without being asked. True only once. */
+    fun offer(): Boolean = false
 }
 
 object NoUpdates : UpdateActions
@@ -80,6 +82,8 @@ class Updater internal constructor(
     val ui: StateFlow<UpdateUi> = _ui.asStateFlow()
 
     private var job: Job? = null
+    /** The version that has already shown itself since the app started. */
+    private var offered: String? = null
     /** What was there before the person asked to look. */
     private var before = _ui.value
     private var session = -1
@@ -305,9 +309,19 @@ class Updater internal constructor(
             call?.cancel()
             _ui.update { it.copy(step = Step.AVAILABLE) }
         } else {
-            sp.edit().putString("hidden", u.release?.version).apply()
+            // "hidden" goes away when the person looks again, "quiet" does not: then the card comes back, not the drawer.
+            sp.edit().putString("hidden", u.release?.version).putString("quiet", u.release?.version).apply()
             _ui.update { it.copy(hidden = true) }
         }
+    }
+
+    override fun offer(): Boolean {
+        val u = _ui.value
+        val version = u.release?.version ?: return false
+        if (u.step != Step.AVAILABLE && u.step != Step.READY) return false
+        if (u.hidden || version == offered || version == sp.getString("quiet", null)) return false
+        offered = version
+        return true
     }
 
     override fun setAuto(v: Boolean) {
@@ -320,7 +334,7 @@ class Updater internal constructor(
     internal fun arrived(): Boolean {
         dir.deleteRecursively()
         val mine = sp.getBoolean("installing", false)
-        sp.edit().remove("installing").remove("hidden").apply()
+        sp.edit().remove("installing").remove("hidden").remove("quiet").apply()
         return mine
     }
 

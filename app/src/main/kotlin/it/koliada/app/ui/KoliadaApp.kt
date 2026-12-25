@@ -106,10 +106,16 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     BackHandler(enabled = tab == 1 && options != null) { options = null }
     // After the one of the options: with a song on top, back closes the song.
     BackHandler(enabled = opening.open) { opening.hide() }
+    var drawer by rememberSaveable { mutableStateOf(false) }
+    // From the card and the options too, the drawer shows how it goes.
+    val updating = remember(updates) { object : UpdateActions by updates { override fun update() { updates.update(); drawer = true } } }
 
     val far = with(LocalDensity.current) { 2000.dp.toPx() }
-    val barShown by rememberUpdatedState(tab == 0 && song != null && ui.status != Status.IDLE)
+    val barShown by rememberUpdatedState(!drawer && tab == 0 && song != null && ui.status != Status.IDLE)
     val inSong = song != null && (opening.open || opening.busy)
+    OfferUpdate(update, updates, free = tab == 0 && !inSong) { drawer = true }
+    // Nothing left to show: it must not drop by itself for a later version.
+    LaunchedEffect(update.release == null) { if (update.release == null) drawer = false }
     Box(
         Modifier.fillMaxSize().background(K.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
             .pullToOpen(opening) { barShown },
@@ -127,8 +133,8 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
                 if (page == 0) { val pull = rememberUpdatePull(update); LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
                     opening = opening, list = list, arriving = !arrived, bottom = room, city = city, row = row,
-                    notice = { UpdateCard(update, updates, ui); PullStrip(pull, update, ui) }, modifier = Modifier.pullToCheck(pull, update, updates),
-                ) } else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updates) }
+                    notice = { UpdateCard(update, updating, ui) { drawer = true }; PullStrip(pull, update, ui) }, modifier = Modifier.pullToCheck(pull, update, updates),
+                ) } else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updating) }
             }
             NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { if (it == 1) options = null; tab = it }
         }
@@ -139,6 +145,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
             }
             Flight(opening, ui, song)
         }
+        UpdateDrawer(drawer, update, updates, ui) { drawer = false }
     }
 }
 

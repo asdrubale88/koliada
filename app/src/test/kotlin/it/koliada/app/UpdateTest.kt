@@ -166,6 +166,26 @@ class UpdateTest {
         assertEquals(downloads, asked.count { it.endsWith(".apk") })
     }
 
+    /** The drawer drops by itself once a start, and never again for a version closed with the cross. */
+    @Test fun showsItselfOnce() {
+        val u = updater()
+        assertFalse(u.offer())
+        u.check()
+        until("proposed") { u.ui.value.step == Step.AVAILABLE }
+        assertTrue(u.offer())
+        assertFalse(u.offer())
+        val next = updater()
+        assertTrue(next.offer())
+        next.dismiss()
+        val after = updater()
+        assertFalse(after.offer())
+        // Looking again brings back the card, not the drawer.
+        after.check()
+        until("proposed again") { after.ui.value.step == Step.AVAILABLE }
+        assertFalse(after.ui.value.hidden)
+        assertFalse(after.offer())
+    }
+
     /** Asking while the app is already looking by itself still gets an answer, and brings back a version put off. */
     @Test fun askingAlwaysGetsAnAnswer() {
         val u = updater("0.14.0")
