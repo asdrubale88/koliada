@@ -765,6 +765,9 @@ class UiScreenshotTest {
         assertTrue(tapped == 1)
         update = update.copy(step = Step.DOWNLOADING, percent = 43)
         rule.waitForIdle()
+        // The drawer follows the download; put away, the card goes on.
+        rule.onNodeWithContentDescription("Nascondi l'avanzamento").performClick()
+        rule.waitForIdle()
         shot("25-update-download")
         update = update.copy(step = Step.AVAILABLE)
         rule.waitForIdle()
@@ -840,5 +843,113 @@ class UiScreenshotTest {
         rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * .5f, height * .7f), androidx.compose.ui.geometry.Offset(width * .5f, height * .3f), 200) }
         rule.waitForIdle()
         assertTrue(checks == 3)
+    }
+
+    @Test fun aNewVersionDropsItsDrawer() {
+        val release = Release("0.18.0", listOf(
+            "La città si sente sempre: segue il volume della musica, anche con il telefono in silenzioso o in vibrazione. In chiamata tace.",
+            "Una musica alla volta: la città tace mentre suonano le campanelle delle case e riprende quando torni in cima alla lista.",
+            "Più voce, meno pause: la città suona più forte e le pause tra una scena e l'altra sono più brevi.",
+        ), "", 13_629_976, "")
+        var update by mutableStateOf(UpdateUi(Step.AVAILABLE, release))
+        var offers = 0
+        val updates = object : UpdateActions {
+            override fun offer() = offers++ == 0
+            override fun update() { update = update.copy(step = Step.DOWNLOADING, percent = 0) }
+            override fun dismiss() { update = if (update.step == Step.DOWNLOADING) update.copy(step = Step.AVAILABLE) else update.copy(hidden = true) }
+        }
+        var ui by mutableStateOf(ready.copy(isPlaying = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, ui, update, updates) {} } }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        rule.onNodeWithText("NUOVA VERSIONE").assertExists()
+        shot("29-drawer-news")
+        rule.onNodeWithText("Più tardi").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("NUOVA VERSIONE").assertDoesNotExist()
+        rule.onNodeWithText("Koliada 0.18.0").performClick()
+        rule.waitForIdle()
+        // Behind it nothing answers: a finger there closes it, and the compact bar must not open its song.
+        rule.onRoot().performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * .4f, height * .86f), androidx.compose.ui.geometry.Offset(width * .4f, height * .4f), 200) }
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Tempi").assertDoesNotExist()
+        rule.onNodeWithText("NUOVA VERSIONE").assertDoesNotExist()
+        // The card stays, and opens it again.
+        rule.onNodeWithText("Koliada 0.18.0").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("NUOVA VERSIONE").assertExists()
+        rule.onNodeWithText("La città tace mentre", substring = true).performTouchInput { swipeUp() }
+        rule.waitForIdle()
+        rule.onNodeWithText("NUOVA VERSIONE").assertDoesNotExist()
+        rule.onNodeWithText("Koliada 0.18.0").performClick()
+        rule.waitForIdle()
+        rule.onAllNodesWithText("Aggiorna")[1].performClick()
+        update = update.copy(percent = 43)
+        rule.waitForIdle()
+        rule.onNodeWithText("43%").assertExists()
+        shot("29-drawer-download")
+        // Only a band at the top: the notes are gone, and the songs below answer.
+        rule.onNodeWithText("Più tardi").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Chiudi e torna ai canti").assertDoesNotExist()
+        rule.onNodeWithText("Koliada 0.18.0").assertDoesNotExist()
+        rule.onNodeWithText("Annulla").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Più tardi").assertExists()
+        rule.onAllNodesWithText("Aggiorna")[1].performClick()
+        update = update.copy(percent = 43)
+        rule.waitForIdle()
+        update = update.copy(step = Step.INSTALLING)
+        rule.waitForIdle()
+        shot("29-drawer-install")
+        update = update.copy(step = Step.AVAILABLE, error = "Download non riuscito. Controlla la rete e riprova.")
+        rule.waitForIdle()
+        shot("29-drawer-error")
+        rule.onNodeWithContentDescription("Non mostrare più questa versione").performClick()
+        rule.waitForIdle()
+        assertTrue(update.hidden)
+        rule.onNodeWithText("NUOVA VERSIONE").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Nuova versione").assertExists()
+    }
+
+    /** Many notes and a huge system font: the buttons are always there. */
+    @Test @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 1.8f) fun theDrawerKeepsItsButtons() {
+        val release = Release("0.18.0", List(9) { "Novità numero $it: una frase piuttosto lunga che racconta che cosa è cambiato in questa versione." }, "", 13_629_976, "")
+        val updates = object : UpdateActions { override fun offer() = true }
+        rule.setContent { KoliadaTheme { KoliadaScreens(Fake({ ready }) {}, ready.copy(song = null, status = Status.IDLE, isPlaying = false), UpdateUi(Step.AVAILABLE, release), updates) {} } }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        shot("29-drawer-long")
+        val later = rule.onNodeWithText("Più tardi").getUnclippedBoundsInRoot()
+        assertTrue("$later", later.bottom < 640.dp)
+    }
+
+    /** Dropping, it never goes past its place: the page would show above it. */
+    @Test fun theDrawerStopsAtTheTop() {
+        var offers = 0
+        val updates = object : UpdateActions { override fun offer() = offers++ == 0 }
+        val state = ready.copy(song = null, status = Status.IDLE, isPlaying = false, snow = false)
+        rule.mainClock.autoAdvance = false
+        rule.setContent { KoliadaTheme { KoliadaScreens(Fake({ state }) {}, state, UpdateUi(Step.AVAILABLE, Release("99.0.0", listOf("Novità: tante."), "", 13_629_976, "")), updates) {} } }
+        val tops = List(150) {
+            rule.mainClock.advanceTimeByFrame()
+            rule.onAllNodesWithText("NUOVA VERSIONE").fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
+        }.filterNotNull()
+        assertTrue("$tops", tops.size > 20 && tops.first() < tops.last() && tops.max() <= tops.last() + .5f)
+    }
+
+    /** With huge letters too the band keeps its percentage and its button. */
+    @Test @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 1.8f) fun theBandFitsHugeLetters() {
+        val release = Release("0.18.0", listOf("Novità: tante."), "", 13_629_976, "")
+        val updates = object : UpdateActions { override fun offer() = true }
+        var update by mutableStateOf(UpdateUi(Step.AVAILABLE, release))
+        rule.setContent { KoliadaTheme { KoliadaScreens(Fake({ ready }) {}, ready.copy(song = null, status = Status.IDLE, isPlaying = false), update, updates) {} } }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        update = update.copy(step = Step.DOWNLOADING, percent = 100)
+        rule.waitForIdle()
+        shot("29-band-large")
+        rule.onNodeWithText("Annulla").assertExists()
+        rule.onNodeWithText("100%").assertExists()
     }
 }
