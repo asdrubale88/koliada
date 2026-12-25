@@ -6,6 +6,10 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import it.koliada.app.data.RowIdea
+import it.koliada.app.data.Song
+import it.koliada.app.data.Songs
+import it.koliada.app.data.Tune
+import it.koliada.app.data.Tunes
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.cos
@@ -41,6 +45,11 @@ internal class RowHouse(val i: Int, val x: Float, val width: Float, val eave: Fl
     var snow = 1f
     /** Seconds left with somebody at the door. */
     var door = 0f
+    /** The door is open for the carollers, and how much light comes out of it. */
+    var doorway = false
+    var glow = 0f
+    /** The party inside, from 0 to 1. */
+    var party = 0f
     var walls: Sprite? = null
     var roof: Sprite? = null
 
@@ -48,10 +57,16 @@ internal class RowHouse(val i: Int, val x: Float, val width: Float, val eave: Fl
 }
 
 internal class RowBall(val x0: Float, val target: RowHouse) { var t = 0f }
+/** The name of the [song] played over the house in [x]. */
+internal class Heard(val song: Song, val x: Float) { var t = 0f; var end = 4.5f }
+
+/** What the carollers are doing. */
+internal enum class Stage { WALKING, ENTERING, INSIDE, LEAVING, STREET }
+
 internal class Served(val dish: Int, val x: Float, val y: Float) { var t = 0f }
 
 @Stable
-internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
+internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong(), private val songs: List<Song> = Songs.all) {
     private val r = Random(seed)
     var idea by mutableStateOf(idea); private set
     var houses = emptyList<RowHouse>(); private set
@@ -62,7 +77,6 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
     /** The house the carollers are singing at. */
     private var host: RowHouse? = null
     private var guests: RowHouse? = null
-    private var gave = false
     private var wait = 0f
     val visited = mutableSetOf<Int>()
     val found = mutableSetOf<Int>()
@@ -82,14 +96,18 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
 
     private var held: RowHouse? = null
 
-    /** Sounds the bell of a house. */
+    /** Sounds the bell of that pitch. */
     var onNote: (Int) -> Unit = {}
-    private var tuneAt = -1
-    private var tuneEnd = 0
+    private var tune: Tune? = null
+    private var tuneAt = 0
     private var tuneNext = 0f
-    /** The tune is heard only if somebody called the carollers: by themselves they go round in silence. */
-    private var called = false
+    /** The next of the [songs] to be played in a house. */
+    private var songAt = 0
+    /** The song of the party, for its name to be read over the house. */
+    var playing: Heard? = null; private set
+    /** The tunes are heard once somebody has touched the houses: until then the carollers go round in silence. */
     private var heard = false
+    var stage = Stage.WALKING; private set
 
     init { start(idea) }
 
@@ -104,8 +122,8 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         cat = houses[3].let { Cat(it, it.middle, it.top) }
         carollers = Carollers(-26f)
         host = null; guests = null; served = null; held = null
-        gave = false; called = false; heard = false
-        wait = 1.5f; star = 0f; tuneEnd = 0
+        heard = false; stage = Stage.WALKING; tune = null; playing = null; songAt = 0
+        wait = 1.5f; star = 0f
         frames++; backFrames++
     }
 
@@ -120,7 +138,7 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         frames++
         ticks++
         // Lights that only fade do not need as many frames as what moves.
-        if (awake || ticks % 3 == 0 || houses.any { abs(it.squashSpeed) > .02f || it.door > 0 }) backFrames++
+        if (awake || ticks % 3 == 0 || houses.any { abs(it.squashSpeed) > .02f || it.door > 0 || it.party > 0 || it.doorway || it.glow > 0 }) backFrames++
     }
 
     /** [alone]: they move by themselves; otherwise only what a touch has set off. */
@@ -142,6 +160,7 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
             h.squash += h.squashSpeed * dt
             h.snow = minOf(1f, h.snow + dt * .14f)
             h.door = maxOf(0f, h.door - dt)
+            h.glow = (h.glow + if (h.doorway) dt * 4 else -dt * 3).coerceIn(0f, 1f)
             for (p in h.panes) { p.flash = maxOf(0f, p.flash - dt * 2); p.level += ((if (p.on) 1f else 0f) - p.level) * minOf(1f, dt * 9) }
         }
         if (!alone) return
@@ -204,81 +223,114 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         }
     }
 
-    /** From door to door. After the sixth house the whole street plays and the goat dances. */
+    /** From door to door: in every house there is a party, with the beginning of another song. After the sixth the whole street plays. */
     private fun goRound(dt: Float, alone: Boolean) {
         val c = carollers
         c.dance = maxOf(0f, c.dance - dt)
-        if (c.singing > 0) {
-            c.walk(dt, 0f)
-            c.singing -= dt
-            if (r.nextFloat() < dt * 4) note(c.x + rnd(-18f, 18f), 76f)
-            val h = host
-            if (h != null && !gave && c.singing < 1.7f) {
-                gave = true
-                h.door = DOOR_S
-                repeat(4) { specks += Speck(Bit.TREAT, h.middle, 84f, rnd(-9f, 9f), rnd(-42f, -30f), 1.3f, rnd(-1f, 1f), r.nextInt(4)) }
-                visited += h.i
-                if (visited.size == houses.size) {
-                    visited.clear()
-                    c.dance = 3.2f
-                    c.singing = 5.4f
-                    play(4)
-                    houses.forEach { it.squashSpeed -= 4; light(it); heart(it.middle, it.top - 4) }
+        for (h in houses) h.party = (h.party + if (h === host && stage == Stage.INSIDE || stage == Stage.STREET) dt * 2.5f else -dt * 1.4f).coerceIn(0f, 1f)
+        val h = host
+        when (stage) {
+            Stage.WALKING -> {
+                if (c.singing > 0) { c.singing -= dt; c.walk(dt, 0f); if (r.nextFloat() < dt * 4) note(c.x + rnd(-18f, 18f), 76f); return }
+                if (guests == null && alone) { wait -= dt; if (wait < 0) guests = houses.filter { it.i !in visited }.minByOrNull { abs(it.middle - c.x) } }
+                val to = guests
+                if (to == null) c.walk(dt, 0f)
+                else if (c.walkTo(dt, to.middle, 36f)) { host = to; guests = null; stage = Stage.ENTERING; to.squashSpeed -= 2.5f; to.doorway = true }
+            }
+            Stage.ENTERING -> {
+                c.walk(dt, 0f)
+                if (c.goIn(dt)) { h!!.doorway = false; stage = Stage.INSIDE; sing(h) }
+            }
+            Stage.INSIDE -> {
+                c.walk(dt, 0f)
+                if (r.nextFloat() < dt * 5) heart(h!!.middle + rnd(-14f, 14f), h.top - 2)
+                if (tune == null) {
+                    visited += h!!.i
+                    h.door = DOOR_S
+                    repeat(4) { specks += Speck(Bit.TREAT, h.middle, 84f, rnd(-9f, 9f), rnd(-42f, -30f), 1.3f, rnd(-1f, 1f), r.nextInt(4)) }
+                    leave()
                 }
             }
-            if (c.singing <= 0) { host = null; wait = rnd(1.5f, 3f) }
-            return
+            Stage.LEAVING -> {
+                c.walk(dt, 0f)
+                if (c.comeOut(dt)) {
+                    h!!.doorway = false
+                    host = null
+                    wait = rnd(.6f, 1.4f)
+                    stage = Stage.WALKING
+                    if (visited.size == houses.size) {
+                        visited.clear()
+                        if (guests == null) { stage = Stage.STREET; c.dance = 3.2f; c.singing = STREET_S; play(STREET_TUNE); houses.forEach { light(it); heart(it.middle, it.top - 4) } }
+                    }
+                }
+            }
+            Stage.STREET -> {
+                c.walk(dt, 0f)
+                c.singing -= dt
+                if (r.nextFloat() < dt * 4) note(c.x + rnd(-18f, 18f), 76f)
+                if (c.singing <= 0) { stage = Stage.WALKING; tune = null }
+            }
         }
-        if (guests == null && alone) { wait -= dt; if (wait < 0) guests = houses.filter { it.i !in visited }.minByOrNull { abs(it.middle - c.x) } }
-        val to = guests
-        if (to == null) c.walk(dt, 0f)
-        else if (c.walkTo(dt, to.middle, 36f)) {
-            host = to
-            guests = null
-            gave = false
-            c.singing = 3.2f
-            heard = called
-            called = false
-            play(2)
-            to.squashSpeed -= 2.5f
-            light(to)
-        }
+    }
+
+    private fun leave() { stage = Stage.LEAVING; tune = null; host!!.doorway = true }
+
+    /** The party in the house, with the next song: from the first to the last, and then again. */
+    private fun sing(h: RowHouse) {
+        val song = songs[songAt++ % songs.size]
+        light(h)
+        shed(h)
+        gold(h.middle, h.top, 14)
+        playing = Heard(song, h.middle)
+        play(Tunes.of(song.id)!!)
     }
 
     // --- The bells ---
 
-    private fun play(bars: Int) { tuneAt = -1; tuneEnd = bars * TUNE.size; tuneNext = .15f }
+    private fun play(t: Tune) { tune = t; tuneAt = 0; tuneNext = .25f }
 
     private fun tune(dt: Float) {
-        if (tuneEnd == 0) return
+        // The name goes away with the carollers.
+        playing?.let { it.t += dt; if (stage != Stage.INSIDE) it.end = minOf(it.end, it.t + .35f); if (it.t > it.end) playing = null }
+        val t = tune ?: return
         tuneNext -= dt
-        if (tuneNext > 0) return
-        if (++tuneAt >= tuneEnd) { tuneEnd = 0; return }
-        val (bell, seconds) = TUNE[tuneAt % TUNE.size]
-        ring(bell, heard)
-        // From the third bar another bell joins in.
-        if (tuneAt >= 8 && tuneAt % 4 == 0) ring(4 + tuneAt / 4 % 2, heard)
-        tuneNext += seconds
+        while (tuneNext <= 0) {
+            if (tuneAt == t.pitches.size) { tune = null; return }
+            val pitch = t.pitches[tuneAt]
+            if (heard) onNote(pitch)
+            tuneNext += t.seconds[tuneAt++]
+            val low = t.pitches.min()
+            val place = (pitch - low) / (t.pitches.max() - low + 1f)
+            // In the street every note has its house; inside a house, its window.
+            if (stage == Stage.STREET) bounce(houses[(place * houses.size).toInt()])
+            else host?.let { h ->
+                h.squashSpeed -= 2.6f
+                h.panes[h.panes.size - 1 - (place * h.panes.size).toInt()].flash = 1f
+                if (tuneAt % 2 == 0) note(h.middle + rnd(-12f, 12f), h.top - 6)
+            }
+        }
     }
 
-    private fun ring(i: Int, aloud: Boolean) {
-        val h = houses[i]
+    private fun bounce(h: RowHouse) {
         h.squashSpeed -= 5
         h.panes.forEach { it.flash = 1f }
         note(h.middle + rnd(-5f, 5f), h.top - 6)
-        if (aloud) onNote(i)
     }
 
-    /** A house touched plays its note, and the carollers come to it. */
+    /** A house touched plays its note, and the carollers come to it. From then on they are heard, until the houses are out of sight. */
     private fun call(h: RowHouse) {
-        ring(h.i, true)
-        tuneEnd = 0
-        if (h === host) return
-        guests = h
-        host = null
+        heard = true
+        if (h === host && stage != Stage.LEAVING) { h.squashSpeed -= 5; gold(h.middle, h.top, 10); heart(h.middle, h.top - 4); return }
+        bounce(h)
+        onNote(BELLS[h.i])
+        if (stage == Stage.INSIDE || stage == Stage.ENTERING) leave()
+        if (stage == Stage.STREET) { stage = Stage.WALKING; tune = null }
         carollers.singing = 0f
-        called = true
+        guests = h
     }
+
+    /** They are out of sight. */
+    fun hush() { heard = false }
 
     // --- Small things ---
 
@@ -302,7 +354,7 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         left = 9f
         val h = houseAt(x, y)
         held = h
-        if (idea == RowIdea.CAROLS && y > 74 && abs(x - carollers.x) < 24) {
+        if (idea == RowIdea.CAROLS && stage == Stage.WALKING && y > 74 && abs(x - carollers.x) < 24) {
             carollers.dance = 3.2f
             carollers.singing = maxOf(carollers.singing, 3.2f)
             repeat(3) { heart(carollers.x - 24 * carollers.way, 78f) }
@@ -348,7 +400,13 @@ internal class Rynok(idea: RowIdea, seed: Long = Random.nextLong()) {
         const val DOOR_S = 2.4f
         const val STAR_X = 137f
         const val STAR_Y = -9f
-        /** The beginning of «Щедрик»: which bell and how many seconds. */
-        val TUNE = listOf(2 to .42f, 1 to .21f, 2 to .21f, 0 to .42f)
+        /** G, A, B flat, C, D, F: what each house plays when touched. */
+        val BELLS = intArrayOf(67, 69, 70, 72, 74, 77)
+        const val STREET_S = 5.6f
+        /** For the whole street, the beginning of «Щедрик» over and over, higher at the end. */
+        val STREET_TUNE = Tune(
+            List(2) { listOf(70, 69, 70, 67) }.flatten() + List(2) { listOf(77, 76, 77, 74) }.flatten(),
+            List(4) { listOf(.42f, .21f, .21f, .42f) }.flatten(),
+        )
     }
 }

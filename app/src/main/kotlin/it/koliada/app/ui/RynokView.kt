@@ -68,7 +68,7 @@ internal fun RynokView(row: Rynok, list: LazyListState, ui: PlayerUi, modifier: 
     DisposableEffect(row) {
         val bells = Carillon()
         row.onNote = { if (!quiet) bells.ring(it) }
-        onDispose { row.onNote = {}; bells.release() }
+        onDispose { row.onNote = {}; row.hush(); bells.release() }
     }
     Box(modifier.clipToBounds()) {
         Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }) { row.backFrames; inRow(list) { row(row) } }
