@@ -64,13 +64,14 @@ fun KoliadaApp() {
     KoliadaTheme {
         val ui by vm.ui.collectAsStateWithLifecycle()
         val update by updater.ui.collectAsStateWithLifecycle()
-        KoliadaScreens(vm, ui, update, updater, vm::open)
+        val sound = remember { TownSound(app) }
+        KoliadaScreens(vm, ui, update, updater, sound, vm::open)
     }
 }
 
 /** The library with its options, the song, and the way from one to the other. */
 @Composable
-internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates, load: (Song) -> Unit) {
+internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates, sound: TownVoices = TownVoices.None, load: (Song) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var options by rememberSaveable { mutableStateOf<OptionsPage?>(null) }
     var wasOpen by rememberSaveable { mutableStateOf(false) }
@@ -82,6 +83,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val pill = remember { NavPill(tab) }
     // A town laid out in another way every time the app is opened.
     val city = remember { City() }
+    TownScenes(city, ui, sound, home = tab == 0, inSong = ui.song != null && (opening.open || opening.busy))
     val density = LocalDensity.current.density
     remember(city.plan) { scope.launch(Dispatchers.Default) { prepare(city, ui.star, density) } }
     // So do the houses at the end of the songs.
@@ -122,11 +124,11 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
         if (!inSong || opening.busy) Box(Modifier.fillMaxSize().libraryLayer(opening, inSong)) {
             val room = navRoom()
             Pages(tab, ui.calm, Modifier.fillMaxSize()) { page ->
-                if (page == 0) LibraryScreen(
+                if (page == 0) { val pull = rememberUpdatePull(update); LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
                     opening = opening, list = list, arriving = !arrived, bottom = room, city = city, row = row,
-                    notice = { UpdateCard(update, updates, ui) },
-                ) else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updates) }
+                    notice = { UpdateCard(update, updates, ui); PullStrip(pull, update, ui) }, modifier = Modifier.pullToCheck(pull, update, updates),
+                ) } else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updates) }
             }
             NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { if (it == 1) options = null; tab = it }
         }

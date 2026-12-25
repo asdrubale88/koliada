@@ -38,6 +38,9 @@ val ZOOMS = listOf(80, 90, 100, 115, 130, 150, 175, 200)
 /** How much moves when buttons and pages change. NONE also turns [Opening] off. */
 enum class Motions { LIVELY, CALM, NONE }
 
+/** The voices of the town: now and then by themselves, only for what is touched, or never. */
+enum class Voices { AUTO, TOUCH, OFF }
+
 @Serializable
 data class Mark(
     val t: Long,
@@ -211,6 +214,11 @@ class Prefs(context: Context) {
     var motions: Motions
         get() = runCatching { Motions.valueOf(sp.getString("motions", "LIVELY")!!) }.getOrDefault(Motions.LIVELY)
         set(v) = sp.edit().putString("motions", v.name).apply()
+
+    /** When the town at the top is heard. */
+    var voices: Voices
+        get() = runCatching { Voices.valueOf(sp.getString("voices", "AUTO")!!) }.getOrDefault(Voices.AUTO)
+        set(v) = sp.edit().putString("voices", v.name).apply()
 
     /** When a song is over, the next one starts after a few seconds. */
     var autoNext: Boolean
