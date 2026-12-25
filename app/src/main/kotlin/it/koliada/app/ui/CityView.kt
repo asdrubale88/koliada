@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
@@ -12,6 +13,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
@@ -51,24 +54,37 @@ internal fun CityView(city: City, ui: PlayerUi, modifier: Modifier, size: Float 
     LaunchedEffect(city, alone, animated, touched, owner) {
         if (!alone && !(animated && touched)) return@LaunchedEffect
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snowTicks { dt -> city.frame(dt, alone) }
+            snowTicks { dt -> city.frame(dt, alone, calm = top == null) }
         }
     }
     val dancing = ui.isPlaying && alone && ui.marks.isNotEmpty()
     SideEffect { city.dancing = dancing }
     val colors = remember(hour, top != null) { if (top != null) SkyColors(hour) else null }
-    val snow = remember(ui.snow) { if (ui.snow) flakes(24) else emptyList() }
-    Canvas(modifier.clipToBounds().graphicsLayer().semantics { contentDescription = "Leopoli sotto la neve" }) {
-        val k = density * size
-        val w = this.size.width / k
-        val h = this.size.height / k
-        city.show(w)
-        city.frames
-        scale(k, Offset.Zero) {
-            if (colors != null) { city.sky(h - top!!.value / size); sky(city, colors, w, h, top.value / size, snow) }
-            translate(0f, h - CITY_FOOT) { town(city, colors, ui.star) }
+    Box(modifier.clipToBounds().semantics { contentDescription = "Leopoli sotto la neve" }) {
+        // Two ready images, each redone only when something in it has moved: the snow of the screen asks for a frame all the time.
+        Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = if (top == null) .8f else 1f }) {
+            city.backFrames
+            inTown(city, size) { w, h, foot ->
+                if (colors != null) { city.sky(h - top!!.value / size); sky(city, colors, w, h, top.value / size) }
+                translate(0f, foot) { town(city, colors) }
+            }
         }
+        Canvas(Modifier.matchParentSize().graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen; alpha = if (top == null) .9f else 1f }) {
+            city.frames
+            inTown(city, size) { _, _, foot -> translate(0f, foot) { townsfolk(city, ui.star) } }
+        }
+        // The snow of the screen falls behind the sky: here there is some more of it.
+        if (top != null && ui.snow) Snow(Modifier.matchParentSize(), flakes = 16)
     }
+}
+
+/** Draws in dp, with the town [size] times as big. [draw] gets the width, the height and where the town begins. */
+private inline fun DrawScope.inTown(city: City, size: Float, draw: DrawScope.(Float, Float, Float) -> Unit) {
+    val k = density * size
+    val w = this.size.width / k
+    val h = this.size.height / k
+    city.show(w)
+    scale(k, Offset.Zero) { draw(w, h, h - CITY_FOOT) }
 }
 
 /**

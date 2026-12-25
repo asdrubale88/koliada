@@ -49,9 +49,14 @@ private val coats = listOf(red, gold, green)
 private fun path(d: String) = PathParser().parsePathString(d).toPath()
 
 /** The pictures of a building: [body], the snow on it, and how far left of its own zero they were drawn. */
-internal class BuildingLook(val body: Path, val snow: Path, val zero: Float)
+internal class BuildingLook(val body: Path, val snow: Path, val zero: Float) {
+    /** With all of its snow, as it nearly always is. */
+    var ready: Sprite? = null
+}
 
-private val sightLooks = mapOf(
+private fun sightLook(kind: Kind) = SIGHTS.getValue(kind).let { BuildingLook(it.body, it.snow, it.zero) }
+
+private val SIGHTS = mapOf(
     Kind.DOMINICANS to BuildingLook(path("M88 87V56H94V50Q94 34 112 32V26H116V32Q134 34 134 50V56H140V87Z"), path("M96 43Q101 33 114 32Q127 33 132 43M89 56H94M134 56H139"), 88f),
     Kind.TOWN_HALL to BuildingLook(path("M178 87V60H190V18H188V14H192V10H199.3V0H200.7V10H208V14H212V18H210V60H224V87Z"), path("M192 10H208M179 60H190M210 60H223"), 178f),
     Kind.CATHEDRAL to BuildingLook(path("M262 87V58L282 44V26H280Q281 18 287 15V6H288.5V15Q295 18 296 26H294V44L310 56V87Z"), path("M282 24Q283 18 287.8 16Q293 18 294 24M262 58L282 44M294 44L310 56"), 262f),
@@ -83,6 +88,8 @@ private fun Building.houseLook(): BuildingLook {
 
 private val FAR = path("M-900 88V40Q-800 14 -700 36Q-600 52 -500 30Q-400 10 -300 36Q-240 50 -170 36Q-90 52 -20 30Q60 12 150 38Q240 52 330 30Q420 10 510 24Q600 6 720 30Q820 50 900 26Q1000 6 1100 34Q1200 50 1300 24Q1400 10 1500 40V88Z")
 private val NEAR = path("M-900 88V56Q-780 40 -660 60Q-560 32 -460 52Q-360 66 -260 46Q-150 54 -60 60Q-20 58 0 56Q34 30 62 34L63 24H64.5L65 34Q100 42 130 62Q260 66 390 58Q470 60 540 44Q600 26 660 40Q760 60 860 46Q960 30 1060 54Q1160 66 1280 44Q1400 34 1500 56V88Z")
+private val farHills = Sprite(-900f, 0f, 2400f, 88f, .5f) { drawPath(FAR, Color.White) }
+private val nearHills = Sprite(-900f, 20f, 2400f, 68f, .5f) { drawPath(NEAR, Color(0xFF152A47)) }
 private val BELL = path("M-2.8 5.5Q-2 0 0 0Q2 0 2.8 5.5Z")
 private val HEART = path("M0 4C-6 -1 -3 -5 0 -2C3 -5 6 -1 0 4Z")
 private val NOTE = path("M.8 1.6V-5Q1.6 -3 3.4 -2.6")
@@ -142,7 +149,7 @@ internal const val MOON_X = 126f
 internal const val MOON_Y = 34f
 
 /** The sky, [w] by [h], with the moon and Saint Nicholas passing by. [top] is as tall as the status bar. */
-internal fun DrawScope.sky(city: City, colors: SkyColors, w: Float, h: Float, top: Float, flakes: List<Flake>) {
+internal fun DrawScope.sky(city: City, colors: SkyColors, w: Float, h: Float, top: Float) {
     drawRect(colors.brush(h), size = Size(w, h))
     val t = city.time
     for (i in 0 until 40) {
@@ -159,8 +166,6 @@ internal fun DrawScope.sky(city: City, colors: SkyColors, w: Float, h: Float, to
     disc(mx + 4, my + 4, 2f, Color(0xFFE3CF9A), .5f)
     disc(mx + 3, my - 6, 1.4f, Color(0xFFE3CF9A), .5f)
     city.sled?.let { translate(it.x, top + it.y) { sled(it, t) } }
-    // The snow of the screen falls behind the sky: here it has its own.
-    for (f in flakes) if (f.depth != Depth.NEAR) disc(f.x(t, w), f.y(t, h), f.size * .33f, Color.White, f.alpha)
 }
 
 private fun DrawScope.sled(s: Sled, t: Float) = scale(s.way.toFloat(), 1f, Offset.Zero) {
@@ -193,9 +198,8 @@ private fun DrawScope.sled(s: Sled, t: Float) = scale(s.way.toFloat(), 1f, Offse
 
 // --- The town ---
 
-/** The town, as wide as [City.seen], with its left edge at 0. [colors] is null where there is no sky behind it. */
-internal fun DrawScope.town(city: City, colors: SkyColors?, star: CarolStar) {
-    val t = city.time
+/** The part of the town that hardly moves, as wide as [City.seen], with its left edge at 0. [colors] is null where there is no sky behind it. */
+internal fun DrawScope.town(city: City, colors: SkyColors?) {
     val from = city.camera - 40
     val to = city.camera + city.seen + 40
     translate(-city.camera, 0f) {
@@ -207,8 +211,8 @@ internal fun DrawScope.town(city: City, colors: SkyColors?, star: CarolStar) {
             for (i in 0 until 6) line(x - 9f * i - 9, y - 1.8f * i - 1.8f, x - 9f * i, y - 1.8f * i, Color.White, 2f - i * .25f, a * (1 - i / 6f))
             halo(moonlight, x, y, 11f, a)
         }
-        translate(city.camera * .6f + city.hills) { drawPath(FAR, colors?.hills ?: songHills) }
-        translate(city.camera * .3f + city.hills / 2) { drawPath(NEAR, Color(0xFF152A47)) }
+        translate(city.camera * .6f + city.hills) { copy(farHills, tint = colors?.hills ?: songHills) }
+        translate(city.camera * .3f + city.hills / 2) { copy(nearHills) }
         buildings(city, from, to)
         for (f in city.firs) if (f.x in from..to) fir(f)
         if (city.tree.x in from..to) christmasTree(city)
@@ -216,6 +220,15 @@ internal fun DrawScope.town(city: City, colors: SkyColors?, star: CarolStar) {
         drawRect(snowGround, Offset(from, STREET + .5f), Size(to - from, CITY_FOOT - STREET - .5f))
         var lamp = 24f
         while (lamp < city.width) { if (lamp in from..to) lampPost(lamp); lamp += 46f }
+    }
+}
+
+/** Who and what moves in front of [town]. */
+internal fun DrawScope.townsfolk(city: City, star: CarolStar) {
+    val t = city.time
+    val from = city.camera - 40
+    val to = city.camera + city.seen + 40
+    translate(-city.camera, 0f) {
         for (v in city.visits) visit(v, t)
         cat(city.cat, t)
         city.tram?.let { tram(it, t) }
@@ -242,7 +255,7 @@ private val snowGround = Brush.verticalGradient(0f to Color(0xFFDFEAF7), .25f to
 private fun DrawScope.buildings(city: City, from: Float, to: Float) {
     for (b in city.buildings) {
         if (b.x > to || b.x + b.width < from) continue
-        val look = b.look ?: (sightLooks[b.kind] ?: b.houseLook()).also { b.look = it }
+        val look = b.look ?: (if (b.kind == Kind.HOUSE) b.houseLook() else sightLook(b.kind)).also { b.look = it }
         // Shy, from behind the wooden church.
         if (b.kind == Kind.WOODEN_CHURCH && city.deer > 0) deer(b.x + 4 - 15 * minOf(1f, city.deer, City.DEER_S - city.deer), city.time)
         if (b.kind == Kind.DOMINICANS && city.domeLight > 0) translate(b.middle, 34f) {
@@ -251,28 +264,34 @@ private fun DrawScope.buildings(city: City, from: Float, to: Float) {
         }
         translate(b.x, 0f) {
             scale(1f, 1 + b.hop.coerceIn(-.2f, .35f) * .6f, Offset(0f, STREET)) {
-                if (b.chimney) box(b.width / 2 + 3.4f, b.top - 1, 3.4f, 9f, Color(0xFF16294A))
-                translate(-look.zero, 0f) {
-                    drawPath(look.body, when (b.kind) { Kind.HOUSE -> houseColors[b.color]; Kind.WOODEN_CHURCH -> Color(0xFF4A3226); Kind.OPERA -> Color(0xFF28507F); else -> Color(0xFF24446F) })
-                    drawPath(look.snow, snowWhite, .15f + .85f * b.snow, Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
-                }
+                if (b.snow > .99f) copy(look.ready ?: Sprite(-2f, -2f, b.width + 4, STREET + 3) { walls(b, look, 1f) }.also { look.ready = it }) else walls(b, look, b.snow)
                 val dim = if (city.dancing) .45f + .55f * city.beat else 1f
                 for (w in b.windows) {
-                    box(w.x - .2f, w.y - .2f, 3.6f, 5.2f, Color(0xFF0F2038))
                     val l = w.level * dim
                     if (l > .02f) { halo(warm, w.x + 1.6f, w.y + 2.4f, 8.5f, l * .5f); box(w.x, w.y, 3.2f, 4.8f, paneColors[w.shade], l) }
                 }
                 when (b.kind) {
-                    Kind.HOUSE -> { val m = b.width / 2; drawRoundRect(Color(0xFF122440), Offset(m - 2.6f, 78.5f), Size(5.2f, 8f), CornerRadius(1.5f)); disc(m + 1.3f, 83f, .5f, gold) }
                     Kind.TOWN_HALL -> clock(city)
                     Kind.CATHEDRAL -> translate(26f, 27f) { rotate(city.bellAngle * 57.3f, Offset.Zero) { drawPath(BELL, gold) } }
-                    Kind.OPERA -> opera()
-                    Kind.WOODEN_CHURCH -> for (y in 64..80 step 4) line(5f, y.toFloat(), 65f, y.toFloat(), Color(0xFF33211A), .6f)
+                    Kind.OPERA -> { halo(warm, 60f, 12f, 10f, .6f); halo(warm, 60f, 43f, 11f, .4f) }
                     else -> Unit
                 }
             }
         }
     }
+}
+
+/** All of a building but its lights. */
+private fun DrawScope.walls(b: Building, look: BuildingLook, snow: Float) {
+    if (b.chimney) box(b.width / 2 + 3.4f, b.top - 1, 3.4f, 9f, Color(0xFF16294A))
+    translate(-look.zero, 0f) {
+        drawPath(look.body, when (b.kind) { Kind.HOUSE -> houseColors[b.color]; Kind.WOODEN_CHURCH -> Color(0xFF4A3226); Kind.OPERA -> Color(0xFF28507F); else -> Color(0xFF24446F) })
+        drawPath(look.snow, snowWhite, .15f + .85f * snow, Stroke(2f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+    }
+    if (b.kind == Kind.OPERA) opera()
+    if (b.kind == Kind.WOODEN_CHURCH) for (y in 64..80 step 4) line(5f, y.toFloat(), 65f, y.toFloat(), Color(0xFF33211A), .6f)
+    for (w in b.windows) box(w.x - .2f, w.y - .2f, 3.6f, 5.2f, Color(0xFF0F2038))
+    if (b.kind == Kind.HOUSE) { val m = b.width / 2; drawRoundRect(Color(0xFF122440), Offset(m - 2.6f, 78.5f), Size(5.2f, 8f), CornerRadius(1.5f)); disc(m + 1.3f, 83f, .5f, gold) }
 }
 
 private val BEAM = path("M-1 0L-6 -44H6L1 0Z")
@@ -294,38 +313,48 @@ private fun DrawScope.clock(city: City) {
 private fun DrawScope.opera() {
     for (i in 0 until 6) box(36 + i * 9.2f, 56f, 1.8f, 31f, Color(0xFFB9CCE6))
     box(33f, 53.5f, 54f, 2f, Color(0xFFB9CCE6))
-    halo(warm, 60f, 12f, 10f, .6f)
     poly(gold, 59f, 20f, 59.5f, 13f, 56f, 8f, 60f, 10f, 64f, 8f, 60.5f, 13f, 61f, 20f)
     for (x in listOf(21f, 99f)) poly(gold, x - 1, 40f, x - .6f, 35f, x - 3, 32f, x, 33f, x + 3, 32f, x + .6f, 35f, x + 1, 40f)
     dome(60f, 46f, 9f, Color(0xFF16294A))
-    halo(warm, 60f, 43f, 11f, .7f)
     dome(60f, 46f, 7f, Color(0xFFFFD45E))
+}
+
+private val firSprite = Sprite(-11f, -40f, 22f, 42f) {
+    val c = Color(0xFF173D3A)
+    poly(c, -9f, 0f, 9f, 0f, 0f, -19f)
+    poly(c, -7f, -11f, 7f, -11f, 0f, -29f)
+    poly(c, -5f, -21f, 5f, -21f, 0f, -38f)
+    curve(snowWhite, 1.1f) { moveTo(-2.6f, -29f); lineTo(0f, -38f); lineTo(2.6f, -29f) }
+    line(-7f, -11f, -4f, -12.5f, snowWhite, 1.1f)
+    line(9f, 0f, 5f, -1.5f, snowWhite, 1.1f)
 }
 
 private fun DrawScope.fir(f: Tree) = translate(f.x, STREET) {
     rotate(sin(f.shake * 28) * f.shake * 7, Offset.Zero) {
         scale(f.size, Offset.Zero) {
-            val c = Color(0xFF173D3A)
-            poly(c, -9f, 0f, 9f, 0f, 0f, -19f)
-            poly(c, -7f, -11f, 7f, -11f, 0f, -29f)
-            poly(c, -5f, -21f, 5f, -21f, 0f, -38f)
-            curve(snowWhite, 1.1f) { moveTo(-2.6f, -29f); lineTo(0f, -38f); lineTo(2.6f, -29f) }
-            line(-7f, -11f, -4f, -12.5f, snowWhite, 1.1f)
-            line(9f, 0f, 5f, -1.5f, snowWhite, 1.1f)
+            copy(firSprite)
         }
     }
 }
 
 private val BAUBLES = floatArrayOf(0f, 60f, -3f, 65f, 3f, 66f, -5f, 73f, 0f, 71f, 5f, 74f, -7f, 83f, -2f, 80f, 3f, 82f, 7f, 85f)
 
+private val treeSprite = Sprite(-13f, 50f, 26f, 39f) {
+    poly(Color(0xFF1F6B47), 0f, 53f, 7f, 66f, -7f, 66f)
+    poly(Color(0xFF1B5E3E), 0f, 59f, 9f, 76f, -9f, 76f)
+    poly(Color(0xFF17523A), 0f, 67f, 11f, 87f, -11f, 87f)
+    line(-7f, 66f, -4f, 65f, snowWhite, 1.3f); line(-9f, 76f, -5f, 75f, snowWhite, 1.3f); line(8f, 76f, 6f, 75f, snowWhite, 1.3f)
+}
+private val treeStar = Sprite(-6f, 46f, 12f, 12f) {
+    // Eight points, like the star of the carollers.
+    for (i in 0 until 4) rotate(i * 45f, Offset(0f, 52f)) { poly(pale, 0f, 47f, 1f, 52f, 0f, 57f, -1f, 52f) }
+}
+
 /** The tree of the square. Touched, the spider of the legend comes down on its thread. */
 private fun DrawScope.christmasTree(city: City) = translate(city.tree.x, 0f) {
     val t = city.time
     rotate(sin(city.tree.shake * 25) * city.tree.shake * 5, Offset(0f, 87f)) {
-        poly(Color(0xFF1F6B47), 0f, 53f, 7f, 66f, -7f, 66f)
-        poly(Color(0xFF1B5E3E), 0f, 59f, 9f, 76f, -9f, 76f)
-        poly(Color(0xFF17523A), 0f, 67f, 11f, 87f, -11f, 87f)
-        line(-7f, 66f, -4f, 65f, snowWhite, 1.3f); line(-9f, 76f, -5f, 75f, snowWhite, 1.3f); line(8f, 76f, 6f, 75f, snowWhite, 1.3f)
+        copy(treeSprite)
         val web = city.spider
         if (web > 0) {
             val a = minOf(1f, web, (City.SPIDER_S - web) * 2)
@@ -341,8 +370,7 @@ private fun DrawScope.christmasTree(city: City) = translate(city.tree.x, 0f) {
             disc(x, y, 1.25f, color, .3f + .7f * a)
         }
         halo(warm, 0f, 52f, 9f, .7f + .3f * sin(t * 3))
-        // Eight points, like the star of the carollers.
-        for (i in 0 until 4) rotate(i * 45f, Offset(0f, 52f)) { poly(pale, 0f, 47f, 1f, 52f, 0f, 57f, -1f, 52f) }
+        copy(treeStar)
         if (web > 0) {
             val down = 14 * ease(minOf(1f, web, City.SPIDER_S - web))
             val x = 13.5f
@@ -431,7 +459,7 @@ private fun DrawScope.carollers(city: City, star: CarolStar) {
         translate(12f * d, 0f) { person(red, up, stride(0)) { cap(Color(0xFF2A2F3A)); mouth(singing, d) } }
         line(14f * d, -8 - up, 16f * d, -27 - up, Color(0xFF8A5A2C), 1.2f)
         halo(warm, 16f * d, -29 - up, 17f, .8f)
-        translate(16f * d, -29 - up) { scale(.17f, Offset.Zero) { starHead(star, if (singing) t * 340 else c.step * 46, t) } }
+        translate(16f * d, -29 - up) { starHead(star, if (singing) t * 340 else c.step * 46) }
         halo(warm, -3f * d, -7f, 9f, .9f)
         box(-4.4f * d - 1, -9f, 2.4f, 3.4f, pale)
     }
@@ -469,9 +497,9 @@ private fun DrawScope.visit(v: Visit, t: Float) {
 }
 
 /** The didukh: the sheaf of the ancestors, brought into the house on Christmas Eve. Its foot is at 0,0. */
-private fun DrawScope.sheaf(t: Float) {
+private val sheafSprite = Sprite(-18f, -34f, 36f, 36f) {
     for (i in -4..4) {
-        val x = i * 2.6f + sin(t * 1.6f + i * .5f) * .5f
+        val x = i * 2.6f
         val y = -25f + abs(i) * 1.3f
         val c = if (i % 2 == 0) wheat else Color(0xFFB8923C)
         curve(c, 1.2f) { moveTo(i * .7f, -11f); quadraticTo(i * .8f, -18f, x, y) }
@@ -482,6 +510,8 @@ private fun DrawScope.sheaf(t: Float) {
     for (i in -1..1) poly(red, i * 2.3f, -12f, i * 2.3f + 1, -10.8f, i * 2.3f, -9.6f, i * 2.3f - 1, -10.8f)
 }
 
+private fun DrawScope.sheaf(t: Float) = rotate(sin(t * 1.6f) * 1.4f, Offset.Zero) { copy(sheafSprite) }
+
 private fun DrawScope.didukh(touched: Float, t: Float) = translate(0f, FRONT + 1) {
     halo(warm, 0f, -12f, 20f, .35f + touched * .4f)
     rotate(sin(touched * 12) * touched * 6, Offset.Zero) { sheaf(t) }
@@ -491,6 +521,13 @@ private fun DrawScope.didukh(touched: Float, t: Float) = translate(0f, FRONT + 1
 private fun DrawScope.vertep(open: Float, t: Float) = translate(0f, FRONT) {
     val k = if (open > 0) ease(minOf(1f, open * 2, (City.VERTEP_S - open) * 3)) else 0f
     halo(warm, 0f, -13f, 25f, .3f + .5f * k)
+    if (k > 0) theatre(k, t) else copy(closedTheatre)
+}
+
+private val closedTheatre = Sprite(-17f, -35f, 34f, 36f) { theatre(0f, 0f) }
+
+/** Its curtains are open by [k]. */
+private fun DrawScope.theatre(k: Float, t: Float) {
     box(-13f, -22f, 26f, 22f, wine)
     poly(Color(0xFF7A1B2E), -15f, -22f, 0f, -33f, 15f, -22f)
     curve(Color.White, 2f) { moveTo(-15f, -22.5f); lineTo(0f, -33f); lineTo(15f, -22.5f) }
@@ -574,32 +611,42 @@ private val AWNINGS = listOf(red, blue, green)
 private val VENDORS = listOf(Color(0xFF7A4A22), red, blue)
 private val BUYERS = listOf(green, Color(0xFF8A6BA3), Color(0xFFC7825A))
 
+/** The counter with what is on sale, and the awning over it. */
+private val stalls = AWNINGS.mapIndexed { color, c ->
+    Sprite(-15f, -24f, 30f, 20f) {
+        box(-12f, -8f, 24f, 2f, wood)
+        for (j in 0 until 5) disc(-8f + j * 4, -9f, 1.5f, if (color == 1) Color(0xFFC5432F) else if (j % 2 == 0) Color(0xFFE0A550) else cream)
+        for (j in 0 until 6) {
+            val stripe = if (j % 2 == 1) cream else c
+            val x = -13 + j * 4.333f
+            val u = -11 + j * 3.667f
+            poly(stripe, x, -15f, u, -21f, u + 3.7f, -21f, x + 4.4f, -15f)
+            drawArc(stripe, 0f, 180f, true, Offset(x, -17.2f), Size(4.4f, 4.4f))
+        }
+        line(-11f, -21.5f, 11f, -21.5f, Color.White, 1.8f)
+    }
+}
+
 private fun DrawScope.stall(s: Stall, i: Int, t: Float, beat: Float) = translate(s.dx, 97f) {
-    val c = AWNINGS[s.color]
     scale(1f, 1 + s.hop.coerceIn(-.2f, .35f) * .7f, Offset.Zero) {
         halo(warm, 0f, -9f, 19f, .7f)
         box(-11f, -7f, 22f, 7f, Color(0xFF5A3B27))
         box(-10f, -15f, 20f, 8f, Color(0xFFFFD98A))
         translate(0f, -4.5f) { scale(.62f, Offset.Zero) { person(VENDORS[s.color], abs(sin(t * 2 + i)) * .8f, 0f) { cap(VENDORS[s.color]) } } }
-        box(-12f, -8f, 24f, 2f, wood)
-        for (j in 0 until 5) disc(-8f + j * 4, -9f, 1.5f, if (s.color == 1) Color(0xFFC5432F) else if (j % 2 == 0) Color(0xFFE0A550) else cream)
-        for (j in 0 until 6) {
-            val color = if (j % 2 == 1) cream else c
-            val x = -13 + j * 4.333f
-            val u = -11 + j * 3.667f
-            poly(color, x, -15f, u, -21f, u + 3.7f, -21f, x + 4.4f, -15f)
-            drawArc(color, 0f, 180f, true, Offset(x, -17.2f), Size(4.4f, 4.4f))
-        }
-        line(-11f, -21.5f, 11f, -21.5f, Color.White, 1.8f)
+        copy(stalls[s.color])
     }
     translate(if (i % 2 == 1) -7f else 7f, 6f) { scale(.85f, Offset.Zero) { person(BUYERS[s.color], abs(sin(t * 3 + i * 2)) * if (s.hopSpeed > 1 || beat > .4f) 4f else .5f, 0f) { cap(BUYERS[s.color]); disc(0f, -18f, .9f, Color.White) } } }
 }
 
-private fun DrawScope.rink(city: City) = translate(0f, 100f) {
+private val ice = Sprite(-42f, -8f, 84f, 16f) {
     drawOval(Color(0xFF5F7FAE), Offset(-41f, -7f), Size(82f, 14f))
     drawOval(Color(0xFFCFE6FB), Offset(-39.5f, -6.7f), Size(79f, 12f))
     drawArc(Color.White, 23f, 126f, false, Offset(-27f, -4.5f), Size(54f, 7.6f), .7f, Stroke(.6f))
     drawArc(Color.White, 195f, 126f, false, Offset(-20f, -3.3f), Size(40f, 5.2f), .7f, Stroke(.6f))
+}
+
+private fun DrawScope.rink(city: City) = translate(0f, 100f) {
+    copy(ice)
     // The farther ones first.
     for (pass in 0..1) for (s in city.skaters) if ((sin(s.angle) >= 0) == (pass == 1)) translate(cos(s.angle) * 31, sin(s.angle) * 4) {
         val c = coats[s.color]

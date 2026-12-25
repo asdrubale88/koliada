@@ -63,9 +63,9 @@ private class Ray(length: Float, width: Float, base: Float) {
     val shade = polygon(0f, -length, width, -base, 0f, -base + 5)
 }
 
-private fun DrawScope.ray(r: Ray, light: Color, shade: Color, alpha: Float) {
-    drawPath(r.light, light, alpha)
-    drawPath(r.shade, shade, alpha)
+private fun DrawScope.ray(r: Ray, light: Color, shade: Color) {
+    drawPath(r.light, light)
+    drawPath(r.shade, shade)
 }
 
 /** Draws [draw] [n] times around the centre, the first one [degrees] from the top. */
@@ -129,83 +129,102 @@ private fun ring(r: Float) = Path().apply {
 
 private val rings = listOf(ring(9f), ring(19f))
 
-private fun DrawScope.wheel(star: CarolStar, degrees: Float, speed: Float, time: Float, alpha: Float) {
-    when (star) {
-        CarolStar.ZVIZDA -> {
-            around(8, degrees) { i ->
+/** A part of a wheel, ready to be turned: by [pace] times as much as the wheel, starting from [from] degrees. */
+private class Turning(val pace: Float = 1f, val from: Float = 0f, paint: DrawScope.() -> Unit) { val sprite = Sprite(-43f, -43f, 86f, 86f, paint = paint) }
+
+private val wheels: Map<CarolStar, List<Turning>> = mapOf(
+    CarolStar.ZVIZDA to listOf(
+        Turning {
+            around(8, 0f) { i ->
                 val gold = i % 2 == 1
-                ray(zvizdaRay, if (gold) yellow else red, if (gold) darkYellow else darkRed, alpha)
-                dot(if (gold) red else cream, 2.6f, y = -37f, alpha = alpha)
+                ray(zvizdaRay, if (gold) yellow else red, if (gold) darkYellow else darkRed)
+                dot(if (gold) red else cream, 2.6f, y = -37f)
             }
-            dot(yellow, 15.5f, alpha = alpha)
-        }
-        CarolStar.WHEELS -> {
-            around(8, 22.5f - degrees * .7f) { ray(outerRay, blue, Color(0xFF2A5F9E), alpha); dot(Color(0xFFEAF0F8), 1.9f, y = -38f, alpha = alpha) }
-            around(8, degrees) { i -> if (i % 2 == 1) ray(innerRay, yellow, darkYellow, alpha) else ray(innerRay, Color(0xFFE85D9A), Color(0xFFAE3468), alpha) }
-            around(16, degrees) { dot(cream, 1.6f, y = -15f, alpha = alpha) }
-        }
-        CarolStar.LANTERN -> {
-            halo(candle, 0f, 0f, 49f, alpha * (.82f + .09f * sin(time * 9) + .05f * sin(time * 23)))
-            around(8, degrees) { i ->
+            dot(yellow, 15.5f)
+        },
+    ),
+    CarolStar.WHEELS to listOf(
+        Turning(-.7f, 22.5f) { around(8, 0f) { ray(outerRay, blue, Color(0xFF2A5F9E)); dot(Color(0xFFEAF0F8), 1.9f, y = -38f) } },
+        Turning {
+            around(8, 0f) { i -> if (i % 2 == 1) ray(innerRay, yellow, darkYellow) else ray(innerRay, Color(0xFFE85D9A), Color(0xFFAE3468)) }
+            around(16, 0f) { dot(cream, 1.6f, y = -15f) }
+        },
+    ),
+    CarolStar.LANTERN to listOf(
+        Turning {
+            around(8, 0f) { i ->
                 val (light, shade) = panes[i % 4]
-                ray(lanternRay, light, shade, alpha)
-                drawPath(frame, Color(0xFF5A3518), alpha, Stroke(1.1f, join = StrokeJoin.Round))
+                ray(lanternRay, light, shade)
+                drawPath(frame, Color(0xFF5A3518), style = Stroke(1.1f, join = StrokeJoin.Round))
             }
-            dot(Color(0xFF5A3518), 16f, alpha = alpha)
-        }
-        CarolStar.SIEVE -> {
-            around(12, degrees) { i -> val (light, shade) = sieve[i % 3]; ray(sieveRay, light, shade, alpha) }
-            dot(wood, 21f, alpha = alpha)
-            dot(Color(0xFFF6EBD2), 19f, alpha = alpha)
-            around(12, degrees) { drawPath(stitch, red, alpha) }
-            // The bells hang from the tips and always point down.
-            for (i in 0 until 6) {
-                val t = (degrees + i * 60) * PI.toFloat() / 180
-                val sway = (speed * .12f).coerceIn(-1f, 1f) + sin(time * 4 + i * 2) * .12f
-                translate(sin(t) * 33, -cos(t) * 33) {
-                    rotate(sway * 57.3f, Offset.Zero) { drawPath(bell, Color(0xFFFFD95E), alpha); dot(wood, 1.3f, -sway * 2, 7.2f, alpha) }
-                }
-            }
-        }
-        CarolStar.STRAW -> {
-            around(16, degrees) { i ->
+            dot(Color(0xFF5A3518), 16f)
+        },
+    ),
+    CarolStar.SIEVE to listOf(
+        Turning {
+            around(12, 0f) { i -> val (light, shade) = sieve[i % 3]; ray(sieveRay, light, shade) }
+            dot(wood, 21f)
+            dot(Color(0xFFF6EBD2), 19f)
+            around(12, 0f) { drawPath(stitch, red) }
+        },
+    ),
+    CarolStar.STRAW to listOf(
+        Turning {
+            around(16, 0f) { i ->
                 val long = i % 2 == 0
                 val l = if (long) 38f else 27f
                 val color = if (long) strawLight else strawDark
-                drawLine(color, Offset.Zero, Offset(0f, -l), 2f, StrokeCap.Round, alpha = alpha)
-                for (side in -1..1 step 2) drawLine(color, Offset(0f, -l + 9), Offset(4f * side, -l + 1), 1.3f, StrokeCap.Round, alpha = alpha)
+                drawLine(color, Offset.Zero, Offset(0f, -l), 2f, StrokeCap.Round)
+                for (side in -1..1 step 2) drawLine(color, Offset(0f, -l + 9), Offset(4f * side, -l + 1), 1.3f, StrokeCap.Round)
             }
-            rotate(degrees, Offset.Zero) { rings.forEach { drawPath(it, red, alpha, Stroke(1.6f)) } }
+            rings.forEach { drawPath(it, red, style = Stroke(1.6f)) }
+        },
+    ),
+    CarolStar.PAPER to listOf(Turning(-.6f, 22.5f) { around(8, 0f) { drawPath(backLeaf, wine) } }, Turning { around(8, 0f) { drawPath(frontLeaf, paper) } }),
+)
+
+private fun DrawScope.wheel(star: CarolStar, degrees: Float, speed: Float, time: Float, alpha: Float) {
+    if (star == CarolStar.LANTERN) halo(candle, 0f, 0f, 49f, alpha * (.82f + .09f * sin(time * 9) + .05f * sin(time * 23)))
+    for (part in wheels.getValue(star)) rotate(part.from + degrees * part.pace, Offset.Zero) { copy(part.sprite, alpha) }
+    // The bells hang from the tips and always point down.
+    if (star == CarolStar.SIEVE) for (i in 0 until 6) {
+        val t = (degrees + i * 60) * PI.toFloat() / 180
+        val sway = (speed * .12f).coerceIn(-1f, 1f) + sin(time * 4 + i * 2) * .12f
+        translate(sin(t) * 33, -cos(t) * 33) {
+            rotate(sway * 57.3f, Offset.Zero) { drawPath(bell, Color(0xFFFFD95E), alpha); dot(wood, 1.3f, -sway * 2, 7.2f, alpha) }
         }
-        CarolStar.PAPER -> {
-            around(8, 22.5f - degrees * .6f) { drawPath(backLeaf, wine, alpha) }
-            around(8, degrees) { drawPath(frontLeaf, paper, alpha) }
+    }
+}
+
+private val hubs: Map<CarolStar, Sprite> = CarolStar.entries.associateWith { star ->
+    Sprite(-16f, -16f, 32f, 32f) {
+        when (star) {
+            CarolStar.ZVIZDA -> { dot(Color(0xFF2F6FC0), 13f); around(8, 0f) { drawPath(petal, cream) }; dot(red, 2f) }
+            CarolStar.WHEELS -> { dot(cream, 11.5f); dot(wine, 9.5f); around(4, 0f) { drawPath(fold, cream) }; dot(yellow, 1.8f) }
+            CarolStar.LANTERN -> { dot(Color(0xFFFFB347), 14.5f); dot(Color(0xFFFFD98A), 11f); drawRect(Color(0xFFF7F0DF), Offset(-2.6f, 2f), Size(5.2f, 11f)) }
+            CarolStar.SIEVE -> {
+                dot(Color(0xFF23508C), 12f)
+                around(8, 0f) { i -> drawOval(if (i % 2 == 1) yellow else Color.White, Offset(-1.7f, -10f), Size(3.4f, 7.2f)) }
+                dot(red, 2.6f)
+            }
+            CarolStar.STRAW -> { dot(red, 4.4f); dot(cream, 2f) }
+            CarolStar.PAPER -> { dot(paper, 5f); dot(wine, 2.4f) }
         }
     }
 }
 
 private fun DrawScope.hub(star: CarolStar, time: Float) {
-    when (star) {
-        CarolStar.ZVIZDA -> { dot(Color(0xFF2F6FC0), 13f); around(8, 0f) { drawPath(petal, cream) }; dot(red, 2f) }
-        CarolStar.WHEELS -> { dot(cream, 11.5f); dot(wine, 9.5f); around(4, 0f) { drawPath(fold, cream) }; dot(yellow, 1.8f) }
-        CarolStar.LANTERN -> {
-            dot(Color(0xFFFFB347), 14.5f)
-            dot(Color(0xFFFFD98A), 11f)
-            drawRect(Color(0xFFF7F0DF), Offset(-2.6f, 2f), Size(5.2f, 11f))
-            val lean = sin(time * 11) * .6f + sin(time * 7.3f) * .5f
-            fun flame(top: Float, side: Float, x: Float) = Path().apply { moveTo(x, top); quadraticTo(side, -1f, 0f, 2f); quadraticTo(-side, -1f, x, top); close() }
-            drawPath(flame(-11f, 5f, lean), Color(0xFFFF7A2A))
-            drawPath(flame(-6f, 2.4f, lean * .6f), Color(0xFFFFF6C8))
-        }
-        CarolStar.SIEVE -> {
-            dot(Color(0xFF23508C), 12f)
-            around(8, 0f) { i -> drawOval(if (i % 2 == 1) yellow else Color.White, Offset(-1.7f, -10f), Size(3.4f, 7.2f)) }
-            dot(red, 2.6f)
-        }
-        CarolStar.STRAW -> { dot(red, 4.4f); dot(cream, 2f) }
-        CarolStar.PAPER -> { dot(paper, 5f); dot(wine, 2.4f) }
-    }
+    copy(hubs.getValue(star))
+    if (star != CarolStar.LANTERN) return
+    val lean = sin(time * 11) * .6f + sin(time * 7.3f) * .5f
+    fun flame(top: Float, side: Float, x: Float) = Path().apply { moveTo(x, top); quadraticTo(side, -1f, 0f, 2f); quadraticTo(-side, -1f, x, top); close() }
+    drawPath(flame(-11f, 5f, lean), Color(0xFFFF7A2A))
+    drawPath(flame(-6f, 2.4f, lean * .6f), Color(0xFFFFF6C8))
 }
+
+/** The star alone, small, on the pole of a caroller. */
+private val heads: Map<CarolStar, Sprite> = CarolStar.entries.associateWith { star -> Sprite(-8f, -8f, 16f, 16f) { scale(HEAD, Offset.Zero) { wheel(star, 0f, 0f, 0f, 1f); hub(star, 0f) } } }
+private const val HEAD = .17f
 
 private val ribbonColors = mapOf(
     CarolStar.ZVIZDA to listOf(red, yellow, blue, green), CarolStar.WHEELS to listOf(Color(0xFFE85D9A), yellow, blue),
@@ -226,8 +245,7 @@ private fun DrawScope.ribbons(star: CarolStar, speed: Float, time: Float, path: 
     }
 }
 
-/** The star alone, on the pole of a caroller. */
-internal fun DrawScope.starHead(star: CarolStar, degrees: Float, time: Float) { wheel(star, degrees, 0f, time, 1f); hub(star, time) }
+internal fun DrawScope.starHead(star: CarolStar, degrees: Float) = rotate(degrees, Offset.Zero) { copy(heads.getValue(star)) }
 
 /** The whole star. [speed] is in radians per second; over a certain speed the wheel leaves a trail behind. */
 internal fun DrawScope.carolStar(star: CarolStar, degrees: Float, speed: Float, time: Float, ribbon: Path) {

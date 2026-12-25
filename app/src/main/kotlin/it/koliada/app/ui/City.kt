@@ -160,8 +160,12 @@ internal class City(seed: Long = Random.nextLong()) {
     private var left = 0f
     /** Whether the town still has to move after a touch, when it does not move by itself. */
     var awake by mutableStateOf(false); private set
-    /** Changes at every frame: whoever draws reads it. */
+    /** Changes when the people are to be drawn again: whoever draws them reads it. */
     var frames by mutableIntStateOf(0); private set
+    /** The same, for the houses and the sky. */
+    var backFrames by mutableIntStateOf(0); private set
+    private var ticks = 0
+    private var drawnAt = 0f
 
     /** Goes up with every new town. */
     var plan by mutableIntStateOf(0); private set
@@ -169,7 +173,7 @@ internal class City(seed: Long = Random.nextLong()) {
     init { build() }
 
     /** Another town, with everything in another place. */
-    fun rebuild(seed: Long = Random.nextLong()) { r = Random(seed); build(); plan++; frames++ }
+    fun rebuild(seed: Long = Random.nextLong()) { r = Random(seed); build(); plan++; frames++; backFrames++ }
 
     private fun rnd(a: Float, b: Float) = a + (b - a) * r.nextFloat()
     private fun after(t: Float, run: () -> Unit) { later += Later(t, run) }
@@ -284,12 +288,21 @@ internal class City(seed: Long = Random.nextLong()) {
         if (first) camera = start()
     }
 
-    /** Moves on by [dt]. While a screen gives way to another two views show the same town: only one of them moves it. */
-    fun frame(dt: Float, alone: Boolean) {
+    /** Moves on by [dt]. While a screen gives way to another two views show the same town: only one of them moves it.
+     * [calm] is behind a text to read: there half of the frames are enough, unless somebody is playing with it. */
+    fun frame(dt: Float, alone: Boolean, calm: Boolean = false) {
         val now = System.nanoTime()
         if (now - lastFrame < 12_000_000) return
         lastFrame = now
+        val touched = awake
         step(dt.coerceAtMost(.06f), alone)
+        ticks++
+        val walking = camera != drawnAt
+        drawnAt = camera
+        val even = ticks % 2 == 0
+        if (even || !calm || walking || touched) frames++
+        // Lights that breathe do not need as many frames as what moves.
+        if (even || walking || touched || !calm && (sled != null || buildings.any { abs(it.hopSpeed) > .4f })) backFrames++
     }
 
     /** [alone]: it moves by itself; otherwise only what a touch has set off. */
@@ -305,7 +318,6 @@ internal class City(seed: Long = Random.nextLong()) {
         moveSpecks(dt)
         movePeople(dt, alone)
         moveSky(dt, alone)
-        frames++
     }
 
     private fun moveCamera(dt: Float) {
@@ -506,7 +518,7 @@ internal class City(seed: Long = Random.nextLong()) {
     private fun wake(seconds: Float) { left = seconds; awake = true }
 
     fun hold() { held = true; cameraSpeed = 0f; hint = 0f }
-    fun pull(dx: Float) { camera -= dx; frames++ }
+    fun pull(dx: Float) { camera -= dx; frames++; backFrames++ }
     fun release(speed: Float) { held = false; cameraSpeed = -speed.coerceIn(-1400f, 1400f); wake(4f) }
 
     /** A touch on the moon, or on the sky around it. */

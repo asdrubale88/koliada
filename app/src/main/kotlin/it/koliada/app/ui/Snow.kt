@@ -122,10 +122,10 @@ private var sharedTick = 0L
  * It stands still while the app is in the background, with power saving on or with system animations off.
  */
 @Composable
-fun Snow(modifier: Modifier = Modifier, calmFrom: () -> Float = { Float.POSITIVE_INFINITY }) {
+fun Snow(modifier: Modifier = Modifier, flakes: Int = FLAKES, calmFrom: () -> Float = { Float.POSITIVE_INFINITY }) {
     val density = LocalDensity.current
     val sprites = remember(density.density) { Depth.entries.map { sprite(it, density).asAndroidBitmap() } }
-    val snow = remember { flakes() }
+    val snow = remember { flakes(flakes) }
     var time by remember { mutableFloatStateOf(20f) }
     val saving by powerSaving()
     val owner = LocalLifecycleOwner.current

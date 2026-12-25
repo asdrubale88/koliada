@@ -41,8 +41,8 @@ class CityTest {
                         val colors = SkyColors(hours[i % hours.size])
                         c.show(width.toFloat())
                         c.sky(height - 24f)
-                        sky(c, colors, width.toFloat(), height.toFloat(), 24f, emptyList())
-                        translate(0f, height - CITY_FOOT) { town(c, colors, CarolStar.entries[i % CarolStar.entries.size]) }
+                        sky(c, colors, width.toFloat(), height.toFloat(), 24f)
+                        translate(0f, height - CITY_FOOT) { town(c, colors); townsfolk(c, CarolStar.entries[i % CarolStar.entries.size]) }
                     }
                     drawContext.canvas.restore()
                 }
@@ -151,7 +151,7 @@ class CityTest {
         fun frame() {
             c.step(1 / 30f)
             scope.draw(Density(2.6f), LayoutDirection.Ltr, Canvas(image), Size(1080f, 480f)) {
-                scale(2.6f, Offset.Zero) { sky(c, colors, 411f, 180f, 24f, emptyList()); translate(0f, 72f) { town(c, colors, CarolStar.WHEELS) } }
+                scale(2.6f, Offset.Zero) { sky(c, colors, 411f, 180f, 24f); translate(0f, 72f) { town(c, colors); townsfolk(c, CarolStar.WHEELS) } }
             }
         }
         repeat(150) { frame() }

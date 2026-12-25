@@ -131,7 +131,7 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                 val ground = rich && !recording && maxHeight >= 300.dp
                 SideEffect { roomy = ground || recording || !rich }
                 if (ground) Ground(ui.decor)
-                if (town && ground) { CityView(city, ui, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GROUND + 10.dp).alpha(.8f), SONG_CITY); if (!flowing) CityBeat(city, ui) }
+                if (town && ground) { CityView(city, ui, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GROUND + 10.dp), SONG_CITY); if (!flowing) CityBeat(city, ui) }
                 val times = !flowing && ui.marks.isNotEmpty()
                 val sizes = rememberLineSizes(song, ui.mode, scale, ui.showAccents, maxWidth - if (flowing) 32.dp else if (times || ui.syncing) 96.dp else 48.dp)
                 // In another script the text comes back out of nothing instead of jumping.

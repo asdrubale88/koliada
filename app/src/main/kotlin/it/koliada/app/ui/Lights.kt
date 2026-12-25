@@ -20,6 +20,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
@@ -250,7 +251,7 @@ internal fun LightGarland(decor: Decor, kind: Lights, motion: LightsMotion, move
     val star = painterResource(R.drawable.deco_notte_star)
     val cord = remember { Path() }
     // Not clipped: the fireflies leave it.
-    Canvas(modifier.graphicsLayer { translationY = -GARLAND.toPx() * (1 - ease(lit() / .25f)) }.fillMaxWidth().height(GARLAND).then(touch)) {
+    Canvas(modifier.graphicsLayer { if (!on) compositingStrategy = CompositingStrategy.Offscreen; translationY = -GARLAND.toPx() * (1 - ease(lit() / .25f)) }.fillMaxWidth().height(GARLAND).then(touch)) {
         val w = size.width / density
         motion.layout(w)
         motion.frames
