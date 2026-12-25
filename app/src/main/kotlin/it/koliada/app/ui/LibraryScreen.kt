@@ -58,7 +58,6 @@ import androidx.compose.ui.unit.sp
 import it.koliada.app.R
 import it.koliada.app.data.Decor
 import it.koliada.app.data.Mode
-import it.koliada.app.data.RowIdea
 import it.koliada.app.data.Song
 import it.koliada.app.data.Songs
 import it.koliada.app.data.stripAccents
@@ -78,7 +77,7 @@ internal fun LibraryScreen(
     /** Taken at the foot of the screen by the bar floating there: the list goes on behind it. */
     bottom: Dp = 0.dp,
     city: City = remember { City() },
-    row: Rynok = remember { Rynok(RowIdea.CAROLS) },
+    row: Rynok = remember { Rynok() },
     /** What the app has to say, between the scripts and the songs. */
     notice: @Composable () -> Unit = {},
 ) {

@@ -58,7 +58,6 @@ import it.koliada.app.ui.K
 import it.koliada.app.ui.KoliadaScreens
 import it.koliada.app.ui.KoliadaTheme
 import it.koliada.app.ui.Rynok
-import it.koliada.app.data.RowIdea
 import androidx.compose.ui.geometry.Offset
 import it.koliada.app.ui.LibraryScreen
 import it.koliada.app.ui.PlayerScreen
@@ -302,7 +301,7 @@ class UiScreenshotTest {
     /** The houses at the end of the list feel the finger, but not when it only scrolls. */
     @Test fun housesAtTheEnd() {
         val ui = ready.copy(song = null, status = Status.IDLE, isPlaying = false)
-        val row = Rynok(RowIdea.CAROLS, 1)
+        val row = Rynok(1)
         val notes = mutableListOf<Int>()
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { LibraryScreen(Fake({ ui }) { }, ui, {}, {}, row = row) } } }
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size)
