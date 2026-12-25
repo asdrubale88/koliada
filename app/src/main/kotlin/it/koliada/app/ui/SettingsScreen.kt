@@ -228,7 +228,7 @@ private fun SnowOptions(vm: PlayerActions, ui: PlayerUi) {
     }
     val town = ui.decor == Decor.NOTTE
     Choice(
-        "Voci della città", if (town) "A tratti: canti, voci e campane, ogni volta diversi. Tacciono mentre suona un canto e con il telefono silenzioso"
+        "Voci della città", if (town) "A tratti: canti, voci e campane, ogni volta diversi. Seguono il volume della musica e tacciono mentre suona un canto"
         else "Ci sono con la decorazione «Leopoli di notte»",
         listOf(Voices.AUTO to "A tratti", Voices.TOUCH to "Solo al tocco", Voices.OFF to "Spente"), ui.voices, vm::setVoices, ui.calm, enabled = town,
     )

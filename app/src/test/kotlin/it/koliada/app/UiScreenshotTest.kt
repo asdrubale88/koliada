@@ -59,6 +59,7 @@ import it.koliada.app.ui.K
 import it.koliada.app.ui.KoliadaScreens
 import it.koliada.app.ui.KoliadaTheme
 import it.koliada.app.ui.Rynok
+import it.koliada.app.ui.TownVoices
 import androidx.compose.ui.geometry.Offset
 import it.koliada.app.ui.LibraryScreen
 import it.koliada.app.ui.PlayerScreen
@@ -466,6 +467,25 @@ class UiScreenshotTest {
         rule.setContent { KoliadaTheme { KoliadaScreens(fake, state) { fake.playSong(it) } } }
         rule.waitForIdle()
         return { state }
+    }
+
+    /** The town and the bells of the houses, one at a time: down there the bells, up here the town. */
+    @Test fun theTownIsSilentWhileTheBellsPlay() {
+        var allowed = false
+        val town = object : TownVoices by TownVoices.None { override fun allow(on: Boolean) { allowed = on } }
+        val ui = ready.copy(song = null, status = Status.IDLE, isPlaying = false)
+        rule.setContent { KoliadaTheme { KoliadaScreens(Fake({ ui }) { }, ui, sound = town) { } } }
+        rule.waitForIdle()
+        assertTrue("heard at the top", allowed)
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(Songs.all.size)
+        rule.waitForIdle()
+        assertTrue("the bells are not playing yet", allowed)
+        rule.onNodeWithContentDescription("Case di piazza Rynok sotto la neve").performTouchInput { click(Offset(width * .58f, height * .6f)) }
+        rule.waitForIdle()
+        assertTrue("silent with the bells", !allowed)
+        rule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
+        rule.waitForIdle()
+        assertTrue("heard again at the top", allowed)
     }
 
     private val singing = ready.copy(song = Songs.all[0], marks = Songs.all[0].presetMarks, posMs = 41_500, durMs = 200_000, isPlaying = false)

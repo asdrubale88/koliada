@@ -51,9 +51,9 @@ internal class TownMix {
     /** See [TownVoices.choir]. */
     var choir = -1f; private set
 
-    fun set(b: Bed, loud: Float, side: Float) = beds[b.ordinal].run { wantLeft = loud * left(side); wantRight = loud * right(side) }
+    fun set(b: Bed, loud: Float, side: Float) = beds[b.ordinal].run { wantLeft = BEDS * loud * left(side); wantRight = BEDS * loud * right(side) }
 
-    fun say(sound: ShortArray, side: Float) { voices += Voice(sound, left(side), right(side)) }
+    fun say(sound: ShortArray, side: Float) { voices += Voice(sound, VOICES * left(side), VOICES * right(side)) }
 
     /** Lets what is being said go down with the rest. */
     fun hush() { for (b in beds) { b.wantLeft = 0f; b.wantRight = 0f }; voices.forEach { it.over = true } }
@@ -98,14 +98,17 @@ internal class TownMix {
 
     internal companion object {
         const val RATE = 32_000
+        /** As loud as the bells of the houses, or on the speaker of a phone they would be lost. */
+        private const val BEDS = 2.1f
+        private const val VOICES = 1.6f
         /** About a fifth of a second to get to a new strength. */
         private const val GLIDE = 1f / (RATE * .2f)
     }
 }
 
 /**
- * Plays the town. It never speaks over anything: it is silent with the phone on silent or vibrate, during a call and while
- * something else is playing, and it stops for good as soon as another app wants to be heard.
+ * Plays the town, at the volume of the music, whatever the ringer does. It never speaks over anything: it is silent during a
+ * call and while something else is playing, and it stops as soon as another app wants to be heard.
  */
 internal class TownSound(context: Context) : TownVoices {
     private val context = context.applicationContext
@@ -129,7 +132,7 @@ internal class TownSound(context: Context) : TownVoices {
 
     private val attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()
     private val focus = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT).setAudioAttributes(attributes)
-        .setOnAudioFocusChangeListener { if (it < 0) { taken = true; synchronized(lock) { mix.hush() } } }.build()
+        .setOnAudioFocusChangeListener { if (it == AudioManager.AUDIOFOCUS_LOSS) taken = true else if (it < 0) { refused = true; asks = 1 - RETRY }; if (it < 0) { synchronized(lock) { mix.hush() } } }.build()
 
     override fun allow(on: Boolean) {
         if (on) { taken = false; asks = 0 }
@@ -140,7 +143,7 @@ internal class TownSound(context: Context) : TownVoices {
     override fun set(loud: FloatArray, sides: FloatArray) {
         if (!allowed || taken) return
         // Asking the phone costs something: once a second is enough.
-        if (asks++ % 20 == 0) refused = quietPhone() || loud.any { it > 0 } && !begin()
+        if (asks++ % 20 == 0 && asks > 0) refused = calling() || loud.any { it > 0 } && !begin()
         if (refused) return synchronized(lock) { mix.hush() }
         if (synchronized(lock) { player == null } && (loud.all { it == 0f } || !begin())) return
         for (b in Bed.entries) if (loud[b.ordinal] > 0) load(b.sound, beds, b.ordinal)
@@ -148,7 +151,7 @@ internal class TownSound(context: Context) : TownVoices {
     }
 
     override fun say(what: Say, side: Float) {
-        if (!allowed || taken || quietPhone() || !begin()) return
+        if (!allowed || taken || calling() || !begin()) return
         load(what.sound, said, what.ordinal)
         val now = turn
         loader.execute { said[what.ordinal]?.let { if (allowed && !taken && now == turn) synchronized(lock) { mix.say(it, side); keepPlaying() } } }
@@ -160,7 +163,7 @@ internal class TownSound(context: Context) : TownVoices {
         loader.execute { for (i in 0 until beds.length()) beds[i] = null; for (i in 0 until said.length()) said[i] = null }
     }
 
-    private fun quietPhone() = audio.ringerMode != AudioManager.RINGER_MODE_NORMAL || audio.mode != AudioManager.MODE_NORMAL
+    private fun calling() = audio.mode != AudioManager.MODE_NORMAL
 
     /** Starts the player if it is not already going. False if something else is on. */
     private fun begin(): Boolean {
@@ -240,5 +243,9 @@ internal class TownSound(context: Context) : TownVoices {
     }
 
     /** A fiftieth of a second. */
-    private companion object { const val BLOCK = TownMix.RATE / 50 }
+    private companion object {
+        const val BLOCK = TownMix.RATE / 50
+        /** After somebody has spoken over it, five seconds, in twentieths. */
+        const val RETRY = 100
+    }
 }

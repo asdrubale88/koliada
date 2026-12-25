@@ -315,9 +315,12 @@ internal class City(seed: Long = Random.nextLong()) {
         val sure = scene.games.filter { seen == 0f || abs(place(it) - camera - seen / 2) < seen / 2 }.ifEmpty { scene.games }.random(r)
         games = Game.entries.filterTo(mutableSetOf()) { it == sure || it in scene.games && r.nextBoolean() }
         sceneAge = 0f
-        untilScene = rnd(38f, 55f)
+        untilScene = rnd(34f, 42f)
         untilGreeting = rnd(3f, 5f)
     }
+
+    /** Whoever comes back to look finds the town talking, not in one of its rests. */
+    fun wakeUp() { if (sceneAge > SCENE_HEARD - 5) newScene() }
 
     /** How much of the scene is heard now: it comes up, stays, and goes down. */
     private fun heard() = if (!talkative) 0f else (sceneAge / 2.2f).coerceIn(0f, 1f) * ((SCENE_HEARD - sceneAge) / 5f).coerceIn(0f, 1f)

@@ -55,6 +55,21 @@ class TownScenesTest {
         }
     }
 
+    /** Back at the top during a rest, a scene begins at once; one that is being heard goes on. */
+    @Test fun comingBackWakesItUp() {
+        val c = City(4)
+        c.show(400f)
+        c.run(5f)
+        val first = c.scene
+        c.wakeUp()
+        assertEquals(first, c.scene)
+        c.run(SCENE_HEARD - 3)
+        c.wakeUp()
+        assertNotEquals(first, c.scene)
+        c.run(4f)
+        assertTrue(c.heard().values.any { it > .05f })
+    }
+
     /** With the voices only at a touch, only what is touched is heard. */
     @Test fun silentUntilTouched() {
         val c = City(6)
@@ -88,6 +103,8 @@ class TownScenesTest {
             var written = 0
             repeat(120) { c.run(1f); written += c.bubbles.size; assertTrue(c.heard().values.all { it == 0f }) }
             assertTrue(written > 0)
+            // If one is just passing by itself, let it go first.
+            while (c.sled != null) c.run(.5f)
             c.tapMoon()
             c.run(3f)
             assertTrue(c.heard().getValue(Bed.SLEIGH) > 0)
