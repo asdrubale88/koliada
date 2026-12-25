@@ -41,21 +41,30 @@ internal val Decor.style: DecorStyle
         Decor.NONE -> DecorStyle(foot = null)
         Decor.STELLA -> DecorStyle(titleEnd = 122.dp, minHeight = 106.dp, foot = R.drawable.deco_didukh)
         Decor.PAGLIA -> DecorStyle(titleEnd = 122.dp, minHeight = 106.dp, foot = R.drawable.deco_didukh)
-        Decor.NOTTE -> DecorStyle(titleEnd = 66.dp, titleBottom = 64.dp, foot = R.drawable.deco_rynok)
+        Decor.NOTTE -> DecorStyle(titleEnd = 84.dp, titleBottom = 104.dp, foot = R.drawable.deco_rynok)
         Decor.CARTA -> DecorStyle(titleEnd = 66.dp, titleTop = 36.dp, foot = R.drawable.deco_tree)
     }
 
-/** The pictures around the title. They fill the header, which reaches under the status bar ([top] tall). */
+/** Where the carollers' star hangs in the header: how far from the right edge, how long its thread is and how big it is. */
+internal class StarPlace(val end: Dp, val thread: Dp, val radius: Dp)
+
+internal val Decor.starPlace: StarPlace?
+    get() = when (this) {
+        // Between the two other threads of the picture, which is 154 dp wide and 8 dp from the edge: this one hangs at 68.
+        Decor.STELLA -> StarPlace(52.dp, 50.dp, 40.dp)
+        Decor.NOTTE -> StarPlace(16.dp, 44.dp, 32.dp)
+        else -> null
+    }
+
+/** The pictures around the title, without the carollers' star, which turns and is drawn on its own. They fill the header, which reaches under the status bar ([top] tall). */
 @Composable
 internal fun HeaderArt(decor: Decor, top: Dp, modifier: Modifier = Modifier, swing: Swing? = null) {
     when (decor) {
         Decor.NONE -> Unit
-        Decor.STELLA -> Hanging(R.drawable.deco_stella, listOf(Thread(28, 68, 108), Thread(108, 130, 154)), R.drawable.deco_stella_small, Thread(0, 14, 28), top, modifier, swing)
+        Decor.STELLA -> Hanging(R.drawable.deco_stella, listOf(Thread(108, 130, 154)), R.drawable.deco_stella_small, Thread(0, 14, 28), top, modifier, swing)
         Decor.PAGLIA -> Hanging(R.drawable.deco_paglia, listOf(Thread(25, 38, 52), Thread(52, 86, 121), Thread(121, 136, 154)), R.drawable.deco_paglia_small, Thread(0, 12, 25), top, modifier, swing)
-        Decor.NOTTE -> Box(modifier.fillMaxSize()) {
-            Frieze(R.drawable.deco_notte, Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp), centered = true)
-            Image(painterResource(R.drawable.deco_notte_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-16).dp, 2.dp).size(56.dp, 70.dp).hung(swing))
-        }
+        // The town is alive: see [CityView].
+        Decor.NOTTE -> Unit
         Decor.CARTA -> Box(modifier.fillMaxSize()) {
             Frieze(R.drawable.deco_carta, Modifier.padding(top = top), startAt = (-12).dp)
             Image(painterResource(R.drawable.deco_carta_star), null, Modifier.align(Alignment.TopEnd).padding(top = top).offset((-18).dp, 46.dp).size(50.dp).hung(swing))

@@ -39,6 +39,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -277,7 +278,12 @@ internal const val WORD_LEAD_MS = 700L
 
 /** The song that follows the audio, written out as it is sung and moving only downwards. */
 @Composable
-internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<LineSizes>, onWord: (Word) -> Unit, modifier: Modifier = Modifier) {
+internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<LineSizes>, onWord: (Word) -> Unit, modifier: Modifier = Modifier,
+    /** Taken by the landscape at the foot: the buttons stay above it. */
+    foot: Dp = 0.dp,
+    /** Called as each word begins to be sung; true with the last one of its line. */
+    onSung: (Boolean) -> Unit = {},
+) {
     val rows = remember(song.id, ui.marks) { passes(ui.marks, song.lines.size) }
     // With animations turned off on the phone the text moves only when the line changes.
     val byLine = ui.scroll == Scroll.BY_LINE || !ValueAnimator.areAnimatorsEnabled()
@@ -307,6 +313,12 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
     val active by remember(motion, rows, ui.marks) {
         derivedStateOf { rows.getOrNull(motion.pass)?.let { activeWord(ui.marks, motion.now, weights[it.line], leadMs = WORD_LEAD_MS) } }
     }
+    val sung by rememberUpdatedState(onSung)
+    LaunchedEffect(motion, rows) {
+        snapshotFlow { motion.pass to active }.collect { (pass, word) ->
+            if (word != null && live.isPlaying) sung(word == weights[rows[pass].line].lastIndex)
+        }
+    }
     var height by remember { mutableIntStateOf(0) }
     // Where the first line waits for the singing to start: just under the garland, clear of the fade.
     val first = if (ui.decor != Decor.NONE) 60.dp else 24.dp
@@ -315,7 +327,7 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
     // every row again each time makes the text stutter.
     val mode = ui.mode
     val accents = ui.showAccents
-    val foot = ui.decor.style.foot
+    val picture = ui.decor.style.foot
     // Where the song was before a tap on a line moved it, so that a tap by mistake can be undone.
     var before by remember(motion) { mutableStateOf<Long?>(null) }
     LaunchedEffect(before) { if (before != null) { delay(UNDO_MS); before = null } }
@@ -342,7 +354,7 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
                     }
                 }
                 Box(Modifier.fillMaxWidth().padding(top = 24.dp), contentAlignment = Alignment.TopCenter) {
-                    foot?.let { Image(painterResource(it), null) }
+                    picture?.let { Image(painterResource(it), null) }
                 }
             },
         ) { items, box ->
@@ -355,7 +367,7 @@ internal fun SongFlow(vm: PlayerActions, ui: PlayerUi, song: Song, sizes: List<L
             layout(box.maxWidth, box.maxHeight) { placed.forEachIndexed { i, p -> p.place(0, tops[i].toInt()) } }
         }
     }
-    Box(Modifier.fillMaxSize().padding(bottom = 14.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxSize().padding(bottom = foot + 14.dp), contentAlignment = Alignment.BottomCenter) {
         Pill(motion.held, R.drawable.ph_music_notes, "Riprendi lo scorrimento") { motion.follow(); taps++ }
         var last by remember { mutableLongStateOf(0) }
         before?.let { last = it }

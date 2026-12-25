@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import it.koliada.app.data.Decor
+import it.koliada.app.data.Lights
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.SongIcons
@@ -35,6 +36,8 @@ private val decorNames = listOf(
     Decor.CARTA to "Carta ritagliata",
     Decor.NONE to "Nessuna",
 )
+
+internal val lightNames = listOf(Lights.WORDS to "A parole", Lights.TRAIL to "Scia", Lights.FIREFLIES to "Lucciole")
 
 @Composable
 fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates) {
@@ -100,6 +103,11 @@ fun SettingsScreen(vm: PlayerActions, ui: PlayerUi, bottom: Dp = 0.dp, update: U
         Choice(
             "Addobbi nel canto", "Ricchi: anche l'ornamento vicino al titolo e il paesaggio in basso",
             listOf(SongDecor.RICH to "Ricchi", SongDecor.GARLAND to "Solo ghirlanda"), ui.songDecor, vm::setSongDecor, ui.calm, enabled = ui.decor != Decor.NONE,
+        )
+        Choice(
+            "Lucine della ghirlanda", if (ui.decor.hasLights) "A parole: una per ogni parola cantata. Scia: la luce corre lungo il filo. Lucciole: volano via e tornano. Si cambiano anche dal menu del canto"
+            else "Ci sono con le decorazioni «Leopoli di notte» e «Stella dei cantori»",
+            lightNames, ui.lights, vm::setLights, ui.calm, enabled = ui.decor.hasLights,
         )
         Spacer(Modifier.height(24.dp))
         Text("Animazioni", color = K.gold, fontWeight = FontWeight.SemiBold)

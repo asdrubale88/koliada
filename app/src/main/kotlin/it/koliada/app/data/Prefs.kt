@@ -19,6 +19,16 @@ enum class SongDecor { RICH, GARLAND }
 /** The pictures of the songs in the library: small coloured scenes, or cross-stitch embroidery. */
 enum class SongIcons { SCENE, RICAMO }
 
+/** How the lights of the garland behave: one for each word sung, a trail running along them, or some flying away and back. */
+enum class Lights { WORDS, TRAIL, FIREFLIES }
+
+/** The carollers' stars that take turns, in the order they come up when the star is touched. */
+enum class CarolStar {
+    ZVIZDA, WHEELS, LANTERN, SIEVE, STRAW, PAPER;
+
+    val next get() = entries[(ordinal + 1) % entries.size]
+}
+
 /** How a song opens from the compact bar: the bar grows, a sheet comes up, or a gust of snow. */
 enum class Opening { GROW, SHEET, GUST }
 
@@ -184,6 +194,15 @@ class Prefs(context: Context) {
     var songIcons: SongIcons
         get() = runCatching { SongIcons.valueOf(sp.getString("songIcons", "SCENE")!!) }.getOrDefault(SongIcons.SCENE)
         set(v) = sp.edit().putString("songIcons", v.name).apply()
+
+    var lights: Lights
+        get() = runCatching { Lights.valueOf(sp.getString("lights", "WORDS")!!) }.getOrDefault(Lights.WORDS)
+        set(v) = sp.edit().putString("lights", v.name).apply()
+
+    /** The star that was hanging last. */
+    var star: CarolStar
+        get() = runCatching { CarolStar.valueOf(sp.getString("star", "ZVIZDA")!!) }.getOrDefault(CarolStar.ZVIZDA)
+        set(v) = sp.edit().putString("star", v.name).apply()
 
     var opening: Opening
         get() = runCatching { Opening.valueOf(sp.getString("opening", "GROW")!!) }.getOrDefault(Opening.GROW)

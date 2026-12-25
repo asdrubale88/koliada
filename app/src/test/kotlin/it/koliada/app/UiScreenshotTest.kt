@@ -22,7 +22,9 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.graphics.asAndroidBitmap
+import it.koliada.app.data.CarolStar
 import it.koliada.app.data.Decor
+import it.koliada.app.data.Lights
 import it.koliada.app.data.Mark
 import it.koliada.app.data.Mode
 import it.koliada.app.data.Motions
@@ -51,6 +53,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithContentDescription
 import it.koliada.app.data.Song
+import it.koliada.app.ui.City
 import it.koliada.app.ui.K
 import it.koliada.app.ui.KoliadaScreens
 import it.koliada.app.ui.KoliadaTheme
@@ -107,6 +110,8 @@ class UiScreenshotTest {
         override fun setScroll(v: Scroll) = set(u.copy(scroll = v))
         override fun setSongDecor(v: SongDecor) = set(u.copy(songDecor = v))
         override fun setSongIcons(v: SongIcons) = set(u.copy(songIcons = v))
+        override fun setLights(v: Lights) = set(u.copy(lights = v))
+        override fun setStar(v: CarolStar) = set(u.copy(star = v))
         override fun setOpening(v: Opening) = set(u.copy(opening = v))
         override fun setMotions(v: Motions) = set(u.copy(motions = v))
         override fun setAutoNext(v: Boolean) = set(u.copy(autoNext = v))
@@ -192,7 +197,7 @@ class UiScreenshotTest {
         var ui by mutableStateOf(ready.copy(song = song, marks = song.presetMarks, posMs = 23_000, durMs = 170_000, isPlaying = false))
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
-        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
+        rule.onNodeWithContentDescription("Viste, dimensione del testo e lucine").performClick()
         rule.onNodeWithContentDescription("Testo più grande").performClick().performClick()
         rule.waitForIdle()
         assertTrue("zoom=${ui.zoom}", ui.zoom == 130)
@@ -216,7 +221,7 @@ class UiScreenshotTest {
         var ui by mutableStateOf(ready)
         val fake = Fake({ ui }) { ui = it }
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
-        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
+        rule.onNodeWithContentDescription("Viste, dimensione del testo e lucine").performClick()
         rule.waitForIdle()
         shot("24-menu-large-font", rule.onNode(isPopup()))
         val menu = rule.onNode(isPopup()).getUnclippedBoundsInRoot()
@@ -344,7 +349,7 @@ class UiScreenshotTest {
         rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
         shot("2-player-all")
         rule.onNodeWithText("Pronuncia").assertDoesNotExist()
-        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
+        rule.onNodeWithContentDescription("Viste, dimensione del testo e lucine").performClick()
         rule.waitForIdle()
         shot("2b-views-menu", rule.onNode(isPopup()))
         rule.onNodeWithText("Pronuncia").performClick()
@@ -352,7 +357,7 @@ class UiScreenshotTest {
         assertTrue(ui.mode == Mode.TR)
         rule.onNodeWithText("Pronuncia").assertDoesNotExist()
         shot("3-player-pronunciation")
-        rule.onNodeWithContentDescription("Viste e dimensione del testo").performClick()
+        rule.onNodeWithContentDescription("Viste, dimensione del testo e lucine").performClick()
         rule.onNodeWithText("Кирилиця").performClick()
         rule.waitForIdle()
         shot("4-player-cyrillic")
@@ -601,6 +606,51 @@ class UiScreenshotTest {
         rule.waitForIdle()
         assertTrue(ui.opening == Opening.GUST && ui.motions == Motions.CALM)
         shot("19-settings-motions")
+    }
+
+    /** The star of the header: each touch brings another, and it is remembered. */
+    @Test fun starsTakeTurns() {
+        var ui by mutableStateOf(singing.copy(song = null, status = Status.IDLE, isPlaying = false, snow = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { LibraryScreen(fake, ui, {}, {}, city = City(3)) } }
+        for (next in CarolStar.entries.drop(1) + CarolStar.ZVIZDA) {
+            rule.onNodeWithContentDescription("Stella dei cantori").performClick()
+            rule.waitForIdle()
+            assertTrue("$next", ui.star == next)
+            shot("25-star-${next.name.lowercase()}")
+        }
+    }
+
+    /** In a song the town is under the text: taps and sideways drags are its own, up and down the text still scrolls. */
+    @Test fun theTownBehindTheText() {
+        val city = City(4)
+        var ui by mutableStateOf(singing.copy(isPlaying = false, snow = false, motions = Motions.CALM))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { PlayerScreen(fake, ui, {}, city = city) } }
+        val line = ui.current
+        val town = rule.onNodeWithContentDescription("Leopoli sotto la neve")
+        rule.mainClock.autoAdvance = false
+        town.performTouchInput { click(center) }
+        assertTrue(city.awake && ui.current == line)
+        rule.mainClock.advanceTimeBy(600)
+        shot("26-song-town-touched")
+        val from = city.camera
+        town.performTouchInput { swipe(center, center.copy(x = center.x - 300), 200) }
+        assertTrue("${city.camera} from $from", city.camera > from + 40)
+        rule.onNodeWithText("Riprendi lo scorrimento").assertDoesNotExist()
+        rule.mainClock.autoAdvance = true
+        town.performTouchInput { swipe(center, center.copy(y = center.y - 500), 300) }
+        rule.waitForIdle()
+        rule.onNodeWithText("Riprendi lo scorrimento").assertExists()
+    }
+
+    @Test fun lightsInTheMenu() {
+        var ui by mutableStateOf(singing)
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { PlayerScreen(fake, ui, {}) } }
+        rule.onNodeWithContentDescription("Viste, dimensione del testo e lucine").performClick()
+        rule.onNodeWithText("Lucciole").performScrollTo().performClick()
+        assertTrue(ui.lights == Lights.FIREFLIES)
     }
 
     @Test fun updateIsProposedAboveTheSongs() {

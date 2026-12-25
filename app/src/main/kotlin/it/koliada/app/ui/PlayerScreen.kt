@@ -76,7 +76,7 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
-internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, opening: SongOpening? = null) {
+internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, opening: SongOpening? = null, city: City = remember { City() }) {
     val song = ui.song ?: return
     val scale = ui.zoom / 100f
     val listState = rememberLazyListState()
@@ -98,12 +98,16 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
 
     val top = WindowInsets.safeDrawing.asPaddingValues().calculateTopPadding()
     val rich = ui.songDecor == SongDecor.RICH && ui.decor != Decor.NONE
+    // No landscape where it would take the place of the text.
+    var roomy by remember { mutableStateOf(true) }
+    val town = rich && roomy && !recording && ui.decor == Decor.NOTTE
     var textTop by remember { mutableFloatStateOf(Float.POSITIVE_INFINITY) }
     // Opened just now: the ornament swings and the garland lights up.
     val arriving = remember { opening?.busy == true && ui.lively }
     val lit = remember { Animatable(if (arriving) 0f else 1f) }
     LaunchedEffect(Unit) { lit.animateTo(1f, tween(1600, easing = LinearEasing)) }
     val swing = rememberSwing(ui, arriving)
+    val lights = remember { LightsMotion() }
     Box(Modifier.fillMaxSize()) {
         if (ui.snow && opening == null) Snow(Modifier.fillMaxSize()) { textTop }
         Column(Modifier.fillMaxSize().padding(top = top)) {
@@ -122,11 +126,12 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                     ) { SongNote(song, ui) { note = false } }
                 }
             }
-            BoxWithConstraints(Modifier.weight(1f).entering(opening, 1).fillMaxWidth().clipToBounds().onGloballyPositioned { textTop = it.positionInParent().y + with(density) { top.toPx() }; opening?.textTop = textTop }) {
+            BoxWithConstraints(Modifier.weight(1f).entering(opening, 1).fillMaxWidth().clipToBounds().cityTouch(city, town && ui.calm, GROUND, SONG_CITY).onGloballyPositioned { textTop = it.positionInParent().y + with(density) { top.toPx() }; opening?.textTop = textTop }) {
                 val garland = ui.decor != Decor.NONE && !recording
-                // No landscape where it would take the place of the text.
                 val ground = rich && !recording && maxHeight >= 300.dp
+                SideEffect { roomy = ground || recording || !rich }
                 if (ground) Ground(ui.decor)
+                if (town && ground) { CityView(city, ui, Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(GROUND + 10.dp), SONG_CITY); if (!flowing) CityBeat(city, ui) }
                 val times = !flowing && ui.marks.isNotEmpty()
                 val sizes = rememberLineSizes(song, ui.mode, scale, ui.showAccents, maxWidth - if (flowing) 32.dp else if (times || ui.syncing) 96.dp else 48.dp)
                 // In another script the text comes back out of nothing instead of jumping.
@@ -134,7 +139,7 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                 val appear = remember(ui.mode) { Animatable(if (ui.calm && ui.mode != first) 0f else 1f) }
                 LaunchedEffect(appear) { appear.animateTo(1f, tween(300)) }
                 val edges = Modifier.graphicsLayer { alpha = appear.value }.then(if (recording) Modifier else Modifier.fadeEdges(garland, ground, if (flowing) .66f else 1f))
-                if (flowing) SongFlow(vm, ui, song, sizes, { wordSheet = it }, edges)
+                if (flowing) SongFlow(vm, ui, song, sizes, { wordSheet = it }, edges, foot = if (town && ground) GROUND else 0.dp) { last -> lights.word(last); city.beat(last) }
                 else LazyColumn(Modifier.fillMaxSize().then(edges), state = listState, contentPadding = PaddingValues(start = 12.dp, end = 12.dp, top = if (garland) GARLAND else 4.dp, bottom = 4.dp)) {
                     itemsIndexed(song.lines) { i, line ->
                         val cur = i == ui.current
@@ -171,12 +176,16 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                     // Room below the last line, so that it too can reach the top.
                     item { Spacer(Modifier.fillParentMaxHeight(.75f)) }
                 }
-                if (garland) Garland(ui.decor, free = if (rich) 80.dp else 0.dp) { lit.value }
+                if (garland) {
+                    val free = if (rich) 80.dp else 0.dp
+                    if (ui.decor.hasLights) LightGarland(ui.decor, ui.lights, lights, ui.lively, free = free) { lit.value } else Garland(ui.decor, free = free) { lit.value }
+                }
                 if (rich && !recording) {
                     // White on white it would be lost: over the paper lace it hangs lower.
                     val drop = if (ui.decor == Decor.CARTA) 32.dp else 0.dp
                     val small = Modifier.graphicsLayer { scaleX = .62f; scaleY = .62f; transformOrigin = TransformOrigin(1f, 0f) }
                     HangingOrnament(ui.decor, Modifier.align(Alignment.TopEnd).padding(top = drop, end = 10.dp).then(small), swing)
+                    if (ui.decor.starPlace != null) SpinningStar(ui.star, ui.calm, ui.lively, vm::setStar, 25.dp, 28.dp, swing, Modifier.align(Alignment.TopEnd).padding(end = 10.dp))
                 }
             }
             Column(
@@ -346,25 +355,34 @@ private fun TopRow(
         TopButton(R.drawable.ph_swap, "Altra versione", enabled = canSwap, onClick = vm::otherVersion)
         Box {
             var open by remember { mutableStateOf(false) }
-            TopButton(R.drawable.ph_list, "Viste e dimensione del testo") { open = true }
+            TopButton(R.drawable.ph_list, "Viste, dimensione del testo e lucine") { open = true }
             DropdownMenu(open, { open = false }, shape = RoundedCornerShape(20.dp), containerColor = K.card2) {
                 Text("Cosa mostrare", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = K.mut, fontSize = 13.sp)
                 listOf(Mode.ALL to "Tutto", Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano").forEach { (mode, label) ->
-                    val chosen = mode == ui.mode
-                    Box(
-                        Modifier.padding(horizontal = 8.dp).fillMaxWidth().widthIn(min = 200.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
-                            .background(if (chosen) K.gold else Color.Transparent)
-                            .selectable(chosen, role = Role.RadioButton) { vm.setMode(mode); open = false }.padding(horizontal = 14.dp),
-                        contentAlignment = Alignment.CenterStart,
-                    ) { Text(label, color = if (chosen) Color.Black else K.txt, fontSize = 16.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }
+                    MenuChoice(label, mode == ui.mode) { vm.setMode(mode); open = false }
                 }
                 HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 4.dp), color = Color.White.copy(alpha = .12f))
                 // The menu stays open: the text changes size behind it while the person looks for the right one.
                 Text("Dimensione del testo", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = K.mut, fontSize = 13.sp)
                 ZoomStepper(ui.zoom, vm::setZoom, Modifier.padding(horizontal = 8.dp).fillMaxWidth().widthIn(min = 200.dp))
+                if (ui.decor.hasLights) {
+                    HorizontalDivider(Modifier.padding(top = 8.dp, bottom = 4.dp), color = Color.White.copy(alpha = .12f))
+                    Text("Lucine", Modifier.padding(horizontal = 20.dp, vertical = 6.dp), color = K.mut, fontSize = 13.sp)
+                    lightNames.forEach { (lights, label) -> MenuChoice(label, lights == ui.lights) { vm.setLights(lights); open = false } }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun MenuChoice(label: String, chosen: Boolean, onChoose: () -> Unit) {
+    Box(
+        Modifier.padding(horizontal = 8.dp).fillMaxWidth().widthIn(min = 200.dp).heightIn(min = 48.dp).clip(RoundedCornerShape(14.dp))
+            .background(if (chosen) K.gold else Color.Transparent)
+            .selectable(chosen, role = Role.RadioButton, onClick = onChoose).padding(horizontal = 14.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) { Text(label, color = if (chosen) Color.Black else K.txt, fontSize = 16.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Normal) }
 }
 
 /** A small and a big A, and between them the size of the song text: a tap on it goes back to 100%. */

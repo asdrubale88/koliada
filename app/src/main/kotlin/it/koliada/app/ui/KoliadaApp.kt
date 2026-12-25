@@ -25,6 +25,8 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import it.koliada.app.data.Song
 import it.koliada.app.play.PlayerActions
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
 import kotlinx.coroutines.delay
@@ -75,6 +77,11 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val opening = remember { SongOpening(scope, wasOpen) }
     val list = rememberLazyListState()
     val pill = remember { NavPill(tab) }
+    // A town laid out in another way every time the app is opened.
+    val city = remember { City() }
+    var away by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { away = true }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { if (away) { away = false; city.rebuild() } }
     opening.style = ui.opening
     opening.instant = !ui.calm || !ValueAnimator.areAnimatorsEnabled()
     val song = ui.song
@@ -107,7 +114,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
             Pages(tab, ui.calm, Modifier.fillMaxSize()) { page ->
                 if (page == 0) LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
-                    opening = opening, list = list, arriving = !arrived, bottom = room,
+                    opening = opening, list = list, arriving = !arrived, bottom = room, city = city,
                     notice = { UpdateCard(update, updates, ui) },
                 ) else Box(belowStatusBar) { SettingsScreen(vm, ui, room, update, updates) }
             }
@@ -116,7 +123,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
         if (inSong) {
             Box(Modifier.fillMaxSize().songLayer(opening)) {
                 // The next song may start with the screen open: nothing of the one before must stay.
-                key(song.id) { PlayerScreen(vm, ui, opening::hide, opening) }
+                key(song.id) { PlayerScreen(vm, ui, opening::hide, opening, city) }
             }
             Flight(opening, ui, song)
         }
