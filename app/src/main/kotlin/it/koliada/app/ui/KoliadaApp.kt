@@ -127,11 +127,11 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
         if (!inSong || opening.busy) Box(Modifier.fillMaxSize().libraryLayer(opening, inSong)) {
             val room = navRoom()
             Pages(tab, ui.calm, Modifier.fillMaxSize()) { page ->
-                if (page == 0) LibraryScreen(
+                if (page == 0) { val pull = rememberUpdatePull(update); LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
                     opening = opening, list = list, arriving = !arrived, bottom = room, city = city, row = row,
-                    notice = { UpdateCard(update, updates, ui) },
-                ) else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updates) }
+                    notice = { UpdateCard(update, updates, ui); PullStrip(pull, update, ui) }, modifier = Modifier.pullToCheck(pull, update, updates),
+                ) } else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updates) }
             }
             NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { if (it == 1) options = null; tab = it }
         }

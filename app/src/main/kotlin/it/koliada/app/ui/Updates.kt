@@ -6,6 +6,10 @@ import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,18 +22,30 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshState
+import androidx.compose.material3.pulltorefresh.pullToRefresh
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -42,6 +58,9 @@ import it.koliada.app.play.PlayerUi
 import it.koliada.app.update.Step
 import it.koliada.app.update.UpdateActions
 import it.koliada.app.update.UpdateUi
+import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.drop
 
 /** The icon of the app, as on the home screen of the phone. */
 @Composable
@@ -60,12 +79,97 @@ private fun status(u: UpdateUi): String = u.error ?: when (u.step) {
     else -> u.release?.notes?.joinToString(" · ") { it.substringBefore(":") }?.ifBlank { null } ?: "C'è una nuova versione"
 }
 
+private val UpdateUi.proposed get() = release != null && !hidden && step != Step.CHECKING
+
+/** Pulling the library down looks for a new version, and always says how it went: here, or with the [UpdateCard]. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Stable
+internal class UpdatePull(val state: PullToRefreshState) {
+    /** From the moment the finger lets go until the answer has been read. */
+    var asked by mutableStateOf(false)
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun rememberUpdatePull(update: UpdateUi): UpdatePull {
+    val state = rememberPullToRefreshState()
+    val pull = remember(state) { UpdatePull(state) }
+    LaunchedEffect(pull.asked, update.step, update.error, update.hidden) {
+        if (!pull.asked || update.step == Step.CHECKING) return@LaunchedEffect
+        if (!update.proposed) delay(ANSWER_MS)
+        pull.asked = false
+    }
+    return pull
+}
+
+private const val ANSWER_MS = 4000L
+
+/** For the library: pulls what the songs, already at the top, no longer scroll. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun Modifier.pullToCheck(pull: UpdatePull, update: UpdateUi, actions: UpdateActions): Modifier {
+    val haptics = LocalHapticFeedback.current
+    LaunchedEffect(pull) {
+        snapshotFlow { !pull.asked && pull.state.distanceFraction >= 1f }.drop(1).collect { if (it) haptics.performHapticFeedback(HapticFeedbackType.GestureThresholdActivate) }
+    }
+    return pullToRefresh(
+        isRefreshing = pull.asked && update.step == Step.CHECKING, state = pull.state, threshold = 56.dp,
+        enabled = update.step != Step.DOWNLOADING && update.step != Step.INSTALLING,
+    ) { pull.asked = true; actions.check() }
+}
+
+/** The strip that opens above the songs: what pulling does, and then the answer. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PullStrip(pull: UpdatePull, update: UpdateUi, ui: PlayerUi) {
+    val open = animateFloatAsState(if (pull.asked) 1f else 0f, if (ui.calm) tween(250) else snap(), label = "strip")
+    val shown by remember(pull) { derivedStateOf { open.value > 0f || pull.state.distanceFraction > 0f } }
+    if (!shown) return
+    val far by remember(pull) { derivedStateOf { pull.state.distanceFraction >= 1f } }
+    val answering by remember(pull) { derivedStateOf { pull.asked || open.value > 0f } }
+    val checking = pull.asked && update.step == Step.CHECKING
+    // Kept while the strip closes.
+    val last = remember { arrayOf(R.drawable.ph_check_circle to "") }
+    if (pull.asked && !checking && !update.proposed) {
+        last[0] = update.error?.let { R.drawable.ph_warning_circle to it } ?: (R.drawable.ph_check_circle to "Hai già l'ultima versione, la ${BuildConfig.VERSION_NAME}")
+    }
+    val (icon, text) = when {
+        checking || (answering && last[0].second.isEmpty()) -> null to "Cerco una nuova versione…"
+        answering -> last[0]
+        far -> null to "Lascia per controllare"
+        else -> null to "Tira per cercare una nuova versione"
+    }
+    val height = 48.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.6f)
+    Box(
+        // As high as it is open: read only while measuring.
+        Modifier.fillMaxWidth().clipToBounds().layout { child, limits ->
+            val full = height.roundToPx()
+            val placed = child.measure(limits.copy(minHeight = full, maxHeight = full))
+            val now = (full * maxOf(open.value, pull.state.distanceFraction.coerceIn(0f, 1.3f))).roundToInt()
+            layout(placed.width, now) { placed.place(0, now - full) }
+        },
+        contentAlignment = Alignment.Center,
+    ) {
+        Row(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (icon != null) Ph(icon, tint = K.gold, size = 22.dp) else {
+                val turning = if (checking && ui.calm) rememberInfiniteTransition(label = "flake").animateFloat(0f, 360f, infiniteRepeatable(tween(1400, easing = LinearEasing)), label = "flake") else null
+                Ph(R.drawable.ph_snowflake, Modifier.graphicsLayer { rotationZ = turning?.value ?: (pull.state.distanceFraction * 180f) }, K.gold, 22.dp)
+            }
+            Spacer(Modifier.width(10.dp))
+            Text(
+                text, Modifier.weight(1f, fill = false).semantics { if (answering) liveRegion = LiveRegionMode.Polite },
+                color = if (answering) K.txt else K.mut, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
 /** Above the songs, when there is a new version. */
 @Composable
 internal fun UpdateCard(update: UpdateUi, actions: UpdateActions, ui: PlayerUi, modifier: Modifier = Modifier) {
     // Keep showing it while it goes away.
     var last by remember { mutableStateOf(update) }
-    val shown = update.release != null && !update.hidden && update.step != Step.CHECKING
+    val shown = update.proposed
     if (shown) last = update
     AnimatedVisibility(
         shown, modifier,

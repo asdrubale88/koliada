@@ -13,6 +13,9 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.awaitVerticalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.verticalDrag
+import androidx.compose.foundation.gestures.Orientation
+import androidx.compose.foundation.gestures.rememberScrollableState
+import androidx.compose.foundation.gestures.scrollable
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -84,6 +87,7 @@ internal fun LibraryScreen(
     row: Rynok = remember { Rynok(RowIdea.CAROLS) },
     /** What the app has to say, between the scripts and the songs. */
     notice: @Composable () -> Unit = {},
+    modifier: Modifier = Modifier,
 ) {
     val playing = ui.song?.takeIf { ui.status != Status.IDLE }
     // The library reaches the top of the screen, so that the snow falls behind the status bar too.
@@ -97,9 +101,12 @@ internal fun LibraryScreen(
         // With snow the screen is redrawn all the time. The content is kept as a ready image, redone only when it
         // changes, so that a snow frame does not have to draw every text and card again.
         val still = if (ui.snow) Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen } else Modifier
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().then(modifier)) {
             val town = ui.decor == Decor.NOTTE
-            Box(Modifier.fillMaxWidth().cityTouch(city, town && ui.calm, CITY_FOOT.dp, moonTop = top)) {
+            // The library can be pulled down from here too, where there is nothing to scroll. Not from the compact player, which
+            // has its own drags.
+            val pulled = Modifier.scrollable(rememberScrollableState { 0f }, Orientation.Vertical)
+            Box(Modifier.fillMaxWidth().then(pulled).cityTouch(city, town && ui.calm, CITY_FOOT.dp, moonTop = top)) {
                 // What moves all the time stays out of the ready images.
                 if (town) { CityView(city, ui, Modifier.matchParentSize(), top = top); CityBeat(city, ui) }
                 HeaderArt(ui.decor, top, Modifier.matchParentSize(), swing)
@@ -119,7 +126,7 @@ internal fun LibraryScreen(
             }
             val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
             Column(Modifier.weight(1f)) {
-                Column(still) {
+                Column(pulled.then(still)) {
                     Segments(modes, ui.titleMode, vm::setTitleMode, ui.calm, Modifier.padding(horizontal = 16.dp).padding(top = if (town) 10.dp else 0.dp, bottom = 10.dp), 13.sp)
                     notice()
                 }

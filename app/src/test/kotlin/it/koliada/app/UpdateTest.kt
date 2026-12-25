@@ -166,6 +166,28 @@ class UpdateTest {
         assertEquals(downloads, asked.count { it.endsWith(".apk") })
     }
 
+    /** Asking while the app is already looking by itself still gets an answer, and brings back a version put off. */
+    @Test fun askingAlwaysGetsAnAnswer() {
+        val u = updater("0.14.0")
+        u.onResume()
+        u.check()
+        assertEquals(Step.CHECKING, u.ui.value.step)
+        until("up to date") { u.ui.value.step == Step.CURRENT }
+        assertEquals(1, asked.size)
+        val old = updater()
+        old.dismiss()
+        assertTrue(old.ui.value.hidden)
+        online = false
+        old.check()
+        until("offline") { old.ui.value.error != null }
+        assertEquals(Step.AVAILABLE, old.ui.value.step)
+        online = true
+        old.check()
+        until("proposed again") { old.ui.value.step == Step.AVAILABLE }
+        assertFalse(old.ui.value.hidden)
+        assertFalse(updater().ui.value.hidden)
+    }
+
     /** The permission comes before the download, and giving it is enough: no second tap. */
     @Test fun asksForThePermissionFirst() {
         val packages = shadowOf(app.packageManager)
