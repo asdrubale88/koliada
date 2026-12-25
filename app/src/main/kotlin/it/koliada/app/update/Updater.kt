@@ -81,8 +81,6 @@ class Updater internal constructor(
     private var session = -1
     /** Android has been asked to show its confirmation. */
     private var confirming = false
-    /** The installation stopped because the person had not yet allowed Koliada to install apps. */
-    private var forbidden = false
     @Volatile private var call: Call? = null
     /** Android shows its confirmation only over an app that is on the screen. */
     private var visible = false
@@ -102,16 +100,8 @@ class Updater internal constructor(
 
     fun onResume() {
         visible = true
-        // Back from Android's confirmation without an answer. If it was a yes, Android is about to replace the app.
-        val allowed = forbidden && app.packageManager.canRequestPackageInstalls()
-        forbidden = false // only once: a no stays a no
-        val r = _ui.value.release
-        if (allowed && r != null && fileOf(r).exists() && (_ui.value.step == Step.INSTALLING || _ui.value.step == Step.READY)) {
-            confirming = false
-            _ui.update { it.copy(step = Step.READY) }
-            update()
-            return
-        }
+        // Back from Android's confirmation, or from the permission it asks for first, without an answer. Never go on alone:
+        // the person may have said no. If it was a yes, Android is about to replace the app.
         if (_ui.value.step == Step.INSTALLING && confirming) { confirming = false; _ui.update { it.copy(step = Step.READY) } }
         val age = System.currentTimeMillis() - sp.getLong("checked", 0)
         if (_ui.value.auto && age !in 0..EVERY_MS) look(asked = false)
@@ -263,7 +253,6 @@ class Updater internal constructor(
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 confirming = true
-                forbidden = !app.packageManager.canRequestPackageInstalls()
                 if (confirm == null || !visible) failed(null)
                 else runCatching { app.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { failed(NOT_INSTALLED) }
             }

@@ -163,43 +163,28 @@ class UpdateTest {
         assertEquals(downloads, asked.count { it.endsWith(".apk") })
     }
 
-    /** Android first wants the permission to install apps, which is given in its settings. */
-    @Test fun goesOnByItselfOnceAllowed() {
+    /** Allowed to install apps, but then "Cancel": coming back must not start the installation again. */
+    @Test fun aNoStaysANo() {
         val packages = shadowOf(app.packageManager)
-        packages.setCanRequestPackageInstalls(false)
-        val u = updater()
-        u.onResume()
-        until("proposed") { u.ui.value.step == Step.AVAILABLE }
-        fun ask(): Int {
+        for (answered in listOf(true, false)) {
+            packages.setCanRequestPackageInstalls(false)
+            val u = updater()
+            u.onResume()
+            until("proposed") { u.ui.value.release != null && u.ui.value.step in listOf(Step.AVAILABLE, Step.READY) }
+            u.update()
             until("handed to Android") { installing() }
-            val id = app.packageManager.packageInstaller.mySessions.single().sessionId
+            val id = app.packageManager.packageInstaller.mySessions.last().sessionId
             u.onAnswer(id, PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("confirm"))
             u.onPause()
-            return id
+            packages.setCanRequestPackageInstalls(true)
+            if (answered) u.onAnswer(id, PackageInstaller.STATUS_FAILURE_ABORTED, null)
+            u.onResume()
+            if (!answered) u.onAnswer(id, PackageInstaller.STATUS_FAILURE_ABORTED, null)
+            Thread.sleep(100)
+            shadowOf(android.os.Looper.getMainLooper()).idle()
+            assertEquals(Step.READY, u.ui.value.step)
+            assertFalse(installing())
         }
-        // Refused: it stays ready, also if the permission comes later for another reason.
-        u.update()
-        val first = ask()
-        u.onAnswer(first, PackageInstaller.STATUS_FAILURE_ABORTED, null)
-        u.onResume()
-        assertEquals(Step.READY, u.ui.value.step)
-        packages.setCanRequestPackageInstalls(true)
-        u.onPause(); u.onResume()
-        assertEquals(Step.READY, u.ui.value.step)
-        // Allowed: no second tap, and the late answer about the first attempt does no harm.
-        packages.setCanRequestPackageInstalls(false)
-        u.update()
-        val second = ask()
-        packages.setCanRequestPackageInstalls(true)
-        u.onResume()
-        until("a new attempt") { app.packageManager.packageInstaller.mySessions.any { it.sessionId != second } }
-        u.onAnswer(second, PackageInstaller.STATUS_FAILURE_ABORTED, null)
-        until("installing") { u.ui.value.step == Step.INSTALLING }
-        // A no to the new one does not start it again.
-        val third = ask()
-        u.onAnswer(third, PackageInstaller.STATUS_FAILURE_ABORTED, null)
-        u.onResume()
-        assertEquals(Step.READY, u.ui.value.step)
     }
 
     @Test fun aStoppedDownloadLeavesNothing() {
