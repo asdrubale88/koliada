@@ -93,18 +93,21 @@ internal fun flakes(n: Int = FLAKES): List<Flake> {
 }
 
 /**
- * Calls [onTick] about 30 times a second with the seconds gone by. It sleeps between frames instead of
- * skipping them, so a 120 Hz screen does not wake the app four times as often. Whoever calls it ticks on the same frames:
- * the snow, the town, the star and the lights must not take turns and make the screen draw twice as many.
+ * Calls [onTick] with the seconds gone by, about 30 times a second: enough for flakes over a still page. [smooth] is for
+ * things that walk, turn and hop, where 30 are seen as jerks: every frame of a 60 or 90 Hz screen, every other one at 120.
+ * It sleeps between frames instead of skipping them. Whoever calls it ticks on the same frames: the snow, the town, the star and
+ * the lights must not take turns and make the screen draw twice as many.
  */
-internal suspend fun snowTicks(onTick: (Float) -> Unit) {
+internal suspend fun snowTicks(smooth: Boolean = false, onTick: (Float) -> Unit) {
     var last = withInfiniteAnimationFrameNanos { it }
     while (true) {
-        delay(26)
+        delay(if (smooth) 7 else 26)
         do {
             val ticked = withInfiniteAnimationFrameNanos { now ->
-                if (now > sharedTick && now - sharedTick < 24_000_000) return@withInfiniteAnimationFrameNanos false
-                sharedTick = now
+                val since = now - lastTick
+                // Another one is already ticking: on the same frames as that one.
+                if (since in 1 until if (smooth) 10_500_000 else 11_000_000) return@withInfiniteAnimationFrameNanos false
+                lastTick = now
                 onTick(((now - last) / 1e9f).coerceIn(0f, .1f))
                 last = now
                 true
@@ -114,7 +117,8 @@ internal suspend fun snowTicks(onTick: (Float) -> Unit) {
 }
 
 /** The last frame on which anybody ticked. */
-private var sharedTick = 0L
+internal var lastTick = 0L
+    private set
 
 /**
  * Snow drawn on a layer of its own: a tick redraws only this layer, without recomposing anything.
@@ -122,17 +126,17 @@ private var sharedTick = 0L
  * It stands still while the app is in the background, with power saving on or with system animations off.
  */
 @Composable
-fun Snow(modifier: Modifier = Modifier, flakes: Int = FLAKES, calmFrom: () -> Float = { Float.POSITIVE_INFINITY }) {
+fun Snow(modifier: Modifier = Modifier, flakes: Int = FLAKES, smooth: Boolean = false, calmFrom: () -> Float = { Float.POSITIVE_INFINITY }) {
     val density = LocalDensity.current
     val sprites = remember(density.density) { Depth.entries.map { sprite(it, density).asAndroidBitmap() } }
     val snow = remember { flakes(flakes) }
     var time by remember { mutableFloatStateOf(20f) }
     val saving by powerSaving()
     val owner = LocalLifecycleOwner.current
-    LaunchedEffect(owner, saving) {
+    LaunchedEffect(owner, saving, smooth) {
         if (saving) return@LaunchedEffect
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            if (ValueAnimator.areAnimatorsEnabled()) snowTicks { time += it }
+            if (ValueAnimator.areAnimatorsEnabled()) snowTicks(smooth) { time += it }
         }
     }
     // One paint and one rectangle for all the flakes: a frame allocates nothing and only copies the sprites.

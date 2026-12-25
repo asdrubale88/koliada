@@ -54,7 +54,7 @@ internal fun CityView(city: City, ui: PlayerUi, modifier: Modifier, size: Float 
     LaunchedEffect(city, alone, animated, touched, owner) {
         if (!alone && !(animated && touched)) return@LaunchedEffect
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-            snowTicks { dt -> city.frame(dt, alone, calm = top == null) }
+            snowTicks(smooth = true) { dt -> city.frame(dt, alone, lastTick) }
         }
     }
     val dancing = ui.isPlaying && alone && ui.marks.isNotEmpty()
@@ -74,7 +74,7 @@ internal fun CityView(city: City, ui: PlayerUi, modifier: Modifier, size: Float 
             inTown(city, size) { _, _, foot -> translate(0f, foot) { townsfolk(city, ui.star) } }
         }
         // The snow of the screen falls behind the sky: here there is some more of it.
-        if (top != null && ui.snow) Snow(Modifier.matchParentSize(), flakes = 16)
+        if (top != null && ui.snow) Snow(Modifier.matchParentSize(), flakes = 16, smooth = alone)
     }
 }
 

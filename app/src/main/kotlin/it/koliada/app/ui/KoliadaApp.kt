@@ -29,7 +29,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -79,6 +81,8 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val pill = remember { NavPill(tab) }
     // A town laid out in another way every time the app is opened.
     val city = remember { City() }
+    val density = LocalDensity.current.density
+    remember(city.plan) { scope.launch(Dispatchers.Default) { prepare(city, ui.star, density) } }
     var away by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { away = true }
     LifecycleEventEffect(Lifecycle.Event.ON_START) { if (away) { away = false; city.rebuild() } }
@@ -106,7 +110,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
         val belowStatusBar = Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top))
         // The same snow goes on falling while the screens change.
         val snow by animateFloatAsState(if (ui.snow && (inSong || tab == 0)) 1f else 0f, if (ui.calm) tween(250) else snap(), label = "snow")
-        if (snow > 0f) Snow(Modifier.fillMaxSize().graphicsLayer { alpha = snow }) {
+        if (snow > 0f) Snow(Modifier.fillMaxSize().graphicsLayer { alpha = snow }, smooth = ui.lively) {
             if (inSong) opening.textTop + (1 - opening.progress) * far else Float.POSITIVE_INFINITY
         }
         if (!inSong || opening.busy) Box(Modifier.fillMaxSize().libraryLayer(opening, inSong)) {

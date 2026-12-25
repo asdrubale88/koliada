@@ -7,6 +7,7 @@ import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.unit.Density
@@ -141,22 +142,54 @@ class CityTest {
         sheet("32-city-touched", touched, touched[0].width.toInt())
     }
 
-    /** How long a frame takes to describe: on the JVM, only to notice when it gets much worse. */
+    /** Opened, the town stands still: only a finger moves it. */
+    @Test fun theTownStaysWhereItIs() {
+        val c = City(8)
+        c.show(400f)
+        val at = c.camera
+        c.dancing = true
+        repeat(30 * 60) { c.step(1 / 60f, true); if (it % 40 == 0) c.beat(it % 160 == 0); if (it % 200 == 0) c.tap(200f, 60f); assertEquals(at, c.camera, 0f) }
+        c.hold(); c.pull(-80f); c.release(0f)
+        c.run(2f)
+        assertTrue(c.camera > at + 60)
+    }
+
+    /** What is painted in the background is what the frames copy, even while they are already copying it. */
+    @Test fun paintedAheadOfTime() {
+        val c = City(9)
+        c.show(411f)
+        val plain = City(9)
+        val other = Thread { prepare(c, CarolStar.LANTERN, 2f) }.apply { start() }
+        fun picture(town: City) = ImageBitmap(822, 220).also { image ->
+            CanvasDrawScope().draw(Density(2f), LayoutDirection.Ltr, Canvas(image), Size(822f, 220f)) { scale(2f, Offset.Zero) { town.show(411f); town(town, null); townsfolk(town, CarolStar.LANTERN) } }
+        }.asAndroidBitmap().let { b -> IntArray(b.width * b.height).also { b.getPixels(it, 0, b.width, 0, 0, b.width, b.height) } }
+        val first = picture(c)
+        other.join()
+        assertTrue(first.contentEquals(picture(plain)))
+    }
+
+    /** How long the app takes to describe a frame, without the drawing, which on a phone is done by its graphics chip. */
     @Test fun aFrameIsCheap() {
         val c = City(5)
         c.show(411f)
-        val image = ImageBitmap(1080, 480)
+        c.dancing = true
         val scope = CanvasDrawScope()
         val colors = SkyColors(21f)
-        fun frame() {
-            c.step(1 / 30f)
-            scope.draw(Density(2.6f), LayoutDirection.Ltr, Canvas(image), Size(1080f, 480f)) {
-                scale(2.6f, Offset.Zero) { sky(c, colors, 411f, 180f, 24f); translate(0f, 72f) { town(c, colors); townsfolk(c, CarolStar.WHEELS) } }
-            }
+        val spent = LongArray(3)
+        fun timed(i: Int, work: () -> Unit) { val t = System.nanoTime(); work(); spent[i] += System.nanoTime() - t }
+        fun record(draw: DrawScope.() -> Unit) {
+            val p = android.graphics.Picture()
+            scope.draw(Density(2.6f), LayoutDirection.Ltr, Canvas(p.beginRecording(1080, 480)), Size(1080f, 480f)) { scale(2.6f, Offset.Zero) { draw() } }
+            p.endRecording()
         }
-        repeat(150) { frame() }
-        val t = System.nanoTime()
-        repeat(150) { frame() }
-        println("City: ${(System.nanoTime() - t) / 150 / 1000} µs a frame, software drawing included")
+        repeat(1200) {
+            if (it == 600) spent.fill(0)
+            if (it % 30 == 0) c.beat(false)
+            timed(0) { c.step(1 / 60f) }
+            timed(1) { record { sky(c, colors, 411f, 180f, 24f); translate(0f, 72f) { town(c, colors) } } }
+            timed(2) { record { translate(0f, 72f) { townsfolk(c, CarolStar.WHEELS) } } }
+        }
+        println("City: step, houses, people: ${spent.map { it / 600 / 1000 }} µs")
+        assertTrue(spent.sum() / 600 < 8_000_000)
     }
 }

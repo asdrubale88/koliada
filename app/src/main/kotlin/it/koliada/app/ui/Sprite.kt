@@ -10,6 +10,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
 import androidx.compose.ui.graphics.drawscope.DrawScope
@@ -28,7 +29,10 @@ internal class Sprite(private val left: Float, private val top: Float, private v
     private var image: Bitmap? = null
     private var madeFor = 0f
 
-    private fun image(density: Float): Bitmap {
+    /** Paints it now, so that no frame has to wait for it later. */
+    fun prepare(density: Float) { image(density) }
+
+    @Synchronized private fun image(density: Float): Bitmap {
         image?.let { if (madeFor == density) return it }
         val k = minOf(density * detail, WIDEST / width)
         val made = ImageBitmap((width * k).toInt().coerceAtLeast(1), (height * k).toInt().coerceAtLeast(1))
@@ -42,22 +46,30 @@ internal class Sprite(private val left: Float, private val top: Float, private v
     /** [tint] gives its colour to a sprite painted in white. */
     fun DrawScope.copy(alpha: Float = 1f, tint: Color? = null) {
         if (alpha <= 0f) return
-        // First: it may have to copy other sprites, with the same brush.
         val ready = image(density)
-        brush.alpha = (alpha * 255).toInt().coerceAtMost(255)
-        brush.colorFilter = tint?.let { if (it != tinted) { tinted = it; filter = PorterDuffColorFilter(it.toArgb(), PorterDuff.Mode.SRC_IN) }; filter }
-        box.set(left, top, left + width, top + height)
-        drawContext.canvas.nativeCanvas.drawBitmap(ready, null, box, brush)
+        val tools = TOOLS.get()!!
+        tools.paint.alpha = (alpha * 255).toInt().coerceAtMost(255)
+        tools.paint.colorFilter = tint?.let(tools::filter)
+        tools.box.set(left, top, left + width, top + height)
+        drawContext.canvas.nativeCanvas.drawBitmap(ready, null, tools.box, tools.paint)
     }
 
     private companion object {
         /** No wider than any phone can keep on its graphics chip. */
         const val WIDEST = 4000f
-        val brush = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
-        val box = RectF()
-        var tinted: Color? = null
-        var filter: PorterDuffColorFilter? = null
     }
 }
+
+/** What copying needs, kept so that a frame allocates nothing: one for each thread, because sprites are also prepared in the background. */
+internal class Tools {
+    val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+    val box = RectF()
+    val pen = Path()
+    private var tint: Color? = null
+    private var filter: PorterDuffColorFilter? = null
+    fun filter(c: Color) = filter.takeIf { tint == c } ?: PorterDuffColorFilter(c.toArgb(), PorterDuff.Mode.SRC_IN).also { tint = c; filter = it }
+}
+
+internal val TOOLS: ThreadLocal<Tools> = ThreadLocal.withInitial { Tools() }
 
 internal fun DrawScope.copy(s: Sprite, alpha: Float = 1f, tint: Color? = null) = with(s) { copy(alpha, tint) }

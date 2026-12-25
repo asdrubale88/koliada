@@ -116,12 +116,12 @@ internal fun SpinningStar(star: CarolStar, moves: Boolean, idles: Boolean, onSta
         if (!animated) { motion.rest(); return@LaunchedEffect }
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) {
             var last = 0L
-            // Fast, it needs every frame; then the pace of the snow is enough.
+            // Fast, it needs every frame; then that of the town is enough.
             while (motion.busy) withFrameNanos { now ->
                 if (last != 0L) motion.frame(((now - last) / 1e9f).coerceAtMost(.05f), idle)?.let(change)
                 last = now
             }
-            if (idle) snowTicks { motion.frame(it, true)?.let(change) } else motion.rest()
+            if (idle) snowTicks(smooth = true) { motion.frame(it, true)?.let(change) } else motion.rest()
         }
     }
     fun touch(side: Int) { if (animated) motion.push(side) else change(current.next) }
