@@ -26,7 +26,12 @@ import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -149,7 +154,7 @@ private val TABS = listOf(
 
 /** Floats over the foot of the pages, which fade out behind it. */
 @Composable
-internal fun BoxScope.NavBar(pill: NavPill, tab: Int, animate: Boolean, onTab: (Int) -> Unit) {
+internal fun BoxScope.NavBar(pill: NavPill, tab: Int, animate: Boolean, /** A dot on the options: there is something new in them. */ news: Boolean = false, onTab: (Int) -> Unit) {
     val haptics = LocalHapticFeedback.current
     val shape = RoundedCornerShape(BAR_HEIGHT / 2)
     val touches = remember { TABS.map { MutableInteractionSource() } }
@@ -193,7 +198,13 @@ internal fun BoxScope.NavBar(pill: NavPill, tab: Int, animate: Boolean, onTab: (
                     Modifier.graphicsLayer { if (chosen) { scaleX = 1f - .08f * pill.bounce.value; scaleY = scaleX } },
                     horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Ph(if (chosen) t.chosen else t.icon, tint = tint, size = 22.dp)
+                    Box {
+                        Ph(if (chosen) t.chosen else t.icon, tint = tint, size = 22.dp)
+                        if (news && !chosen && i == TABS.lastIndex) Box(
+                            Modifier.align(Alignment.TopEnd).offset(3.dp, (-2).dp).size(8.dp).background(K.gold, CircleShape)
+                                .semantics { contentDescription = "Nuova versione" },
+                        )
+                    }
                     Text(t.label, color = tint, fontSize = 11.sp, lineHeight = 16.sp, fontWeight = if (chosen) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
                 }
             }

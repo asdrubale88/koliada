@@ -111,7 +111,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
                     notice = { UpdateCard(update, updates, ui) },
                 ) else Box(belowStatusBar) { SettingsScreen(vm, ui, room, update, updates) }
             }
-            NavBar(pill, tab, ui.calm) { tab = it }
+            NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { tab = it }
         }
         if (inSong) {
             Box(Modifier.fillMaxSize().songLayer(opening)) {
