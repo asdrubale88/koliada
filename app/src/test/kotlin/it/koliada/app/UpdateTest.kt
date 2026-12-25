@@ -37,6 +37,7 @@ class UpdateTest {
     private val apk = ByteArray(300_000) { (it * 7).toByte() }
     private var sha = MessageDigest.getInstance("SHA-256").digest(apk).toHexString()
     private var online = true
+    private var hold = false
     private val asked = mutableListOf<String>()
 
     private fun answer(version: String = "0.14.0") = """{"tag_name":"v$version","prerelease":false,"unknown":1,
@@ -49,6 +50,7 @@ class UpdateTest {
         OkHttpClient.Builder().addInterceptor { chain ->
             val url = chain.request().url.toString()
             synchronized(asked) { asked += url }
+            while (hold && url != LATEST_URL) { if (chain.call().isCanceled()) throw IOException("Canceled"); Thread.sleep(5) }
             if (!online) throw IOException("offline")
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
                 .body(if (url == LATEST_URL) answer().toResponseBody() else apk.toResponseBody()).build()
@@ -159,6 +161,63 @@ class UpdateTest {
         u.update()
         until("again") { installing() }
         assertEquals(downloads, asked.count { it.endsWith(".apk") })
+    }
+
+    /** Android first wants the permission to install apps, which is given in its settings. */
+    @Test fun goesOnByItselfOnceAllowed() {
+        val packages = shadowOf(app.packageManager)
+        packages.setCanRequestPackageInstalls(false)
+        val u = updater()
+        u.onResume()
+        until("proposed") { u.ui.value.step == Step.AVAILABLE }
+        fun ask(): Int {
+            until("handed to Android") { installing() }
+            val id = app.packageManager.packageInstaller.mySessions.single().sessionId
+            u.onAnswer(id, PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("confirm"))
+            u.onPause()
+            return id
+        }
+        // Refused: it stays ready, also if the permission comes later for another reason.
+        u.update()
+        val first = ask()
+        u.onAnswer(first, PackageInstaller.STATUS_FAILURE_ABORTED, null)
+        u.onResume()
+        assertEquals(Step.READY, u.ui.value.step)
+        packages.setCanRequestPackageInstalls(true)
+        u.onPause(); u.onResume()
+        assertEquals(Step.READY, u.ui.value.step)
+        // Allowed: no second tap, and the late answer about the first attempt does no harm.
+        packages.setCanRequestPackageInstalls(false)
+        u.update()
+        val second = ask()
+        packages.setCanRequestPackageInstalls(true)
+        u.onResume()
+        until("a new attempt") { app.packageManager.packageInstaller.mySessions.any { it.sessionId != second } }
+        u.onAnswer(second, PackageInstaller.STATUS_FAILURE_ABORTED, null)
+        until("installing") { u.ui.value.step == Step.INSTALLING }
+        // A no to the new one does not start it again.
+        val third = ask()
+        u.onAnswer(third, PackageInstaller.STATUS_FAILURE_ABORTED, null)
+        u.onResume()
+        assertEquals(Step.READY, u.ui.value.step)
+    }
+
+    @Test fun aStoppedDownloadLeavesNothing() {
+        val u = updater()
+        u.onResume()
+        until("proposed") { u.ui.value.step == Step.AVAILABLE }
+        hold = true
+        u.update()
+        until("asked") { synchronized(asked) { asked.any { it.endsWith(".apk") } } }
+        u.dismiss()
+        hold = false
+        Thread.sleep(50)
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(Step.AVAILABLE, u.ui.value.step)
+        assertNull(u.ui.value.error)
+        assertFalse(File(app.filesDir, "update/part").exists())
+        u.update()
+        until("handed to Android") { installing() }
     }
 
     @Test fun leavingTheAppWaitsForATap() {
