@@ -766,7 +766,7 @@ class UiScreenshotTest {
         update = update.copy(step = Step.DOWNLOADING, percent = 43)
         rule.waitForIdle()
         // The drawer follows the download; put away, the card goes on.
-        rule.onNodeWithText("Continua a cantare").performClick()
+        rule.onNodeWithContentDescription("Nascondi l'avanzamento").performClick()
         rule.waitForIdle()
         shot("25-update-download")
         update = update.copy(step = Step.AVAILABLE)
@@ -889,6 +889,16 @@ class UiScreenshotTest {
         rule.waitForIdle()
         rule.onNodeWithText("43%").assertExists()
         shot("29-drawer-download")
+        // Only a band at the top: the notes are gone, and the songs below answer.
+        rule.onNodeWithText("Più tardi").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Chiudi e torna ai canti").assertDoesNotExist()
+        rule.onNodeWithText("Koliada 0.18.0").assertDoesNotExist()
+        rule.onNodeWithText("Annulla").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Più tardi").assertExists()
+        rule.onAllNodesWithText("Aggiorna")[1].performClick()
+        update = update.copy(percent = 43)
+        rule.waitForIdle()
         update = update.copy(step = Step.INSTALLING)
         rule.waitForIdle()
         shot("29-drawer-install")
@@ -926,5 +936,20 @@ class UiScreenshotTest {
             rule.onAllNodesWithText("NUOVA VERSIONE").fetchSemanticsNodes().firstOrNull()?.positionInRoot?.y
         }.filterNotNull()
         assertTrue("$tops", tops.size > 20 && tops.first() < tops.last() && tops.max() <= tops.last() + .5f)
+    }
+
+    /** With huge letters too the band keeps its percentage and its button. */
+    @Test @Config(qualifiers = "w360dp-h640dp-xxhdpi", fontScale = 1.8f) fun theBandFitsHugeLetters() {
+        val release = Release("0.18.0", listOf("Novità: tante."), "", 13_629_976, "")
+        val updates = object : UpdateActions { override fun offer() = true }
+        var update by mutableStateOf(UpdateUi(Step.AVAILABLE, release))
+        rule.setContent { KoliadaTheme { KoliadaScreens(Fake({ ready }) {}, ready.copy(song = null, status = Status.IDLE, isPlaying = false), update, updates) {} } }
+        rule.mainClock.advanceTimeBy(1500)
+        rule.waitForIdle()
+        update = update.copy(step = Step.DOWNLOADING, percent = 100)
+        rule.waitForIdle()
+        shot("29-band-large")
+        rule.onNodeWithText("Annulla").assertExists()
+        rule.onNodeWithText("100%").assertExists()
     }
 }

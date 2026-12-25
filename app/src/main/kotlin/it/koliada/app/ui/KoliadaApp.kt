@@ -111,10 +111,12 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val updating = remember(updates) { object : UpdateActions by updates { override fun update() { updates.update(); drawer = true } } }
 
     val far = with(LocalDensity.current) { 2000.dp.toPx() }
-    val barShown by rememberUpdatedState(!drawer && tab == 0 && song != null && ui.status != Status.IDLE)
+    val barShown by rememberUpdatedState((!drawer || update.working) && tab == 0 && song != null && ui.status != Status.IDLE)
     val inSong = song != null && (opening.open || opening.busy)
     OfferUpdate(update, updates, free = tab == 0 && !inSong) { drawer = true }
     // Nothing left to show: it must not drop by itself for a later version.
+    // The band of the download leaves the top to the song that opens.
+    LaunchedEffect(inSong) { if (inSong) drawer = false }
     LaunchedEffect(update.release == null) { if (update.release == null) drawer = false }
     Box(
         Modifier.fillMaxSize().background(K.bg).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
@@ -133,10 +135,10 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
                 if (page == 0) { val pull = rememberUpdatePull(update); LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
                     opening = opening, list = list, arriving = !arrived, bottom = room, city = city, row = row,
-                    notice = { UpdateCard(update, updating, ui) { drawer = true }; PullStrip(pull, update, ui) }, modifier = Modifier.pullToCheck(pull, update, updates),
+                    notice = { UpdateCard(if (drawer && update.working) update.copy(hidden = true) else update, updating, ui) { drawer = true }; PullStrip(pull, update, ui) }, modifier = Modifier.pullToCheck(pull, update, updates),
                 ) } else Box(belowStatusBar) { SettingsScreen(vm, ui, options, { options = it }, room, update, updating) }
             }
-            NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { if (it == 1) options = null; tab = it }
+            NavBar(pill, tab, ui.calm, news = update.release != null && update.hidden) { if (it == 1) options = null; if (it != tab && update.working) drawer = false; tab = it }
         }
         if (inSong) {
             Box(Modifier.fillMaxSize().songLayer(opening)) {
