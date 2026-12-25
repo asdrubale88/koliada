@@ -15,6 +15,8 @@ import androidx.test.core.app.ApplicationProvider
 import it.koliada.app.data.CarolStar
 import it.koliada.app.data.Prefs
 import it.koliada.app.data.RowIdea
+import it.koliada.app.data.Songs
+import it.koliada.app.data.Tunes
 import java.io.File
 import kotlin.math.abs
 import org.junit.Assert.assertEquals
@@ -50,8 +52,11 @@ class RynokTest {
 
     @Test fun pictures() {
         sheet("rynok-supper", (0 until 12).map<Int, Rynok.() -> Unit> { i -> { press(20f + i * 21, 70f); release(); run(1.2f) } } + listOf({ run(4f) }), Rynok(RowIdea.SUPPER, 2))
-        // They turn back at the third picture.
-        sheet("rynok-carols", listOf<Rynok.() -> Unit>({ press(160f, 70f); release(); run(4f) }, { press(20f, 70f); release(); run(.25f) }) + List(6) { { run(.2f) } } + listOf({ run(5.2f) }, { run(1.2f) }), Rynok(RowIdea.CAROLS, 3))
+        val row = Rynok(RowIdea.CAROLS, 3)
+        row.press(110f, 70f); row.release()
+        while (row.stage != Stage.ENTERING) row.step(1 / 60f)
+        sheet("rynok-carols", listOf<Rynok.() -> Unit>({ run(.3f) }, { run(.5f) }, { run(.5f) }, { run(1.5f) }, { run(2f) }, { run(3f) }) +
+            listOf<Rynok.() -> Unit>({ while (stage != Stage.LEAVING) step(1 / 60f); run(.5f) }, { run(.7f) }, { while (stage != Stage.STREET) step(1 / 60f); run(1.5f) }, { run(2f) }), row)
     }
 
     @Test fun carollersTurnBackLittleByLittle() {
@@ -76,23 +81,59 @@ class RynokTest {
         assertEquals(at - 80, c.x, 2f)
     }
 
-    @Test fun carollersVisitEveryHouse() {
+    @Test fun carollersGoIntoEveryHouse() {
         val row = Rynok(RowIdea.CAROLS, 5)
         val notes = mutableListOf<Int>()
         row.onNote = { notes += it }
-        row.run(60f)
-        assertTrue("by themselves they go round in silence", notes.isEmpty())
-        val called = Rynok(RowIdea.CAROLS, 6)
-        called.onNote = { notes += it }
-        called.press(30f, 70f); called.release()
-        assertEquals(listOf(0), notes)
-        called.run(6f, alone = false)
-        assertEquals("the beginning of the carol, twice", listOf(0, 2, 1, 2, 0, 2, 1, 2, 0), notes)
-        assertEquals(setOf(0), called.visited)
-        // All the others: then the street plays and the goat dances.
-        var danced = false
-        for (h in called.houses.drop(1)) { called.press(h.middle, 60f); called.release(); repeat(500) { called.step(1 / 60f, false); if (called.carollers.dance > 0) danced = true } }
-        assertTrue(danced)
+        row.run(30f)
+        assertTrue("until somebody touches them they go round in silence", notes.isEmpty())
+        val c = Rynok(RowIdea.CAROLS, 6)
+        c.onNote = { notes += it }
+        c.press(30f, 70f); c.release()
+        assertEquals(listOf(Rynok.BELLS[0]), notes)
+        val played = mutableListOf<String>()
+        val houses = mutableListOf<Int>()
+        var street = 0
+        var before = c.stage
+        // By themselves from then on, house after house, until all the songs have been heard.
+        for (n in 0 until 60 * 400) {
+            c.step(1 / 60f)
+            if (c.stage == before) continue
+            before = c.stage
+            when (c.stage) {
+                Stage.INSIDE -> { played += c.playing!!.song.id; houses += c.houses.indexOf(c.houses.minBy { abs(it.middle - c.carollers.x) }); notes.clear(); assertTrue(c.carollers.inside.all { it == 1f }) }
+                Stage.LEAVING -> { assertEquals(Tunes.of(played.last())!!.pitches, notes); if (played.size == 11) break }
+                Stage.STREET -> street++
+                Stage.WALKING -> assertTrue(c.carollers.inside.all { it == 0f })
+                else -> Unit
+            }
+        }
+        assertEquals("from the first to the last, and again", (Songs.all + Songs.all.first()).map { it.id }, played)
+        assertEquals((0..5).toSet(), houses.take(6).toSet())
+        assertEquals(1, street)
+    }
+
+    @Test fun calledElsewhereTheyComeOutAndGo() {
+        for (after in listOf(.2f, .9f, 1.6f, 3f, 5f)) {
+            val row = Rynok(RowIdea.CAROLS, 6)
+            row.press(26f, 70f); row.release()
+            while (row.stage == Stage.WALKING) row.step(1 / 60f, false)
+            row.run(after, alone = false)
+            row.press(250f, 60f); row.release()
+            assertEquals(Stage.LEAVING, row.stage)
+            var n = 0
+            while (row.stage != Stage.INSIDE) { row.step(1 / 60f, false); assertTrue(n++ < 60 * 20) }
+            assertEquals(249f, row.carollers.x, 3f)
+            assertEquals(0f, row.houses[0].party)
+        }
+    }
+
+    @Test fun everySongHasATune() {
+        for (s in Songs.all) {
+            val t = Tunes.of(s.id)!!
+            assertTrue("${s.id}: ${t.length} s", t.length in 6f..11f)
+            assertTrue(s.id, t.pitches.min() == 67 && t.pitches.max() <= 86 && t.pitches.size == t.seconds.size)
+        }
     }
 
     @Test fun slidingPlaysTheHousesInARow() {
@@ -102,7 +143,7 @@ class RynokTest {
         row.press(20f, 60f)
         for (x in 21..265) row.slide(x.toFloat(), 60f)
         row.release()
-        assertEquals((0..5).toList(), notes)
+        assertEquals(Rynok.BELLS.toList(), notes)
     }
 
     @Test fun twelveDishesAndThenTheStar() {
@@ -141,7 +182,7 @@ class RynokTest {
                 row.step(r.nextFloat() * .06f)
                 for (h in row.houses) assertTrue("squash ${h.squash}", h.squash in -1f.. .8f)
                 assertTrue(row.specks.size < 1500)
-                assertTrue(row.carollers.x in -60f..300f)
+                assertTrue(row.carollers.x in -60f..300f && row.houses.all { it.party in 0f..1f })
             }
         }
     }
@@ -152,7 +193,7 @@ class RynokTest {
     }
 
     @Test fun aBellRisesAndDiesOut() {
-        for (p in Carillon.PITCHES) {
+        for (p in listOf(67, 76, 86)) {
             val s = Carillon.bellSound(p)
             assertEquals(0, s.first().toInt())
             assertTrue(abs(s.last().toInt()) < 20)
