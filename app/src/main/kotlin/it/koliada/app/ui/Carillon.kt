@@ -6,39 +6,58 @@ import android.media.AudioTrack
 import java.util.concurrent.Executors
 import kotlin.math.PI
 import kotlin.math.exp
+import kotlin.math.pow
 import kotlin.math.sin
 
-/** Six small bells, one for each house, made here and played over whatever is on, at the volume of the music. */
+/** The small bells of the houses, made here and played over whatever is on, at the volume of the music. */
 internal class Carillon {
-    // Making a note and starting it may take some milliseconds: never on the thread that draws.
+    // Making a sound and starting it may take some milliseconds: never on the thread that draws.
     private val hands = Executors.newSingleThreadExecutor { Thread(it, "carillon").apply { isDaemon = true } }
-    private val bells = arrayOfNulls<AudioTrack>(PITCHES.size)
+    private val sounds = HashMap<Int, ShortArray>()
+    /** So many can ring together: with one more, the oldest stops. */
+    private val voices = arrayOfNulls<AudioTrack>(8)
+    private var next = 0
 
-    fun ring(i: Int) { if (!hands.isShutdown) hands.execute { runCatching { val b = bells[i] ?: make(i).also { bells[i] = it }; if (b.playState == AudioTrack.PLAYSTATE_PLAYING) b.stop(); b.reloadStaticData(); b.play() } } }
+    init { hands.execute { for (pitch in 67..84) sound(pitch) } }
 
-    fun release() { hands.execute { bells.forEach { it?.release() }; bells.fill(null) }; hands.shutdown() }
-
-    private fun make(i: Int): AudioTrack {
-        val sound = bellSound(PITCHES[i])
-        return AudioTrack.Builder()
-            .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
-            .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-            .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(sound.size * 2).build()
-            .also { it.write(sound, 0, sound.size) }
+    /** [pitch] is a MIDI number. */
+    fun ring(pitch: Int) {
+        if (!hands.isShutdown) hands.execute {
+            runCatching {
+                val sound = sound(pitch)
+                val i = next++ % voices.size
+                val v = voices[i]?.also { it.stop() } ?: voice().also { voices[i] = it }
+                v.write(sound, 0, sound.size)
+                v.reloadStaticData()
+                v.play()
+            }
+        }
     }
+
+    fun release() { hands.execute { voices.forEach { it?.release() }; voices.fill(null) }; hands.shutdown() }
+
+    private fun sound(pitch: Int) = sounds.getOrPut(pitch) { bellSound(pitch) }
+
+    private fun voice() = AudioTrack.Builder()
+        .setAudioAttributes(AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build())
+        .setAudioFormat(AudioFormat.Builder().setSampleRate(RATE).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+        .setTransferMode(AudioTrack.MODE_STATIC).setBufferSizeInBytes(LENGTH * 2).build()
 
     internal companion object {
         const val RATE = 22_050
-        /** G, A, B flat, C, D, F: with the first three begins «Щедрик». */
-        val PITCHES = floatArrayOf(392f, 440f, 466.16f, 523.25f, 587.33f, 698.46f)
+        private const val SECONDS = 1.5f
+        private const val LENGTH = (RATE * SECONDS).toInt()
 
         /** A tone and two higher ones that die out sooner, as in a small bell. */
-        fun bellSound(pitch: Float) = ShortArray((RATE * 1.5f).toInt()) { n ->
-            val t = n.toFloat() / RATE
-            fun tone(times: Float, loud: Float, seconds: Float) = loud * exp(-6.9f * t / seconds) * sin(2 * PI * pitch * times * t).toFloat()
-            // Two milliseconds to rise and the last fifty to fall, or it would click.
-            val edge = minOf(1f, t / .002f, (1.5f - t) / .05f)
-            ((tone(1f, .3f, 1.5f) + tone(2.01f, .13f, .8f) + tone(3.9f, .05f, .35f)) * edge * Short.MAX_VALUE).toInt().toShort()
+        fun bellSound(pitch: Int): ShortArray {
+            val turn = 2 * PI * 440 * 2.0.pow((pitch - 69) / 12.0) / RATE
+            return ShortArray(LENGTH) { n ->
+                val t = n.toFloat() / RATE
+                fun tone(times: Double, loud: Float, seconds: Float) = loud * exp(-6.9f * t / seconds) * sin(turn * times * n).toFloat()
+                // Two milliseconds to rise and the last fifty to fall, or it would click.
+                val edge = minOf(1f, t / .002f, (SECONDS - t) / .05f)
+                ((tone(1.0, .3f, 1.5f) + tone(2.01, .13f, .8f) + tone(3.9, .05f, .35f)) * edge * Short.MAX_VALUE).toInt().toShort()
+            }
         }
     }
 }

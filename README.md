@@ -19,7 +19,7 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Ogni canto ha la sua icona, con un soggetto preso dal testo, in due serie: «Scene» (predefinita) e «Ricamo», da scegliere in «Opzioni».
 - Animazioni leggere: il canto si apre dalla barra compatta in tre modi (anche tirandola con il dito), e bottoni e pagine si muovono. Si scelgono o si spengono in «Opzioni».
 - Una città viva sotto la neve, disposta in modo diverso a ogni apertura: finestre che si accendono, mercatino, pista, tram, gatto, cantori, san Nicola in slitta e un cielo che segue l'ora. Si passeggia trascinandola, e ogni cosa toccata risponde (il ragno d'oro dell'albero, la rondine di «Щедрик», il vertep, il didukh…).
-- Anche le sei case in fondo ai canti sono vive, in uno di due modi che si alternano a ogni apertura: i cantori di porta in porta con le case che suonano come un carillon, o i dodici piatti della vigilia dietro le finestre.
+- Anche le sei case in fondo ai canti sono vive, in uno di due modi che si alternano a ogni apertura: i cantori che entrano di casa in casa, dove si fa festa e le campanelle suonano l'inizio di un canto dell'archivio, dal primo all'ultimo, o i dodici piatti della vigilia dietro le finestre.
 - La stella dei cantori gira sul suo perno; toccandola si lancia e diventa la successiva di sei stelle. Le lucine dei canti si accendono a parole, a scia o come lucciole: si sceglie nel menù ☰.
 - Le opzioni sono raccolte in sei voci («Testo e pronuncia», «Ascolto», «Neve e decorazioni», «Addobbi nel canto», «Animazioni», «Aggiornamenti»), ognuna con la sua piccola illustrazione.
 - Gli ornamenti appesi oscillano se li si tocca. In basso, una barra sospesa con una pillola «liquida» per passare tra canti e opzioni.

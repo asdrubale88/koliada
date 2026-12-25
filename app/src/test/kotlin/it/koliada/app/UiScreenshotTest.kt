@@ -319,10 +319,10 @@ class UiScreenshotTest {
         // The fourth house, a little right of the middle.
         houses.performTouchInput { click(Offset(width * .58f, height * .6f)) }
         rule.waitForIdle()
-        assertTrue("$notes", notes == listOf(3))
+        assertTrue("$notes", notes == listOf(Rynok.BELLS[3]))
         houses.performTouchInput { swipe(Offset(width * .05f, height * .6f), Offset(width * .95f, height * .6f), 600) }
         rule.waitForIdle()
-        assertTrue("$notes", notes.drop(1) == (0..5).toList())
+        assertTrue("$notes", notes.drop(1) == Rynok.BELLS.toList())
     }
 
     /** Both sets of song pictures, at the top and at the end of the list. */

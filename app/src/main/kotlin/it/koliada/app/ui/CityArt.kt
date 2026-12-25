@@ -475,6 +475,9 @@ internal val grandmotherSprite = figure(Color(0xFF8A6BA3)) { scarf(red) }
 
 private fun DrawScope.carollers(city: City, star: CarolStar) = translate(city.carollers.x, 93f) { carolGroup(city.carollers, star, city.time) }
 
+/** How far up the street the doors are. */
+private const val DOORSTEP = 5.5f
+
 private val PLACES = floatArrayOf(12f, 1f, -9f, -19f)
 
 /** The carollers around 0,0. Turning back each of them goes round the middle of the group: those in the lead pass in front, the others behind. */
@@ -485,13 +488,18 @@ internal fun DrawScope.carolGroup(c: Carollers, star: CarolStar, t: Float) {
         val f = sin(a)
         val lift = if (singing) abs(sin(t * 7 + i)) * 2.4f else abs(sin(c.step + i * 1.3f)) * 1.1f
         val stride = if (singing && !c.turning(i)) 0f else sin(c.step + i * 1.3f) * 2
-        translate(PLACES[i] * f, cos(a) * if (i < 2) 1.8f else -1.8f) {
+        // To go into a house each walks to its door, a little farther away, and is lost in its light.
+        val q = c.inside[i]
+        if (q == 1f) continue
+        val near = 1 - ease(q / .7f)
+        val size = 1 - .2f * (1 - near) - .8f * ease((q - .65f) / .35f)
+        translate(PLACES[i] * f * near, cos(a) * (if (i < 2) 1.8f else -1.8f) - DOORSTEP * (1 - near)) { scale(size.coerceAtLeast(.01f), Offset.Zero) {
             if (i == 3) {
                 // As in the old play: the goat dances, falls down, and gets up again.
                 val fallen = if (c.dance > 0) ease(((2f - abs(c.dance - 1.2f) * 2.4f)).coerceIn(0f, 1f)) else 0f
                 val twirl = if (c.dance > 2) cos((c.dance - 2) * 16) else 1f
                 rotate(-82f * fallen * f, Offset.Zero) { scale(slim(twirl), 1f, Offset.Zero) { person(goats[if (f < 0) 0 else 1], lift, stride) } }
-                return@translate
+                return@scale
             }
             person(carolCoats[i], lift, stride)
             if (singing) disc(.5f * f, -13f - lift, .75f, Color(0xFF7A1B2E))
@@ -503,7 +511,7 @@ internal fun DrawScope.carolGroup(c: Carollers, star: CarolStar, t: Float) {
                 halo(warm, -4f * f, -7f, 9f, .9f)
                 box(-5.4f * f - 1.2f, -9f, 2.4f, 3.4f, pale)
             }
-        }
+        } }
     }
 }
 

@@ -109,6 +109,23 @@ internal class Carollers(var x: Float) {
         return abs(to - x) < 2 && abs(speed) < 20
     }
 
+    /** How far each of them has got into a house, from 0 to 1. */
+    val inside = FloatArray(4)
+
+    /** In at the door, one after the other. True when they are all in. */
+    fun goIn(dt: Float): Boolean {
+        for (i in inside.indices) if (i == 0 || inside[i - 1] > .45f) inside[i] = minOf(1f, inside[i] + dt * 1.7f)
+        step += 12 * dt
+        return inside.all { it == 1f }
+    }
+
+    /** And out again, the star first. */
+    fun comeOut(dt: Float): Boolean {
+        for (i in inside.indices) if (i == 0 || inside[i - 1] < .55f) inside[i] = maxOf(0f, inside[i] - dt * 1.7f)
+        step += 12 * dt
+        return inside.all { it == 0f }
+    }
+
     private companion object { val TURNS = floatArrayOf(2.6f, 2.1f, 1.75f, 1.5f) }
 }
 
