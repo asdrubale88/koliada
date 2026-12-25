@@ -86,7 +86,7 @@ internal fun UpdateCard(update: UpdateUi, actions: UpdateActions, ui: PlayerUi, 
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("Koliada ${last.release?.version}", color = K.txt, fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(status(last), color = if (last.error != null) K.gold else K.mut, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                Text(status(last), color = if (last.error != null) K.gold else K.mut, fontSize = 12.sp, lineHeight = 16.sp, maxLines = if (last.error != null) 4 else 2, overflow = TextOverflow.Ellipsis)
             }
             Spacer(Modifier.width(8.dp))
             if (last.step == Step.AVAILABLE || last.step == Step.READY) GoldButton(last, ui, actions::update)

@@ -13,6 +13,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import java.io.File
@@ -56,7 +58,7 @@ interface UpdateActions {
 object NoUpdates : UpdateActions
 
 private const val OFFLINE = "Non riesco a controllare: verifica la connessione e riprova."
-private const val NOT_DOWNLOADED = "Non sono riuscita a scaricarla: verifica la connessione e riprova."
+private const val NOT_DOWNLOADED = "Download non riuscito. Controlla la rete e riprova."
 private const val NOT_INSTALLED = "Android non ha installato l'aggiornamento. Riprova."
 private const val NO_SPACE = "Non c'è abbastanza spazio sul telefono per l'aggiornamento."
 
@@ -79,6 +81,9 @@ class Updater internal constructor(
     private var session = -1
     /** Android has been asked to show its confirmation. */
     private var confirming = false
+    /** The installation stopped because the person had not yet allowed Koliada to install apps. */
+    private var forbidden = false
+    @Volatile private var call: Call? = null
     /** Android shows its confirmation only over an app that is on the screen. */
     private var visible = false
 
@@ -98,6 +103,15 @@ class Updater internal constructor(
     fun onResume() {
         visible = true
         // Back from Android's confirmation without an answer. If it was a yes, Android is about to replace the app.
+        val allowed = forbidden && app.packageManager.canRequestPackageInstalls()
+        forbidden = false // only once: a no stays a no
+        val r = _ui.value.release
+        if (allowed && r != null && fileOf(r).exists() && (_ui.value.step == Step.INSTALLING || _ui.value.step == Step.READY)) {
+            confirming = false
+            _ui.update { it.copy(step = Step.READY) }
+            update()
+            return
+        }
         if (_ui.value.step == Step.INSTALLING && confirming) { confirming = false; _ui.update { it.copy(step = Step.READY) } }
         val age = System.currentTimeMillis() - sp.getLong("checked", 0)
         if (_ui.value.auto && age !in 0..EVERY_MS) look(asked = false)
@@ -132,13 +146,15 @@ class Updater internal constructor(
     override fun update() {
         val r = _ui.value.release ?: return
         if (_ui.value.step != Step.AVAILABLE && _ui.value.step != Step.READY) return
-        job?.cancel()
+        val before = job
         _ui.update { it.copy(step = Step.DOWNLOADING, percent = 0, error = null) }
         job = scope.launch {
+            before?.cancelAndJoin() // it must not clean up after itself in the middle of this download
             try {
                 val file = withContext(Dispatchers.IO) { download(r) }
                 if (visible) install(file) else _ui.update { it.copy(step = Step.READY, hidden = false) }
             } catch (e: IOException) {
+                currentCoroutineContext().ensureActive() // stopped by the person: nothing went wrong
                 Log.w("Koliada", "update: ${e.message}")
                 val full = dir.usableSpace < r.bytes
                 _ui.update { it.copy(step = if (fileOf(r).exists()) Step.READY else Step.AVAILABLE, error = if (full) NO_SPACE else NOT_DOWNLOADED) }
@@ -153,8 +169,21 @@ class Updater internal constructor(
         dir.deleteRecursively()
         dir.mkdirs()
         val part = File(dir, "part")
+        try {
+            fetch(r, part)
+            if (!part.renameTo(file)) throw IOException("cannot keep the file")
+        } finally {
+            part.delete()
+        }
+        return file
+    }
+
+    private suspend fun fetch(r: Release, part: File) {
         val digest = MessageDigest.getInstance("SHA-256")
-        client.newCall(Request.Builder().url(r.url).header("User-Agent", "Koliada").build()).execute().use { answer ->
+        val ask = client.newCall(Request.Builder().url(r.url).header("User-Agent", "Koliada").build())
+        call = ask
+        currentCoroutineContext().ensureActive()
+        ask.execute().use { answer ->
             if (!answer.isSuccessful) throw IOException("HTTP ${answer.code}")
             val total = answer.body.contentLength().takeIf { it > 0 } ?: r.bytes
             val input = answer.body.byteStream()
@@ -173,9 +202,7 @@ class Updater internal constructor(
                 }
             }
         }
-        if (digest.digest().toHexString() != r.sha256) { part.delete(); throw IOException("wrong checksum") }
-        if (!part.renameTo(file)) throw IOException("cannot keep the file")
-        return file
+        if (digest.digest().toHexString() != r.sha256) throw IOException("wrong checksum")
     }
 
     private fun sha256(file: File): String {
@@ -189,6 +216,7 @@ class Updater internal constructor(
 
     private suspend fun install(file: File) {
         confirming = false
+        session = -1 // what Android still says about an earlier attempt no longer counts
         _ui.update { it.copy(step = Step.INSTALLING) }
         try {
             session = withContext(Dispatchers.IO) { write(file) }
@@ -235,6 +263,7 @@ class Updater internal constructor(
         when (status) {
             PackageInstaller.STATUS_PENDING_USER_ACTION -> {
                 confirming = true
+                forbidden = !app.packageManager.canRequestPackageInstalls()
                 if (confirm == null || !visible) failed(null)
                 else runCatching { app.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { failed(NOT_INSTALLED) }
             }
@@ -256,6 +285,7 @@ class Updater internal constructor(
         val u = _ui.value
         if (u.step == Step.DOWNLOADING) {
             job?.cancel()
+            call?.cancel()
             _ui.update { it.copy(step = Step.AVAILABLE) }
         } else {
             sp.edit().putString("hidden", u.release?.version).apply()
