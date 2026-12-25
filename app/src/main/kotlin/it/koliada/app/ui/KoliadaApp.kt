@@ -83,11 +83,11 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val pill = remember { NavPill(tab) }
     // A town laid out in another way every time the app is opened.
     val city = remember { City() }
-    TownScenes(city, ui, sound, home = tab == 0, inSong = ui.song != null && (opening.open || opening.busy))
     val density = LocalDensity.current.density
     remember(city.plan) { scope.launch(Dispatchers.Default) { prepare(city, ui.star, density) } }
     // So do the houses at the end of the songs.
     val row = remember { Rynok() }
+    TownScenes(city, ui, sound, row, list, home = tab == 0, inSong = ui.song != null && (opening.open || opening.busy))
     remember(row.houses) { scope.launch(Dispatchers.Default) { prepare(row, density) } }
     var away by remember { mutableStateOf(false) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { away = true }

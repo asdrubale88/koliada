@@ -96,7 +96,7 @@ internal class Rynok(seed: Long = Random.nextLong(), private val songs: List<Son
     /** The song of the party, for its name to be read over the house. */
     var playing: Heard? = null; private set
     /** The tunes are heard once somebody has touched the houses: until then the carollers go round in silence. */
-    private var heard = false
+    var heard by mutableStateOf(false); private set
     var stage = Stage.WALKING; private set
 
     init { start() }

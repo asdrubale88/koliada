@@ -5,10 +5,12 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -135,14 +137,20 @@ internal fun Modifier.cityTouch(city: City?, on: Boolean, height: Dp, size: Floa
 
 /** Gives the town its voices, and a new scene every time one comes back to the songs. */
 @Composable
-internal fun TownScenes(city: City, ui: PlayerUi, sound: TownVoices, home: Boolean, inSong: Boolean) {
+internal fun TownScenes(city: City, ui: PlayerUi, sound: TownVoices, row: Rynok, list: LazyListState, home: Boolean, inSong: Boolean) {
     val saving by powerSaving()
     val owner = LocalLifecycleOwner.current
     val here = home && !inSong
     var left by remember { mutableStateOf(false) }
     LaunchedEffect(here) { if (!here) left = true else if (left) city.newScene() }
+    // Down at the houses their bells play and the town is silent; back from them it is heard again at once.
+    val bells = row.heard
+    var rang by remember { mutableStateOf(false) }
+    LaunchedEffect(bells) { if (bells) rang = true else if (rang) { rang = false; city.newScene() } }
+    val top by remember(list) { derivedStateOf { !list.canScrollBackward } }
+    LaunchedEffect(top) { if (top) city.wakeUp() }
     // It never speaks over a song, nor just before one.
-    val free = here && ui.decor == Decor.NOTTE && ui.voices != Voices.OFF && ui.calm && ValueAnimator.areAnimatorsEnabled() && !ui.isPlaying && ui.status != Status.LOADING && ui.nextIn == null
+    val free = here && !bells && ui.decor == Decor.NOTTE && ui.voices != Voices.OFF && ui.calm && ValueAnimator.areAnimatorsEnabled() && !ui.isPlaying && ui.status != Status.LOADING && ui.nextIn == null
     SideEffect {
         city.watched = !inSong
         // Where nothing moves by itself, nothing is heard by itself either.
