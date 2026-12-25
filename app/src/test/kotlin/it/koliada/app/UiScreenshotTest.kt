@@ -626,6 +626,8 @@ class UiScreenshotTest {
         rule.onNodeWithContentDescription("Aggiorna più tardi").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Koliada 0.14.0").assertDoesNotExist()
+        rule.onNodeWithContentDescription("Nuova versione").assertExists()
+        shot("27-update-dot")
         rule.onNodeWithText("Opzioni").performClick()
         rule.waitForIdle()
         rule.onNodeWithText("Città: le finestre si accendono.").performScrollTo()

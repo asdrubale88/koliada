@@ -5,7 +5,9 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageInstaller
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import android.util.Log
 import it.koliada.app.BuildConfig
 import kotlinx.coroutines.CancellationException
@@ -100,8 +102,15 @@ class Updater internal constructor(
 
     fun onResume() {
         visible = true
-        // Back from Android's confirmation, or from the permission it asks for first, without an answer. Never go on alone:
-        // the person may have said no. If it was a yes, Android is about to replace the app.
+        // Back from Android's settings, where the person was sent by their own tap: goes on if they allowed it. The moment is
+        // written down because Android may close an app when one of its permissions changes. Counts once.
+        val asked = sp.getLong("asking", 0)
+        if (asked != 0L) {
+            sp.edit().remove("asking").apply()
+            if (System.currentTimeMillis() - asked in 0..ASKING_MS && allowed()) { update(); return }
+        }
+        // Back from Android's confirmation without an answer. Never go on alone: the person may have said no. If it was a yes,
+        // Android is about to replace the app.
         if (_ui.value.step == Step.INSTALLING && confirming) { confirming = false; _ui.update { it.copy(step = Step.READY) } }
         val age = System.currentTimeMillis() - sp.getLong("checked", 0)
         if (_ui.value.auto && age !in 0..EVERY_MS) look(asked = false)
@@ -136,6 +145,7 @@ class Updater internal constructor(
     override fun update() {
         val r = _ui.value.release ?: return
         if (_ui.value.step != Step.AVAILABLE && _ui.value.step != Step.READY) return
+        if (!allowed() && askPermission()) return
         val before = job
         _ui.update { it.copy(step = Step.DOWNLOADING, percent = 0, error = null) }
         job = scope.launch {
@@ -151,6 +161,14 @@ class Updater internal constructor(
             }
         }
     }
+
+    private fun allowed() = app.packageManager.canRequestPackageInstalls()
+
+    /** Before downloading anything: Android's page where the person lets Koliada install its updates. */
+    private fun askPermission(): Boolean = runCatching {
+        app.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${app.packageName}")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        sp.edit().putLong("asking", System.currentTimeMillis()).commit()
+    }.getOrDefault(false) // a phone without that page: Android asks when installing
 
     /** The checked file: a complete one is only ever kept under its final name. */
     private suspend fun download(r: Release): File {
@@ -298,6 +316,7 @@ class Updater internal constructor(
 
     companion object {
         const val EVERY_MS = 6 * 60 * 60 * 1000L
+        private const val ASKING_MS = 10 * 60 * 1000L
 
         @SuppressLint("StaticFieldLeak") // the application, not a screen
         private var one: Updater? = null

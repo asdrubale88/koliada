@@ -20,6 +20,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -39,6 +40,8 @@ class UpdateTest {
     private var online = true
     private var hold = false
     private val asked = mutableListOf<String>()
+
+    @Before fun allow() = shadowOf(app.packageManager).setCanRequestPackageInstalls(true)
 
     private fun answer(version: String = "0.14.0") = """{"tag_name":"v$version","prerelease":false,"unknown":1,
         "body":"- **Aggiornamenti:** da sola, con [GitHub](https://x.y).\n\nSi aggiorna sopra la versione precedente.",
@@ -163,20 +166,43 @@ class UpdateTest {
         assertEquals(downloads, asked.count { it.endsWith(".apk") })
     }
 
-    /** Allowed to install apps, but then "Cancel": coming back must not start the installation again. */
-    @Test fun aNoStaysANo() {
+    /** The permission comes before the download, and giving it is enough: no second tap. */
+    @Test fun asksForThePermissionFirst() {
         val packages = shadowOf(app.packageManager)
+        fun settingsAsked() = shadowOf(app as android.app.Application).nextStartedActivity?.action == android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES
+        val u = updater()
+        u.onResume()
+        until("proposed") { u.ui.value.step == Step.AVAILABLE }
+        packages.setCanRequestPackageInstalls(false)
+        u.update()
+        assertTrue(settingsAsked())
+        u.onPause(); u.onResume()
+        // Not given: nothing happens, also if it is given later for another reason.
+        packages.setCanRequestPackageInstalls(true)
+        u.onPause(); u.onResume()
+        shadowOf(android.os.Looper.getMainLooper()).idle()
+        assertEquals(Step.AVAILABLE, u.ui.value.step)
+        assertEquals(0, asked.count { it.endsWith(".apk") })
+        // Given: goes on, even if Android closed the app in the meantime.
+        packages.setCanRequestPackageInstalls(false)
+        u.update()
+        assertTrue(settingsAsked())
+        packages.setCanRequestPackageInstalls(true)
+        updater().onResume()
+        until("handed to Android") { installing() }
+    }
+
+    /** "Cancel" in Android's confirmation: coming back must not start the installation again. */
+    @Test fun aNoStaysANo() {
         for (answered in listOf(true, false)) {
-            packages.setCanRequestPackageInstalls(false)
             val u = updater()
             u.onResume()
-            until("proposed") { u.ui.value.release != null && u.ui.value.step in listOf(Step.AVAILABLE, Step.READY) }
+            until("proposed") { u.ui.value.step == Step.AVAILABLE || u.ui.value.step == Step.READY }
             u.update()
             until("handed to Android") { installing() }
             val id = app.packageManager.packageInstaller.mySessions.last().sessionId
             u.onAnswer(id, PackageInstaller.STATUS_PENDING_USER_ACTION, Intent("confirm"))
             u.onPause()
-            packages.setCanRequestPackageInstalls(true)
             if (answered) u.onAnswer(id, PackageInstaller.STATUS_FAILURE_ABORTED, null)
             u.onResume()
             if (!answered) u.onAnswer(id, PackageInstaller.STATUS_FAILURE_ABORTED, null)
