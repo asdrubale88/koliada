@@ -37,6 +37,7 @@ import it.koliada.app.data.Opening
 import it.koliada.app.data.Scroll
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.SongIcons
+import it.koliada.app.data.Voices
 import it.koliada.app.play.NEXT_AFTER_S
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.PlayerActions
@@ -58,7 +59,7 @@ internal val lightNames = listOf(Lights.WORDS to "A parole", Lights.TRAIL to "Sc
 enum class OptionsPage(val title: String, val hint: String, @param:DrawableRes val icon: Int) {
     TEXT("Testo e pronuncia", "accenti, dimensione, lettura", R.drawable.opt_text),
     LISTEN("Ascolto", "canto successivo, canzoni salvate", R.drawable.opt_listen),
-    SNOW("Neve e decorazioni", "neve, città, icone dei canti", R.drawable.opt_snow),
+    SNOW("Neve e decorazioni", "neve, città e le sue voci, icone", R.drawable.opt_snow),
     LIGHTS("Addobbi nel canto", "paesaggio, ghirlanda, lucine", R.drawable.opt_lights),
     MOTION("Animazioni", "bottoni, apertura del canto", R.drawable.opt_motion),
     UPDATES("Aggiornamenti", "Koliada ${BuildConfig.VERSION_NAME}", R.drawable.opt_update),
@@ -225,6 +226,12 @@ private fun SnowOptions(vm: PlayerActions, ui: PlayerUi) {
             }
         }
     }
+    val town = ui.decor == Decor.NOTTE
+    Choice(
+        "Voci della città", if (town) "A tratti: canti, voci e campane, ogni volta diversi. Tacciono mentre suona un canto e con il telefono silenzioso"
+        else "Ci sono con la decorazione «Leopoli di notte»",
+        listOf(Voices.AUTO to "A tratti", Voices.TOUCH to "Solo al tocco", Voices.OFF to "Spente"), ui.voices, vm::setVoices, ui.calm, enabled = town,
+    )
     Choice(
         "Icone dei canti", "Scene: piccole illustrazioni a colori. Ricamo: a punto croce, come sulle camicie ricamate",
         listOf(SongIcons.SCENE to "Scene", SongIcons.RICAMO to "Ricamo"), ui.songIcons, vm::setSongIcons, ui.calm,

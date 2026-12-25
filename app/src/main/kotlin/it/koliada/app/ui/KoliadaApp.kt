@@ -65,13 +65,14 @@ fun KoliadaApp() {
     KoliadaTheme {
         val ui by vm.ui.collectAsStateWithLifecycle()
         val update by updater.ui.collectAsStateWithLifecycle()
-        KoliadaScreens(vm, ui, update, updater, vm::open)
+        val sound = remember { TownSound(app) }
+        KoliadaScreens(vm, ui, update, updater, sound, vm::open)
     }
 }
 
 /** The library with its options, the song, and the way from one to the other. */
 @Composable
-internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates, load: (Song) -> Unit) {
+internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates, sound: TownVoices = TownVoices.None, load: (Song) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var options by rememberSaveable { mutableStateOf<OptionsPage?>(null) }
     var wasOpen by rememberSaveable { mutableStateOf(false) }
@@ -83,6 +84,7 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = 
     val pill = remember { NavPill(tab) }
     // A town laid out in another way every time the app is opened.
     val city = remember { City() }
+    TownScenes(city, ui, sound, home = tab == 0, inSong = ui.song != null && (opening.open || opening.busy))
     val density = LocalDensity.current.density
     remember(city.plan) { scope.launch(Dispatchers.Default) { prepare(city, ui.star, density) } }
     // So do the houses at the end of the songs, each time in one of two ways.

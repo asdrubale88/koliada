@@ -6,10 +6,13 @@ import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
@@ -27,9 +30,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import it.koliada.app.data.Decor
+import it.koliada.app.data.Voices
 import it.koliada.app.play.PlayerUi
+import it.koliada.app.play.Status
+import kotlinx.coroutines.delay
 import java.time.LocalTime
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -124,6 +132,40 @@ internal fun Modifier.cityTouch(city: City?, on: Boolean, height: Dp, size: Floa
             }
         }
     }
+
+/** Gives the town its voices, and a new scene every time one comes back to the songs. */
+@Composable
+internal fun TownScenes(city: City, ui: PlayerUi, sound: TownVoices, home: Boolean, inSong: Boolean) {
+    val saving by powerSaving()
+    val owner = LocalLifecycleOwner.current
+    val here = home && !inSong
+    var left by remember { mutableStateOf(false) }
+    LaunchedEffect(here) { if (!here) left = true else if (left) city.newScene() }
+    // It never speaks over a song, nor just before one.
+    val free = here && ui.decor == Decor.NOTTE && ui.voices != Voices.OFF && ui.calm && ValueAnimator.areAnimatorsEnabled() && !ui.isPlaying && ui.status != Status.LOADING && ui.nextIn == null
+    SideEffect {
+        city.watched = !inSong
+        // Where nothing moves by itself, nothing is heard by itself either.
+        city.talkative = free && ui.voices == Voices.AUTO && ui.lively && !saving
+    }
+    DisposableEffect(city, sound) {
+        city.onSay = sound::say
+        city.choirLoud = { sound.choir }
+        onDispose { city.onSay = { _, _ -> }; city.choirLoud = { -1f }; sound.allow(false); sound.rest() }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { sound.rest() }
+    LaunchedEffect(city, sound, free, owner) {
+        if (!free) return@LaunchedEffect
+        val loud = FloatArray(Bed.entries.size)
+        val sides = FloatArray(Bed.entries.size)
+        owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            sound.allow(true)
+            try {
+                while (true) { city.hear(loud, sides); sound.set(loud, sides); delay(50) }
+            } finally { sound.allow(false) }
+        }
+    }
+}
 
 /** Beats time for the town, where there is no text that follows the song. */
 @Composable

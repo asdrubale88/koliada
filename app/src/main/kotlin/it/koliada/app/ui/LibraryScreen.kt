@@ -36,6 +36,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -45,6 +46,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -61,6 +63,7 @@ import it.koliada.app.data.Mode
 import it.koliada.app.data.RowIdea
 import it.koliada.app.data.Song
 import it.koliada.app.data.Songs
+import it.koliada.app.data.Voices
 import it.koliada.app.data.stripAccents
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.PlayerUi
@@ -108,7 +111,10 @@ internal fun LibraryScreen(
                         .padding(top = style.titleTop, bottom = style.titleBottom, end = style.titleEnd).then(still),
                 ) {
                     Text("Canti di Natale", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
-                    Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
+                        if (town && ui.calm) VoicesButton(vm, ui)
+                    }
                 }
             }
             val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
@@ -142,6 +148,19 @@ internal fun LibraryScreen(
             }
         }
     }
+}
+
+/** Silences the town, or gives it its voices back. */
+@Composable
+private fun VoicesButton(vm: PlayerActions, ui: PlayerUi) {
+    val off = ui.voices == Voices.OFF
+    var before by rememberSaveable { mutableStateOf(if (off) Voices.AUTO else ui.voices) }
+    Box(
+        Modifier.padding(start = 2.dp).size(44.dp, 32.dp).clip(CircleShape)
+            .clickable(role = Role.Button) { if (off) vm.setVoices(before) else { before = ui.voices; vm.setVoices(Voices.OFF) } }
+            .semantics { contentDescription = if (off) "Riaccendi le voci della città" else "Spegni le voci della città" },
+        contentAlignment = Alignment.Center,
+    ) { Ph(if (off) R.drawable.ph_speaker_slash else R.drawable.ph_speaker_high, tint = K.mut, size = 18.dp) }
 }
 
 internal fun titleIn(s: Song, m: Mode, accents: Boolean) = when (m) {
