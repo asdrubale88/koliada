@@ -21,6 +21,7 @@ v0.1 di prova (Kotlin + Compose + Material 3), `minSdk 26`.
 - Una città viva sotto la neve, disposta in modo diverso a ogni apertura: finestre che si accendono, mercatino, pista, tram, gatto, cantori, san Nicola in slitta e un cielo che segue l'ora. Si passeggia trascinandola, e ogni cosa toccata risponde (il ragno d'oro dell'albero, la rondine di «Щедрик», il vertep, il didukh…).
 - La stella dei cantori gira sul suo perno; toccandola si lancia e diventa la successiva di sei stelle. Le lucine dei canti si accendono a parole, a scia o come lucciole: si sceglie nel menù ☰.
 - Gli ornamenti appesi oscillano se li si tocca. In basso, una barra sospesa con una pillola «liquida» per passare tra canti e opzioni.
+- Aggiornamenti dentro l'app: all'apertura (al massimo ogni 6 ore) Koliada guarda se nelle release pubbliche di questo repository c'è una versione nuova e la propone sopra i canti. Un tocco la scarica, ne controlla lo SHA-256 e la installa; in «Opzioni» ci sono le novità, il controllo a mano e l'interruttore. Per essere trovata, una release deve avere il tag `vX.Y.Z`, non essere una pre-release e contenere l'APK.
 - Sincronizzazione testo/audio: ogni canto ha già i tempi di ogni parola per il suo video predefinito, ricavati dall'audio (vedi [tools/align](tools/align/README.md)). Si può sempre rifare a mano («Sincronizza», tocca ogni riga quando inizia): i tempi registrati sono salvati per canto e video e prevalgono su quelli dell'app.
 
 I mockup di partenza sono in `mockups/index.html`.

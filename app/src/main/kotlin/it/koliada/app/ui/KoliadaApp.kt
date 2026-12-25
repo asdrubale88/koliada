@@ -49,20 +49,26 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import it.koliada.app.play.PlayerHost
+import it.koliada.app.update.NoUpdates
+import it.koliada.app.update.UpdateActions
+import it.koliada.app.update.UpdateUi
+import it.koliada.app.update.Updater
 
 @Composable
 fun KoliadaApp() {
     val app = LocalContext.current.applicationContext as Application
     val vm = remember { PlayerHost.get(app) }
+    val updater = remember { Updater.get(app) }
     KoliadaTheme {
         val ui by vm.ui.collectAsStateWithLifecycle()
-        KoliadaScreens(vm, ui, vm::open)
+        val update by updater.ui.collectAsStateWithLifecycle()
+        KoliadaScreens(vm, ui, update, updater, vm::open)
     }
 }
 
 /** The library with its options, the song, and the way from one to the other. */
 @Composable
-internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Unit) {
+internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, update: UpdateUi = UpdateUi(), updates: UpdateActions = NoUpdates, load: (Song) -> Unit) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
     var wasOpen by rememberSaveable { mutableStateOf(false) }
     // The rows come up only when the app starts, not every time one comes back to the list.
@@ -109,7 +115,8 @@ internal fun KoliadaScreens(vm: PlayerActions, ui: PlayerUi, load: (Song) -> Uni
                 if (page == 0) LibraryScreen(
                     vm, ui, onOpen = { load(it); opening.show() }, onResume = opening::show,
                     opening = opening, list = list, arriving = !arrived, bottom = room, city = city,
-                ) else Box(belowStatusBar) { SettingsScreen(vm, ui, room) }
+                    notice = { UpdateCard(update, updates, ui) },
+                ) else Box(belowStatusBar) { SettingsScreen(vm, ui, room, update, updates) }
             }
             NavBar(pill, tab, ui.calm) { tab = it }
         }

@@ -1,0 +1,292 @@
+package it.koliada.app.update
+
+import android.annotation.SuppressLint
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageInstaller
+import android.os.Build
+import android.util.Log
+import it.koliada.app.BuildConfig
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import java.io.File
+import java.io.IOException
+import java.security.MessageDigest
+import java.util.concurrent.TimeUnit
+
+enum class Step { NONE, CHECKING, CURRENT, AVAILABLE, DOWNLOADING, READY, INSTALLING }
+
+data class UpdateUi(
+    val step: Step = Step.NONE,
+    /** The newer version, from [Step.AVAILABLE] on. */
+    val release: Release? = null,
+    val percent: Int = 0,
+    /** What went wrong, for the person. */
+    val error: String? = null,
+    /** Whether the app looks for new versions by itself. */
+    val auto: Boolean = true,
+    /** The person put this version off: the library no longer proposes it, the options still do. */
+    val hidden: Boolean = false,
+)
+
+/** What the screens can ask of the updates. */
+interface UpdateActions {
+    fun check() {}
+    /** Downloads the new version and installs it. */
+    fun update() {}
+    /** Stops the download, or puts this version off. */
+    fun dismiss() {}
+    fun setAuto(v: Boolean) {}
+}
+
+object NoUpdates : UpdateActions
+
+private const val OFFLINE = "Non riesco a controllare: verifica la connessione e riprova."
+private const val NOT_DOWNLOADED = "Non sono riuscita a scaricarla: verifica la connessione e riprova."
+private const val NOT_INSTALLED = "Android non ha installato l'aggiornamento. Riprova."
+private const val NO_SPACE = "Non c'è abbastanza spazio sul telefono per l'aggiornamento."
+
+/**
+ * Finds new versions among the public releases on GitHub, and installs them over this one.
+ * The file must have the checksum GitHub gives, and Android itself refuses one with another signature.
+ */
+class Updater internal constructor(
+    private val app: Context,
+    private val client: OkHttpClient,
+    private val installed: String,
+    private val scope: CoroutineScope,
+) : UpdateActions {
+    private val sp = app.getSharedPreferences("update", Context.MODE_PRIVATE)
+    private val dir = File(app.filesDir, "update")
+    private val _ui = MutableStateFlow(UpdateUi(auto = sp.getBoolean("auto", true)))
+    val ui: StateFlow<UpdateUi> = _ui.asStateFlow()
+
+    private var job: Job? = null
+    private var session = -1
+    /** Android has been asked to show its confirmation. */
+    private var confirming = false
+    /** Android shows its confirmation only over an app that is on the screen. */
+    private var visible = false
+
+    init {
+        // The version found last time is proposed at once, even offline.
+        sp.getString("latest", null)?.let(::parseRelease)?.let(::propose)
+    }
+
+    private fun fileOf(r: Release) = File(dir, "koliada-${r.version}.apk")
+
+    private fun propose(r: Release): Boolean {
+        if (!isNewer(r.version, installed)) return false
+        _ui.update { it.copy(step = if (fileOf(r).exists()) Step.READY else Step.AVAILABLE, release = r, error = null, hidden = sp.getString("hidden", null) == r.version) }
+        return true
+    }
+
+    fun onResume() {
+        visible = true
+        // Back from Android's confirmation without an answer. If it was a yes, Android is about to replace the app.
+        if (_ui.value.step == Step.INSTALLING && confirming) { confirming = false; _ui.update { it.copy(step = Step.READY) } }
+        val age = System.currentTimeMillis() - sp.getLong("checked", 0)
+        if (_ui.value.auto && age !in 0..EVERY_MS) look(asked = false)
+    }
+
+    fun onPause() { visible = false }
+
+    override fun check() = look(asked = true)
+
+    private fun look(asked: Boolean) {
+        if (job?.isActive == true || _ui.value.step == Step.INSTALLING) return
+        val before = _ui.value
+        if (asked) _ui.update { it.copy(step = Step.CHECKING, error = null) }
+        job = scope.launch {
+            try {
+                val body = withContext(Dispatchers.IO) { latest() }
+                sp.edit().putLong("checked", System.currentTimeMillis()).putString("latest", body).apply()
+                val r = parseRelease(body)
+                if (r == null || !propose(r)) _ui.update { it.copy(step = if (asked) Step.CURRENT else Step.NONE, release = null, error = null) }
+            } catch (e: IOException) {
+                Log.w("Koliada", "update check: ${e.message}")
+                if (asked) _ui.value = before.copy(step = if (before.release != null) before.step else Step.NONE, error = OFFLINE)
+            }
+        }
+    }
+
+    private fun latest(): String {
+        val request = Request.Builder().url(LATEST_URL).header("Accept", "application/vnd.github+json").header("User-Agent", "Koliada").build()
+        return client.newCall(request).execute().use { if (it.isSuccessful) it.body.string() else throw IOException("HTTP ${it.code}") }
+    }
+
+    override fun update() {
+        val r = _ui.value.release ?: return
+        if (_ui.value.step != Step.AVAILABLE && _ui.value.step != Step.READY) return
+        job?.cancel()
+        _ui.update { it.copy(step = Step.DOWNLOADING, percent = 0, error = null) }
+        job = scope.launch {
+            try {
+                val file = withContext(Dispatchers.IO) { download(r) }
+                if (visible) install(file) else _ui.update { it.copy(step = Step.READY, hidden = false) }
+            } catch (e: IOException) {
+                Log.w("Koliada", "update: ${e.message}")
+                val full = dir.usableSpace < r.bytes
+                _ui.update { it.copy(step = if (fileOf(r).exists()) Step.READY else Step.AVAILABLE, error = if (full) NO_SPACE else NOT_DOWNLOADED) }
+            }
+        }
+    }
+
+    /** The checked file: a complete one is only ever kept under its final name. */
+    private suspend fun download(r: Release): File {
+        val file = fileOf(r)
+        if (file.exists() && sha256(file) == r.sha256) return file
+        dir.deleteRecursively()
+        dir.mkdirs()
+        val part = File(dir, "part")
+        val digest = MessageDigest.getInstance("SHA-256")
+        client.newCall(Request.Builder().url(r.url).header("User-Agent", "Koliada").build()).execute().use { answer ->
+            if (!answer.isSuccessful) throw IOException("HTTP ${answer.code}")
+            val total = answer.body.contentLength().takeIf { it > 0 } ?: r.bytes
+            val input = answer.body.byteStream()
+            part.outputStream().use { out ->
+                val buffer = ByteArray(64 * 1024)
+                var done = 0L
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val n = input.read(buffer)
+                    if (n < 0) break
+                    out.write(buffer, 0, n)
+                    digest.update(buffer, 0, n)
+                    done += n
+                    val percent = if (total > 0) (done * 100 / total).toInt().coerceIn(0, 100) else 0
+                    if (percent != _ui.value.percent) _ui.update { if (it.step == Step.DOWNLOADING) it.copy(percent = percent) else it }
+                }
+            }
+        }
+        if (digest.digest().toHexString() != r.sha256) { part.delete(); throw IOException("wrong checksum") }
+        if (!part.renameTo(file)) throw IOException("cannot keep the file")
+        return file
+    }
+
+    private fun sha256(file: File): String {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) { val n = input.read(buffer); if (n < 0) break; digest.update(buffer, 0, n) }
+        }
+        return digest.digest().toHexString()
+    }
+
+    private suspend fun install(file: File) {
+        confirming = false
+        _ui.update { it.copy(step = Step.INSTALLING) }
+        try {
+            session = withContext(Dispatchers.IO) { write(file) }
+            // From here on this app may be closed at any moment: the new version reads this to say that it is there.
+            sp.edit().putBoolean("installing", true).commit()
+            app.packageManager.packageInstaller.openSession(session).use { it.commit(answer(session)) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            Log.w("Koliada", "install: ${e.javaClass.simpleName}: ${e.message}")
+            failed(NOT_INSTALLED)
+        }
+    }
+
+    private fun write(file: File): Int {
+        val installer = app.packageManager.packageInstaller
+        installer.mySessions.forEach { old -> runCatching { installer.abandonSession(old.sessionId) } }
+        val params = PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL).apply {
+            setAppPackageName(app.packageName)
+            setSize(file.length())
+            // Once Koliada has installed itself a first time, Android does not need to ask again: the person has just tapped.
+            if (Build.VERSION.SDK_INT >= 31) setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED)
+        }
+        val id = installer.createSession(params)
+        installer.openSession(id).use { s ->
+            s.openWrite("koliada", 0, file.length()).use { out ->
+                file.inputStream().use { it.copyTo(out) }
+                s.fsync(out)
+            }
+        }
+        return id
+    }
+
+    @SuppressLint("UnspecifiedImmutableFlag")
+    private fun answer(id: Int) = PendingIntent.getBroadcast(
+        app, id, Intent(app, UpdateReceiver::class.java).setAction(UpdateReceiver.ANSWER),
+        PendingIntent.FLAG_UPDATE_CURRENT or if (Build.VERSION.SDK_INT >= 31) PendingIntent.FLAG_MUTABLE else 0, // Android writes its answer in it
+    ).intentSender
+
+    /** What Android says about the installation of [id]. */
+    internal fun onAnswer(id: Int, status: Int, confirm: Intent?) {
+        if (id != session) return // one given up for a newer attempt
+        Log.i("Koliada", "install: answer $status")
+        when (status) {
+            PackageInstaller.STATUS_PENDING_USER_ACTION -> {
+                confirming = true
+                if (confirm == null || !visible) failed(null)
+                else runCatching { app.startActivity(confirm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }.onFailure { failed(NOT_INSTALLED) }
+            }
+            PackageInstaller.STATUS_SUCCESS -> {}
+            PackageInstaller.STATUS_FAILURE_ABORTED -> failed(null) // the person said no
+            PackageInstaller.STATUS_FAILURE_STORAGE -> failed(NO_SPACE)
+            else -> failed(NOT_INSTALLED)
+        }
+    }
+
+    private fun failed(why: String?) {
+        session = -1
+        confirming = false
+        sp.edit().remove("installing").apply()
+        _ui.update { it.copy(step = Step.READY, error = why, hidden = false) }
+    }
+
+    override fun dismiss() {
+        val u = _ui.value
+        if (u.step == Step.DOWNLOADING) {
+            job?.cancel()
+            _ui.update { it.copy(step = Step.AVAILABLE) }
+        } else {
+            sp.edit().putString("hidden", u.release?.version).apply()
+            _ui.update { it.copy(hidden = true) }
+        }
+    }
+
+    override fun setAuto(v: Boolean) {
+        sp.edit().putBoolean("auto", v).apply()
+        _ui.update { it.copy(auto = v) }
+        if (v) look(asked = false)
+    }
+
+    /** This is the new version, just installed. True if it was the app that installed it. */
+    internal fun arrived(): Boolean {
+        dir.deleteRecursively()
+        val mine = sp.getBoolean("installing", false)
+        sp.edit().remove("installing").remove("hidden").apply()
+        return mine
+    }
+
+    companion object {
+        const val EVERY_MS = 6 * 60 * 60 * 1000L
+
+        @SuppressLint("StaticFieldLeak") // the application, not a screen
+        private var one: Updater? = null
+
+        fun get(context: Context): Updater = one ?: Updater(
+            context.applicationContext,
+            OkHttpClient.Builder().connectTimeout(20, TimeUnit.SECONDS).readTimeout(30, TimeUnit.SECONDS).build(),
+            BuildConfig.VERSION_NAME, MainScope(),
+        ).also { one = it }
+    }
+}

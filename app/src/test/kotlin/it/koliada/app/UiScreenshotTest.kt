@@ -60,6 +60,10 @@ import it.koliada.app.ui.KoliadaTheme
 import it.koliada.app.ui.LibraryScreen
 import it.koliada.app.ui.PlayerScreen
 import it.koliada.app.ui.SettingsScreen
+import it.koliada.app.update.Release
+import it.koliada.app.update.Step
+import it.koliada.app.update.UpdateActions
+import it.koliada.app.update.UpdateUi
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -647,5 +651,34 @@ class UiScreenshotTest {
         rule.onNodeWithContentDescription("Viste, dimensione del testo e lucine").performClick()
         rule.onNodeWithText("Lucciole").performScrollTo().performClick()
         assertTrue(ui.lights == Lights.FIREFLIES)
+    }
+
+    @Test fun updateIsProposedAboveTheSongs() {
+        val release = Release("0.14.0", listOf("Aggiornamenti: Koliada trova da sola le nuove versioni.", "Città: le finestre si accendono."), "", 13_629_976, "")
+        var update by mutableStateOf(UpdateUi(Step.AVAILABLE, release))
+        var tapped = 0
+        val updates = object : UpdateActions {
+            override fun update() { tapped++ }
+            override fun dismiss() { update = update.copy(hidden = true) }
+        }
+        var ui by mutableStateOf(ready.copy(song = null, status = Status.IDLE, isPlaying = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, ui, update, updates) {} } }
+        rule.waitForIdle()
+        shot("24-update-card")
+        rule.onNodeWithText("Aggiorna").performClick()
+        assertTrue(tapped == 1)
+        update = update.copy(step = Step.DOWNLOADING, percent = 43)
+        rule.waitForIdle()
+        shot("25-update-download")
+        update = update.copy(step = Step.AVAILABLE)
+        rule.waitForIdle()
+        rule.onNodeWithContentDescription("Aggiorna più tardi").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Koliada 0.14.0").assertDoesNotExist()
+        rule.onNodeWithText("Opzioni").performClick()
+        rule.waitForIdle()
+        rule.onNodeWithText("Città: le finestre si accendono.").performScrollTo()
+        shot("26-update-options")
     }
 }

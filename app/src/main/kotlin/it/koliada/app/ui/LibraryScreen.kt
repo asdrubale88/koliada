@@ -77,6 +77,8 @@ internal fun LibraryScreen(
     /** Taken at the foot of the screen by the bar floating there: the list goes on behind it. */
     bottom: Dp = 0.dp,
     city: City = remember { City() },
+    /** What the app has to say, between the scripts and the songs. */
+    notice: @Composable () -> Unit = {},
 ) {
     val playing = ui.song?.takeIf { ui.status != Status.IDLE }
     // The library reaches the top of the screen, so that the snow falls behind the status bar too.
@@ -110,6 +112,7 @@ internal fun LibraryScreen(
             val modes = listOf(Mode.CY to "Кирилиця", Mode.TR to "Pronuncia", Mode.IT to "Italiano")
             Column(Modifier.weight(1f).then(still)) {
                 Segments(modes, ui.titleMode, vm::setTitleMode, ui.calm, Modifier.padding(horizontal = 16.dp).padding(top = if (town) 10.dp else 0.dp, bottom = 10.dp), 13.sp)
+                notice()
                 var mini by remember { mutableIntStateOf(0) }
                 Box(Modifier.weight(1f)) {
                     LazyColumn(Modifier.fillMaxSize(), list, contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = bottom + with(LocalDensity.current) { mini.toDp() }), verticalArrangement = Arrangement.spacedBy(10.dp)) {
