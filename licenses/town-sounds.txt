@@ -1,0 +1,16 @@
+Voices and sounds of the town (app/src/main/res/raw)
+
+Recordings from Freesound (https://freesound.org), all released under CC0 1.0
+(https://creativecommons.org/publicdomain/zero/1.0/). Cut, equalised and mixed.
+  424866 pedrovb, 244947 VKProduktion     town_square
+  190894 yacou                            town_children
+  416703 FunWithSound                     say_laughter
+  426216 derjuli                          town_bells
+  235465 jcdecha                          town_sleigh
+  262699 mamos2                           town_steps
+
+Greetings, rhyme and some of the voices of the square: synthetic, made with HolosTTS (MIT).
+Each voice is a blend of several of its voices, so that it is not the voice of a real person.
+
+The choir singing the first verse of «Щедрик» (traditional words, melody by Mykola Leontovych, 1877-1921):
+synthetic, made with ACE-Step 1.5 (MIT) from a melody written for this app.

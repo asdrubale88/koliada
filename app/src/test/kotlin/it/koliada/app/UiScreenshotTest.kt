@@ -30,6 +30,7 @@ import it.koliada.app.data.Mode
 import it.koliada.app.data.Motions
 import it.koliada.app.data.Opening
 import it.koliada.app.data.Scroll
+import it.koliada.app.data.Voices
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.SongIcons
 import it.koliada.app.data.lineAt
@@ -118,6 +119,7 @@ class UiScreenshotTest {
         override fun setStar(v: CarolStar) = set(u.copy(star = v))
         override fun setOpening(v: Opening) = set(u.copy(opening = v))
         override fun setMotions(v: Motions) = set(u.copy(motions = v))
+        override fun setVoices(v: Voices) = set(u.copy(voices = v))
         override fun setAutoNext(v: Boolean) = set(u.copy(autoNext = v))
         override fun move(by: Int) = set(u.copy(song = u.song!!.neighbour(by), nextIn = null))
         override fun cancelNext() = set(u.copy(nextIn = null))

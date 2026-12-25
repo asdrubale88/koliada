@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.vector.PathParser
 import it.koliada.app.data.CarolStar
 import kotlin.math.PI
@@ -237,6 +238,7 @@ internal fun DrawScope.townsfolk(city: City, star: CarolStar) {
         city.tram?.let { tram(it, t) }
         // Behind what is in front of the houses, so that nobody walks on the ice.
         carollers(city, star)
+        ring(city)
         for (p in city.props) if (p.x > from - 40 && p.x < to + 40) translate(p.x, 0f) {
             when (p.prop) {
                 Prop.MARKET -> city.stalls.forEachIndexed { i, s -> stall(s, i, t, city.beat) }
@@ -244,12 +246,15 @@ internal fun DrawScope.townsfolk(city: City, star: CarolStar) {
                 Prop.SNOWMAN -> snowman(city.snowman, city.snowmanHop, t)
                 Prop.VERTEP -> vertep(city.vertep, t)
                 Prop.DIDUKH -> didukh(city.sheaf, t)
+                Prop.CHOIR -> choir(city)
+                Prop.SNOWBALLS -> snowballers(city)
             }
         }
         for (b in city.snowballs) disc(b.x0 + (b.target.middle - b.x0) * b.t, b.y0 + (b.target.top + 8 - b.y0) * b.t - 80 * b.t * (1 - b.t), 2.4f, Color.White)
         for (g in city.gifts) gift(g)
         for (s in city.specks) speck(s, t)
         if (city.swallow > 0) swallow(city)
+        if (city.watched) for (b in city.bubbles) bubble(b, city.camera, city.camera + city.seen)
     }
 }
 
@@ -267,7 +272,7 @@ private fun Building.dressed(): BuildingLook = synchronized(this) {
 /** Paints ahead of time, away from the frames, all that they will copy. The houses in the middle, which are seen first, come first. */
 internal fun prepare(city: City, star: CarolStar, density: Float) {
     listOf(farHills, nearHills, firSprite, treeSprite, treeStar, sheafSprite, closedTheatre, ice, tramSprite, sittingCat, leapingCat).forEach { it.prepare(density) }
-    (stalls + snowmen + carolCoats + goats + vendors + buyers + skaterCoats + listOf(childSprite, grandmotherSprite)).forEach { it.prepare(density) }
+    (kids + singers + stalls + snowmen + carolCoats + goats + vendors + buyers + skaterCoats + listOf(childSprite, grandmotherSprite)).forEach { it.prepare(density) }
     prepareStar(star, density)
     for (b in city.buildings.sortedBy { abs(it.middle - city.width / 2) }) b.dressed().let { it.walls!!.prepare(density); it.roof!!.prepare(density) }
 }
@@ -471,6 +476,114 @@ private val carolCoats = listOf(figure(red) { cap(Color(0xFF2A2F3A)) }, figure(b
 /** The goat looking left, looking right, and with a bell. */
 private val goats = listOf(figure(fur) { goatHead(-1) }, figure(fur) { goatHead(1) }, figure(fur) { goatHead(1); disc(0f, -10.5f, 1.2f, gold) })
 internal val childSprite = figure(gold) { cap(red); disc(0f, -18f, 1f, Color.White); disc(.4f, -13f, .7f, Color(0xFF7A1B2E)) }
+private val KID_COLORS = listOf(red, gold, blue, green, Color(0xFFE85D9A), Color(0xFFFF9D5C), Color(0xFF9B7BE0), Color(0xFF59C3C3))
+private fun DrawScope.woolHat(color: Color) { cap(color); disc(0f, -18f, 1f, Color.White) }
+private val kids = List(8) { figure(KID_COLORS[it]) { woolHat(KID_COLORS[(it + 3) % 8]) } }
+/** Those of the choir, with their book: blue hats behind, red ones in front. */
+private val singers = List(8) { i -> figure(KID_COLORS[(i * 3 + 1) % 8]) { woolHat(if (i < 4) Color(0xFF23508C) else Color(0xFF8F1F33)); poly(cream, -3f, -9.4f, 0f, -8.6f, 3f, -9.4f, 3f, -6f, 0f, -5.2f, -3f, -6f) } }
+
+/** They come out of the nearest house, one after the other: 0 is at the door, 1 at their place. */
+private fun arrival(out: Float, i: Int, of: Int) = ease(((out * 1.6f - i * .6f / of)).coerceIn(0f, 1f))
+private fun City.door(x: Float) = buildings.filter { it.kind == Kind.HOUSE }.minBy { abs(it.middle - x) }.middle
+
+/** One child who runs from the door at [door] to [x], [y], where [here] draws it. */
+private inline fun DrawScope.child(door: Float, x: Float, y: Float, k: Float, t: Float, body: Sprite, here: DrawScope.() -> Unit) {
+    if (k <= 0f) return
+    if (k >= 1f) { translate(x, y) { scale(KID, Offset.Zero) { here() } }; return }
+    val size = KID * minOf(1f, .55f + k)
+    translate(door + (x - door) * k, STREET + 1 + (y - STREET - 1) * k) { scale(size, Offset.Zero) { person(body, abs(sin(t * 11)) * 1.6f, sin(t * 11) * 2) } }
+}
+
+private const val KID = .86f
+
+/** The ring around the tree. Those behind it are drawn first, then the tree again, then the others. */
+private fun DrawScope.ring(city: City) {
+    val out = city.out[Game.RING.ordinal]
+    if (out <= 0f) return
+    val x = city.tree.x
+    val t = city.time
+    val pace = if (city.ringFun > 0) 11f else 6f
+    val high = if (city.ringFun > 0) 3f else 1.6f
+    val door = city.door(x)
+    for (front in 0..1) {
+        for (i in 0 until 7) {
+            val a = city.ringAngle + i * 2 * PI.toFloat() / 7
+            if ((sin(a) >= 0) != (front == 1)) continue
+            val lift = abs(sin(t * pace + i)) * high
+            child(door, x + cos(a) * City.RING_W, 95f + sin(a) * 5.5f, arrival(out, i, 7), t + i, kids[i]) {
+                for (s in -1..1 step 2) line(0f, -10f - lift, s * 7.5f, -9f - lift, KID_COLORS[i], 1.8f)
+                person(kids[i], lift, sin(t * pace + i) * 1.8f)
+            }
+        }
+        if (front == 0) christmasTree(city)
+    }
+}
+
+/** The choir on its step: the mouths follow the sound. */
+private fun DrawScope.choir(city: City) {
+    val out = city.out[Game.CHOIR.ordinal]
+    if (out <= 0f) return
+    box(-24f, 88.6f, 48f, 3.2f, Color(0xFF8197B8).copy(alpha = minOf(1f, out * 3)))
+    box(-24f, 87.6f, 48f, 1.4f, snowWhite.copy(alpha = minOf(1f, out * 3)))
+    val t = city.time
+    val open = city.mouths
+    val door = city.door(city.choirX) - city.choirX
+    for (i in 0 until 8) {
+        val behind = i < 4
+        val x = if (behind) (i - 1.5f) * 10 else (i - 5.5f) * 11.5f
+        val sway = if (open > .1f) sin(t * 2.9f) * .9f else 0f
+        val lift = if (open > .1f) abs(sin(t * 2.9f + i * .1f)) * .8f else 0f
+        child(door, x + sway, if (behind) 89f else 97f, arrival(out, i, 8), t + i, singers[i]) {
+            person(singers[i], lift, 0f)
+            if (open > .1f) { val h = .5f + open.coerceAtMost(1f) * 1.3f * (1 + .35f * sin(t * 9 + i * 2)); drawOval(Color(0xFF7A1B2E), Offset(-.8f, -13f - lift - h / 2), Size(1.6f, h)) }
+        }
+    }
+}
+
+private fun DrawScope.snowballers(city: City) {
+    val out = city.out[Game.SNOWBALLS.ordinal]
+    if (out <= 0f) return
+    val door = city.door(city.throwX) - city.throwX
+    city.throwers.forEachIndexed { i, k ->
+        val lift = if (k.hit > 0) abs(sin(k.hit * 2 * PI.toFloat())) * 2.4f else 0f
+        val arm = k.arm / .35f
+        child(door, -k.way * City.THROW, 98f, arrival(out, i, 2), city.time + i, kids[4 + i]) {
+            line(0f, -10f - lift, k.way * 6f, -9f - lift - arm * 8, KID_COLORS[4 + i], 1.8f)
+            line(0f, -10f - lift, -k.way * 4.5f, -7f - lift, KID_COLORS[4 + i], 1.8f)
+            person(kids[4 + i], lift, 0f)
+        }
+    }
+    val b = city.ball
+    if (b >= 0) { val way = city.throwers[city.ballFrom].way; disc(way * (-City.THROW + 5 + (2 * City.THROW - 5) * b), 82f + 5 * b - 52 * b * (1 - b), 1.9f, Color.White) }
+}
+
+private val said = android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply { textAlign = android.graphics.Paint.Align.CENTER }
+private val sayBold = android.graphics.Typeface.create(android.graphics.Typeface.DEFAULT, android.graphics.Typeface.BOLD)
+
+/** Words in Ukrainian, with the Italian under them. They stay inside what is seen, [from]..[to]. */
+private fun DrawScope.bubble(b: Bubble, from: Float, to: Float) {
+    val k = ease((b.t / .22f).coerceIn(0f, 1f)) * ease(((b.life - b.t) / .3f).coerceIn(0f, 1f))
+    if (k <= 0f) return
+    val canvas = drawContext.canvas.nativeCanvas
+    said.typeface = sayBold; said.textSize = 14f
+    val first = said.measureText(b.text.first)
+    said.typeface = android.graphics.Typeface.DEFAULT; said.textSize = 13f
+    val w = maxOf(first, said.measureText(b.text.second)) + 20
+    val h = 42f
+    val x = if (to - from < w + 12) (from + to) / 2 else b.x.coerceIn(from + w / 2 + 6, to - w / 2 - 6)
+    val y = b.y - 10 - h
+    scale(k, Offset(b.x, b.y)) {
+        drawRoundRect(BUBBLE, Offset(x - w / 2, y), Size(w, h), CornerRadius(12f))
+        val q = b.x.coerceIn(x - w / 2 + 16, x + w / 2 - 16)
+        poly(BUBBLE, q - 6, y + h - 1, q + 6, y + h - 1, b.x, b.y - 1)
+        said.typeface = sayBold; said.textSize = 14f; said.color = 0xFF8F1F33.toInt()
+        canvas.drawText(b.text.first, x, y + 18, said)
+        said.typeface = android.graphics.Typeface.DEFAULT; said.textSize = 13f; said.color = 0xFF2B3648.toInt()
+        canvas.drawText(b.text.second, x, y + 34, said)
+    }
+}
+private val BUBBLE = Color(0xFFFFF7E2)
+
 internal val grandmotherSprite = figure(Color(0xFF8A6BA3)) { scarf(red) }
 
 private fun DrawScope.carollers(city: City, star: CarolStar) = translate(city.carollers.x, 93f) { carolGroup(city.carollers, star, city.time) }
