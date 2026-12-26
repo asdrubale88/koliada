@@ -2,6 +2,7 @@ package it.koliada.app.ui
 
 import androidx.annotation.RawRes
 import it.koliada.app.R
+import it.koliada.app.data.TownPart
 
 /*
  * The voices of the town and the children who come out to play. They take turns: a new scene when the app is opened, when
@@ -13,7 +14,10 @@ internal const val RHYME_S = 7.2f
 /** The sounds that go on by themselves. */
 internal enum class Bed(@param:RawRes val sound: Int) {
     SQUARE(R.raw.town_square), CHILDREN(R.raw.town_children), CHOIR(R.raw.town_choir), FAR_CHOIR(R.raw.town_choir_far),
-    BELLS(R.raw.town_bells), SLEIGH(R.raw.town_sleigh), STEPS(R.raw.town_steps),
+    BELLS(R.raw.town_bells), SLEIGH(R.raw.town_sleigh), STEPS(R.raw.town_steps);
+
+    /** Whose volume it follows. These bells are those of the cathedral: [TownPart.BELLS] are the small ones of the houses. */
+    val part get() = if (this == CHOIR || this == FAR_CHOIR) TownPart.VOICES else TownPart.NOISE
 }
 
 /** What is said, once, with how long it lasts. [text] is in Ukrainian and Italian; laughter has none. */
@@ -25,7 +29,9 @@ internal enum class Say(@param:RawRes val sound: Int, val seconds: Float, val te
     EVENING(R.raw.say_evening, 2f, "Добрий вечір!" to "Buonasera!"),
     KUTIA(R.raw.say_kutia, 2.2f, "Смачної куті!" to "Buona kutià!"),
     RHYME(R.raw.say_rhyme, RHYME_S),
-    LAUGHTER(R.raw.say_laughter, 5f),
+    LAUGHTER(R.raw.say_laughter, 5f);
+
+    val part get() = if (this == LAUGHTER) TownPart.NOISE else TownPart.VOICES
 }
 
 /** The rhyme of the children who go from door to door, with the second at which each line begins. */

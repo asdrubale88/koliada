@@ -30,6 +30,8 @@ import androidx.compose.ui.unit.Constraints
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import it.koliada.app.data.TownPart
+import it.koliada.app.data.Voices
 import it.koliada.app.play.PlayerUi
 import it.koliada.app.play.Status
 import kotlin.math.abs
@@ -63,11 +65,11 @@ internal fun RynokView(row: Rynok, list: LazyListState, ui: PlayerUi, modifier: 
         if (!alone && !(animated && touched)) return@LaunchedEffect
         owner.repeatOnLifecycle(Lifecycle.State.STARTED) { snowTicks(smooth = true) { dt -> row.frame(dt, alone, lastTick) } }
     }
-    // Over a song they would play out of tune.
-    val quiet by rememberUpdatedState(ui.isPlaying || ui.status == Status.LOADING)
+    // Over a song they would play out of tune. The speaker at the top silences them with the town.
+    val loud by rememberUpdatedState(if (ui.isPlaying || ui.status == Status.LOADING || ui.voices == Voices.OFF) 0f else ui.townVolumes.gain(TownPart.BELLS))
     DisposableEffect(row) {
         val bells = Carillon()
-        row.onNote = { if (!quiet) bells.ring(it) }
+        row.onNote = { bells.ring(it, loud) }
         onDispose { row.onNote = {}; row.hush(); bells.release() }
     }
     Box(modifier.clipToBounds()) {

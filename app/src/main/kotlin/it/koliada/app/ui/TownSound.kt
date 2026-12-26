@@ -24,7 +24,8 @@ internal interface TownVoices {
     fun allow(on: Boolean)
     /** How loud each [Bed] must be, and from which side. */
     fun set(loud: FloatArray, sides: FloatArray)
-    fun say(what: Say, side: Float)
+    /** [loud] is 1 at full volume. */
+    fun say(what: Say, side: Float, loud: Float = 1f)
     /** How loud the choir is singing, from 0 to 1, or -1 when it is not heard. */
     val choir: Float
     /** Forgets the sounds, which take some memory, until they are wanted again. */
@@ -33,7 +34,7 @@ internal interface TownVoices {
     object None : TownVoices {
         override fun allow(on: Boolean) {}
         override fun set(loud: FloatArray, sides: FloatArray) {}
-        override fun say(what: Say, side: Float) {}
+        override fun say(what: Say, side: Float, loud: Float) {}
         override val choir get() = -1f
         override fun rest() {}
     }
@@ -53,7 +54,7 @@ internal class TownMix {
 
     fun set(b: Bed, loud: Float, side: Float) = beds[b.ordinal].run { wantLeft = BEDS * loud * left(side); wantRight = BEDS * loud * right(side) }
 
-    fun say(sound: ShortArray, side: Float) { voices += Voice(sound, VOICES * left(side), VOICES * right(side)) }
+    fun say(sound: ShortArray, side: Float, loud: Float = 1f) { voices += Voice(sound, VOICES * loud * left(side), VOICES * loud * right(side)) }
 
     /** Lets what is being said go down with the rest. */
     fun hush() { for (b in beds) { b.wantLeft = 0f; b.wantRight = 0f }; voices.forEach { it.over = true } }
@@ -150,11 +151,11 @@ internal class TownSound(context: Context) : TownVoices {
         synchronized(lock) { for (b in Bed.entries) mix.set(b, loud[b.ordinal], sides[b.ordinal]) }
     }
 
-    override fun say(what: Say, side: Float) {
-        if (!allowed || taken || calling() || !begin()) return
+    override fun say(what: Say, side: Float, loud: Float) {
+        if (loud <= 0 || !allowed || taken || calling() || !begin()) return
         load(what.sound, said, what.ordinal)
         val now = turn
-        loader.execute { said[what.ordinal]?.let { if (allowed && !taken && now == turn) synchronized(lock) { mix.say(it, side); keepPlaying() } } }
+        loader.execute { said[what.ordinal]?.let { if (allowed && !taken && now == turn) synchronized(lock) { mix.say(it, side, loud); keepPlaying() } } }
     }
 
     override fun rest() {

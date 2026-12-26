@@ -4,6 +4,8 @@ import android.app.Application
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.isPopup
@@ -30,6 +32,7 @@ import it.koliada.app.data.Mode
 import it.koliada.app.data.Motions
 import it.koliada.app.data.Opening
 import it.koliada.app.data.Scroll
+import it.koliada.app.data.TownVolumes
 import it.koliada.app.data.Voices
 import it.koliada.app.data.SongDecor
 import it.koliada.app.data.SongIcons
@@ -54,11 +57,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.test.onNodeWithContentDescription
 import it.koliada.app.data.Song
+import it.koliada.app.ui.Bed
 import it.koliada.app.ui.City
 import it.koliada.app.ui.K
 import it.koliada.app.ui.KoliadaScreens
 import it.koliada.app.ui.KoliadaTheme
 import it.koliada.app.ui.Rynok
+import it.koliada.app.ui.Say
 import it.koliada.app.ui.TownVoices
 import androidx.compose.ui.geometry.Offset
 import it.koliada.app.ui.LibraryScreen
@@ -76,6 +81,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 
 /** Renders the real screens on the JVM (no emulator) and writes PNGs to build/screenshots. */
@@ -120,6 +126,7 @@ class UiScreenshotTest {
         override fun setOpening(v: Opening) = set(u.copy(opening = v))
         override fun setMotions(v: Motions) = set(u.copy(motions = v))
         override fun setVoices(v: Voices) = set(u.copy(voices = v))
+        override fun setTownVolumes(v: TownVolumes) = set(u.copy(townVolumes = v))
         override fun setAutoNext(v: Boolean) = set(u.copy(autoNext = v))
         override fun move(by: Int) = set(u.copy(song = u.song!!.neighbour(by), nextIn = null))
         override fun cancelNext() = set(u.copy(nextIn = null))
@@ -486,6 +493,51 @@ class UiScreenshotTest {
         rule.onNode(hasScrollToIndexAction()).performScrollToIndex(0)
         rule.waitForIdle()
         assertTrue("heard again at the top", allowed)
+    }
+
+    /** The speaker opens the three volumes: each one changes its own, the town is heard meanwhile, and a second touch silences it. */
+    @Test fun volumesOfTheTown() {
+        var allowed = false
+        val beds = FloatArray(Bed.entries.size)
+        val said = mutableListOf<Pair<Say, Float>>()
+        val town = object : TownVoices by TownVoices.None {
+            override fun allow(on: Boolean) { allowed = on }
+            override fun set(loud: FloatArray, sides: FloatArray) { loud.copyInto(beds) }
+            override fun say(what: Say, side: Float, loud: Float) { said += what to loud }
+        }
+        var ui by mutableStateOf(ready.copy(song = null, status = Status.IDLE, isPlaying = false, voices = Voices.TOUCH))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { KoliadaScreens(fake, ui, sound = town) { } } }
+        fun slide(name: String, to: Float) { rule.onNodeWithContentDescription(name).performSemanticsAction(SemanticsActions.SetProgress) { it(to) }; rule.mainClock.advanceTimeBy(200); rule.waitForIdle() }
+        rule.onNodeWithContentDescription("Volumi della città").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        shot("30-town-volumes")
+        assertTrue("heard while the volumes are chosen, even when only touches are heard", beds[Bed.SQUARE.ordinal] > 0 && beds[Bed.FAR_CHOIR.ordinal] > 0)
+        slide("Rumori della città", 0f)
+        assertTrue("the noise alone goes away", beds[Bed.SQUARE.ordinal] == 0f && beds[Bed.FAR_CHOIR.ordinal] > 0)
+        slide("Rumori della città", 35f)
+        assertEquals(TownVolumes(noise = 35), ui.townVolumes)
+        assertTrue(beds[Bed.SQUARE.ordinal] > 0)
+        slide("Cori e saluti", 50f)
+        assertEquals(.25f, said.last().second, .001f)
+        slide("Campanelle delle case", 0f)
+        assertEquals(TownVolumes(35, 50, 0), ui.townVolumes)
+        rule.onNodeWithContentDescription("Spegni tutti i suoni della città").performClick()
+        rule.waitForIdle()
+        assertTrue(ui.voices == Voices.OFF && !allowed)
+        shot("30-town-volumes-off")
+        // Whoever moves a slider wants to hear it, as before.
+        slide("Rumori della città", 60f)
+        assertTrue(ui.voices == Voices.TOUCH && allowed)
+        ui = ui.copy(isPlaying = true, song = Songs.all[0], status = Status.READY)
+        rule.waitForIdle()
+        rule.onNodeWithText("La città tace mentre suona un canto.").performScrollTo().assertExists()
+        // A tap on the songs only closes it.
+        rule.onNodeWithContentDescription("Chiudi i volumi").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        rule.onNodeWithText("Cori e saluti").assertDoesNotExist()
     }
 
     private val singing = ready.copy(song = Songs.all[0], marks = Songs.all[0].presetMarks, posMs = 41_500, durMs = 200_000, isPlaying = false)

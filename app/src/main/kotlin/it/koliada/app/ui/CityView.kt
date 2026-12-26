@@ -14,6 +14,7 @@ import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -150,14 +151,16 @@ internal fun TownScenes(city: City, ui: PlayerUi, sound: TownVoices, row: Rynok,
     val top by remember(list) { derivedStateOf { !list.canScrollBackward } }
     LaunchedEffect(top) { if (top) city.wakeUp() }
     // It never speaks over a song, nor just before one.
-    val free = here && !bells && ui.decor == Decor.NOTTE && ui.voices != Voices.OFF && ui.calm && ValueAnimator.areAnimatorsEnabled() && !ui.isPlaying && ui.status != Status.LOADING && ui.nextIn == null
+    val tuning = city.tuning
+    val free = here && (!bells || tuning) && ui.decor == Decor.NOTTE && ui.voices != Voices.OFF && ui.calm && ValueAnimator.areAnimatorsEnabled() && !ui.isPlaying && ui.status != Status.LOADING && ui.nextIn == null
     SideEffect {
         city.watched = !inSong
         // Where nothing moves by itself, nothing is heard by itself either.
-        city.talkative = free && ui.voices == Voices.AUTO && ui.lively && !saving
+        city.talkative = free && (tuning || ui.voices == Voices.AUTO && ui.lively && !saving)
     }
+    val volumes by rememberUpdatedState(ui.townVolumes)
     DisposableEffect(city, sound) {
-        city.onSay = sound::say
+        city.onSay = { what, side -> sound.say(what, side, volumes.gain(what.part)) }
         city.choirLoud = { sound.choir }
         onDispose { city.onSay = { _, _ -> }; city.choirLoud = { -1f }; sound.allow(false); sound.rest() }
     }
@@ -169,7 +172,12 @@ internal fun TownScenes(city: City, ui: PlayerUi, sound: TownVoices, row: Rynok,
         owner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
             sound.allow(true)
             try {
-                while (true) { city.hear(loud, sides); sound.set(loud, sides); delay(50) }
+                while (true) {
+                    city.hear(loud, sides)
+                    for (b in Bed.entries) loud[b.ordinal] *= volumes.gain(b.part)
+                    sound.set(loud, sides)
+                    delay(50)
+                }
             } finally { sound.allow(false) }
         }
     }
