@@ -513,6 +513,15 @@ class UiScreenshotTest {
         rule.mainClock.advanceTimeBy(500)
         rule.waitForIdle()
         shot("30-town-volumes")
+        val sliders = listOf("Rumori della città", "Cori e saluti", "Campanelle delle case")
+        // From edge to edge beside each slider, a finger does not go back. The system grants 200 dp of height in all.
+        val root = (rule.onRoot().fetchSemanticsNode().root as androidx.compose.ui.platform.ViewRootForTest).view
+        val kept = root.systemGestureExclusionRects
+        for (name in sliders) {
+            val b = rule.onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot
+            assertTrue("$name $b $kept", kept.any { it.left <= 0 && it.right >= root.width && it.top <= b.center.y && it.bottom >= b.center.y })
+        }
+        assertTrue("$kept", kept.sumOf { it.height() } < with(rule.density) { 200.dp.toPx() })
         assertTrue("heard while the volumes are chosen, even when only touches are heard", beds[Bed.SQUARE.ordinal] > 0 && beds[Bed.FAR_CHOIR.ordinal] > 0)
         slide("Rumori della città", 0f)
         assertTrue("the noise alone goes away", beds[Bed.SQUARE.ordinal] == 0f && beds[Bed.FAR_CHOIR.ordinal] > 0)
