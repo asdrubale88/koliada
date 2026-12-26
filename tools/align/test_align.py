@@ -26,7 +26,7 @@ def synth(lines, order, rng, V, hold=6):
 def main():
     rng = np.random.default_rng(1)
     songs = align.read_songs(SONGS)
-    assert len(songs) == 10
+    assert len(songs) == 11
     vocab = {c: i + 1 for i, c in enumerate("абвгґдеєжзиіїйклмнопрстуфхцчшщьюя")}
     for s in songs:
         lines = [[align.encode(w, vocab, False) for w in l] for l in s.lines]

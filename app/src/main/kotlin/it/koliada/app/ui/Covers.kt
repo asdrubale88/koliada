@@ -26,6 +26,7 @@ private val pictures = mapOf(
     "boh-predvichnyj" to (R.drawable.song_scene_boh_predvichnyj to R.drawable.song_ricamo_boh_predvichnyj),
     "sviat-boh" to (R.drawable.song_scene_sviat_boh to R.drawable.song_ricamo_sviat_boh),
     "shchedryk" to (R.drawable.song_scene_shchedryk to R.drawable.song_ricamo_shchedryk),
+    "v-nediliu-rano" to (R.drawable.song_scene_v_nediliu_rano to R.drawable.song_ricamo_v_nediliu_rano),
 )
 
 /** Null for a song that has no picture yet. */

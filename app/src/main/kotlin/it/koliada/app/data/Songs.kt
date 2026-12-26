@@ -11,7 +11,7 @@ package it.koliada.app.data
  * I testi e le traduzioni vanno riletti con un madrelingua prima di una versione "vera".
  */
 object Songs {
-    val all: List<Song> = listOf(dobryiVechir(), novaRadist(), nitchkaTaIasna(), nebo(), ojKhtoKhto(), bohSiaRozhdaie(), voVyfleiemi(), bohPredvichnyj(), sviatBoh(), shchedryk())
+    val all: List<Song> = listOf(dobryiVechir(), novaRadist(), nitchkaTaIasna(), nebo(), ojKhtoKhto(), bohSiaRozhdaie(), voVyfleiemi(), bohPredvichnyj(), sviatBoh(), shchedryk(), vNediliuRano())
 
     fun byId(id: String): Song? = all.firstOrNull { it.id == id }
 
@@ -226,6 +226,84 @@ object Songs {
             Mark(79480, 9, 0), Mark(80140, 9, 1), Mark(80820, 9, 2), Mark(81460, 9, 3),
             Mark(82180, 10, 0), Mark(82600, 10, 1), Mark(82800, 10, 2), Mark(83520, 10, 3), Mark(83960, 10, 4),
             Mark(84760, 11, 0), Mark(84880, 11, 1), Mark(85560, 11, 2), Mark(86240, 11, 3),
+        ),
+    )
+
+    private fun vNediliuRano() = Song(
+        id = "v-nediliu-rano",
+        title = "В неділю рано",
+        titleTr = "V nedìliu ràno",
+        titleIt = "Di domenica, presto",
+        category = "Natale",
+        level = 2,
+        query = "В неділю рано сонце сходило колядка",
+        note = "Colyadka degli Hutsul, i montanari dei Carpazi, nota nella versione di Kryvorivnia: Cristo nasce tra i ciliegi " +
+            "in fiore, e i cantori vanno di casa in casa come hanno insegnato i nonni e le mamme. " +
+            "Il testo è quello pubblicato da CREDO, con la grafia corrente al posto di quella dialettale, limitato ai versi cantati " +
+            "dal Teatro Gerdan. «В цвіту біленькім» e «чесна родина» seguono la registrazione: il testo scritto ha altre parole.",
+        noteUk = "Гуцульська колядка, відома у варіанті з Криворівні: Христос народжується серед вишневого цвіту, " +
+            "а колядники ходять від хати до хати, як навчили їх діди й мами. " +
+            "Текст за публікацією CREDO, у сучасному правописі; лише ті рядки, які співає театр «Ґердан». " +
+            "«В цвіту біленькім» і «чесна родина» подано за записом.",
+        lines = listOf(
+            line("В=V=di неділю=nedìliu=domenica рано=ràno=presto сонце=sòntse=il_sole сходило,=skhodỳlo,=sorgeva", "Di domenica, presto, sorgeva il sole,"),
+            line("Сади=Sadỳ=i_giardini вишневі=vyshnèvi=di_ciliegi розвеселило.=rozvesselỳlo.=ha_rallegrato", "ha rallegrato i giardini di ciliegi."),
+            line("В=V=nel саду=sadù=giardino вишневім,=vyshnèvim,=di_ciliegi в=v=in цвіту=tsvitù=fiore біленькім,=bilènkim,=bianco", "Nel giardino di ciliegi, tra i fiori bianchi,"),
+            line("Ой=Oi=oh народився=narodỳusia=è_nato Христос=Khrystòs=Cristo маленький.=malènky.=piccolino", "oh, è nato Cristo piccolino."),
+            line("Ой=Oi=oh чесні=cèsni=onesta люди,=liùdy,=gente чесна=cèsna=onesta родина,=rodỳna,=famiglia", "Oh, brava gente, brava famiglia,"),
+            line("Христос=Khrystòs=Cristo родився,=rodỳusia,=è_nato весела=vessèla=lieto днина.=dnỳna.=giorno", "Cristo è nato: è un giorno lieto."),
+            line("Христос=Khrystòs=Cristo родився,=rodỳusia,=è_nato будем=bùdem=lo взнавати,=vznavàty,=riconosceremo", "Cristo è nato: lo riconosceremo,"),
+            line("Ісусу=Issùssu=a_Gesù Христу=Khrystù=Cristo славу=slàvu=gloria давати.=davàty.=dare", "daremo gloria a Gesù Cristo."),
+            line("А=A=e Ісус=Issùs=Gesù Христос=Khrystòs=Cristo голос=hòlos=la_voce почує,=pociùie,=sentirà", "E Gesù Cristo sentirà la nostra voce,"),
+            line("Щастя,=Shciàstia,=felicità здоров’я=zdoròvia=salute нам=nam=a_noi подарує.=podarùie.=donerà", "ci donerà felicità e salute."),
+            line("З=Z=dall' гори=horỳ=alto нам=nam=a_noi дано=danò=è_dato на=na=al світі=svìti=mondo жити,=zhỳty,=vivere", "Dall'alto ci è dato di vivere al mondo,"),
+            line("Треба=Trèba=bisogna нам,=nam,=a_noi браття,=bràttia,=fratelli цей=tsei=questa хрест=khrest=croce носити.=nossỳty.=portare", "dobbiamo, fratelli, portare questa croce."),
+            line("Треба=Trèba=bisogna нам,=nam,=a_noi браття,=bràttia,=fratelli цей=tsei=questa хрест=khrest=croce тримати,=trymàty,=reggere", "Dobbiamo, fratelli, reggere questa croce,"),
+            line("Хоч=Khoc'=anche_se ми=my=noi не=ne=non варті=vàrti=degni в=v=in церкву=tsèrkvu=chiesa ступати.=stupàty.=entrare", "anche se non siamo degni di entrare in chiesa."),
+            line("Ці=Tsi=questi коляднички,=koliadnỳc'ky,=cantori що=shcio=che ся=sia=si зібрали,=zibràly,=sono_riuniti", "Questi cantori che si sono riuniti,"),
+            line("Їх=Ikh=loro діди=didỳ=nonni й=i=e мами=màmy=mamme чесно=cèsno=onestamente навчали,=nauciàly,=hanno_insegnato", "i loro nonni e le mamme li hanno educati bene,"),
+            line("Чесно=Cèsno=onestamente навчали=nauciàly=hanno_insegnato Бога=Bòha=Dio взнавати,=vznavàty,=a_riconoscere", "hanno insegnato loro a riconoscere Dio,"),
+            line("На=Na=a Різдво=Rizdvò=Natale рано=ràno=presto колядувати.=koliaduvàty.=a_cantare_colyadky", "a cantare le colyadky la mattina di Natale."),
+            line("А=A=e Різдво=Rizdvò=Natale рано=ràno=presto весела=vessèla=lieto днина,=dnỳna,=giorno", "E la mattina di Natale è un giorno lieto,"),
+            line("Різдвом=Rizdvòm=del_Natale ся=sia=si тішить=tìshyt=rallegra мала=malà=piccola дитина,=dytỳna,=bambina", "del Natale si rallegra un piccolo bambino,"),
+            line("Різдвом=Rizdvòm=del_Natale ся=sia=si тішить,=tìshyt,=rallegra в=v=in церкву=tsèrkvu=chiesa ступає,=stupàie,=entra", "si rallegra del Natale, entra in chiesa,"),
+            line("На=Na=verso колядничків=koliadnỳc'kiu=i_cantori ще=shce=anche й=i=e поглядає,=pohliadàie,=guarda", "e guarda anche i cantori,"),
+            line("Бо=Bo=perché коляднички=koliadnỳc'ky=i_cantori веселі=vessèli=allegra люди,=liùdy,=gente", "perché i cantori sono gente allegra,"),
+            line("Вони=Vonỳ=loro колядують,=koliadùiut,=cantano_colyadky так=tak=così завжди=zàuzhdy=sempre буде.=bùde.=sarà", "cantano le colyadky, e sarà sempre così."),
+            line("В=V=di неділю=nedìliu=domenica рано…=ràno…=presto", "Di domenica, presto…"),
+        ),
+        videoId = "FJrwdBnJ7jU",
+        seconds = 153,
+        presetMarks = listOf(
+            Mark(4220, 0, 0), Mark(4300, 0, 1), Mark(5280, 0, 2), Mark(6240, 0, 3), Mark(6820, 0, 4),
+            Mark(8200, 1, 0), Mark(8860, 1, 1), Mark(10180, 1, 2),
+            Mark(11740, 2, 0), Mark(12140, 2, 1), Mark(12840, 2, 2), Mark(13720, 2, 3), Mark(14120, 2, 4), Mark(14860, 2, 5),
+            Mark(16200, 3, 0), Mark(16520, 3, 1), Mark(18120, 3, 2), Mark(18860, 3, 3),
+            Mark(20280, 4, 0), Mark(20560, 4, 1), Mark(21240, 4, 2), Mark(22200, 4, 3), Mark(22900, 4, 4),
+            Mark(24140, 5, 0), Mark(24880, 5, 1), Mark(26180, 5, 2), Mark(27180, 5, 3),
+            Mark(28140, 6, 0), Mark(28880, 6, 1), Mark(30240, 6, 2), Mark(30740, 6, 3),
+            Mark(32260, 7, 0), Mark(33140, 7, 1), Mark(34160, 7, 2), Mark(34880, 7, 3),
+            Mark(36240, 8, 0), Mark(36620, 8, 1), Mark(37200, 8, 2), Mark(38220, 8, 3), Mark(38860, 8, 4),
+            Mark(40180, 9, 0), Mark(40820, 9, 1), Mark(42200, 9, 2), Mark(42520, 9, 3),
+            Mark(44160, 10, 0), Mark(44240, 10, 1), Mark(44900, 10, 2), Mark(45220, 10, 3), Mark(46200, 10, 4), Mark(46460, 10, 5), Mark(47200, 10, 6),
+            Mark(48140, 11, 0), Mark(48860, 11, 1), Mark(49120, 11, 2), Mark(50160, 11, 3), Mark(50440, 11, 4), Mark(50840, 11, 5),
+            Mark(52080, 12, 0), Mark(52860, 12, 1), Mark(53120, 12, 2), Mark(54180, 12, 3), Mark(54480, 12, 4), Mark(54820, 12, 5),
+            Mark(56180, 13, 0), Mark(56540, 13, 1), Mark(56880, 13, 2), Mark(57200, 13, 3), Mark(58120, 13, 4), Mark(58200, 13, 5), Mark(58780, 13, 6),
+            Mark(60240, 14, 0), Mark(60560, 14, 1), Mark(62220, 14, 2), Mark(62560, 14, 3), Mark(62880, 14, 4),
+            Mark(63780, 15, 0), Mark(64240, 15, 1), Mark(64920, 15, 2), Mark(65180, 15, 3), Mark(66160, 15, 4), Mark(66840, 15, 5),
+            Mark(67880, 16, 0), Mark(68860, 16, 1), Mark(70220, 16, 2), Mark(70740, 16, 3),
+            Mark(72220, 17, 0), Mark(72560, 17, 1), Mark(73240, 17, 2), Mark(74180, 17, 3),
+            Mark(76260, 18, 0), Mark(76560, 18, 1), Mark(77220, 18, 2), Mark(78200, 18, 3), Mark(79200, 18, 4),
+            Mark(80220, 19, 0), Mark(80840, 19, 1), Mark(81160, 19, 2), Mark(82160, 19, 3), Mark(82840, 19, 4),
+            Mark(84200, 20, 0), Mark(84860, 20, 1), Mark(85200, 20, 2), Mark(85740, 20, 3), Mark(86200, 20, 4), Mark(86780, 20, 5),
+            Mark(88180, 21, 0), Mark(88500, 21, 1), Mark(90180, 21, 2), Mark(90400, 21, 3), Mark(90540, 21, 4),
+            Mark(92220, 22, 0), Mark(92540, 22, 1), Mark(94220, 22, 2), Mark(95220, 22, 3),
+            Mark(96220, 23, 0), Mark(96520, 23, 1), Mark(98180, 23, 2), Mark(98520, 23, 3), Mark(99200, 23, 4),
+            Mark(100200, 24, 0), Mark(100280, 24, 1), Mark(108880, 24, 2),
+            Mark(115540, 17, 0), Mark(115920, 17, 1), Mark(117020, 17, 2), Mark(119100, 17, 3),
+            Mark(123320, 17, 0), Mark(123720, 17, 1), Mark(124820, 17, 2), Mark(126920, 17, 3),
+            Mark(131080, 17, 0), Mark(131460, 17, 1), Mark(132520, 17, 2), Mark(134560, 17, 3),
+            Mark(138740, 17, 0), Mark(139120, 17, 1), Mark(140180, 17, 2), Mark(141200, 17, 3),
         ),
     )
 

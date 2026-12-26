@@ -30,6 +30,7 @@ Parole su cui i modelli concordano entro 100 ms:
 | Нова радість стала | 100% | 93% |
 | Нічка та ясная | 100% | 90% |
 | Бог ся рождає | 99% | 87% |
+| В неділю рано (26 dicembre) | 97% | 78% |
 
 L'accordo non basta a dire che il tempo è giusto, perciò c'è un secondo controllo: nei 54 punti in cui la voce riparte dopo un silenzio, i modelli segnano la parola in media 80 ms dopo l'attacco. Questo ritardo è già tolto dai tempi; quello che resta è di solito entro 100 ms.
 
