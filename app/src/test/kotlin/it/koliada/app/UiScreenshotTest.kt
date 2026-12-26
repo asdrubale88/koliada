@@ -521,6 +521,19 @@ class UiScreenshotTest {
             val b = rule.onNodeWithContentDescription(name).fetchSemanticsNode().boundsInRoot
             assertTrue("$name $b $kept", kept.any { it.left <= 0 && it.right >= root.width && it.top <= b.center.y && it.bottom >= b.center.y })
         }
+        // Beside a slider, inside the card, the finger takes it. Outside the card a finger that slides does nothing.
+        fun drag(from: Offset, to: Offset) { rule.onRoot().performTouchInput { swipe(from, to, 300) }; rule.mainClock.advanceTimeBy(300); rule.waitForIdle() }
+        val slider = rule.onNodeWithContentDescription("Cori e saluti").fetchSemanticsNode().boundsInRoot
+        val dp = with(rule.density) { 1.dp.toPx() }
+        drag(Offset(slider.right + 15 * dp, slider.center.y), slider.center)
+        assertEquals(50f, ui.townVolumes.voices.toFloat(), 3f)
+        drag(slider.center, Offset(slider.left - 15 * dp, slider.center.y))
+        assertEquals(0, ui.townVolumes.voices)
+        drag(Offset(slider.left - 15 * dp, slider.center.y), Offset(slider.right + 5 * dp, slider.center.y))
+        assertEquals(100, ui.townVolumes.voices)
+        for (x in listOf(5 * dp, root.width - 5 * dp)) drag(Offset(x, slider.center.y), slider.center)
+        assertEquals(TownVolumes(), ui.townVolumes)
+        rule.onNodeWithText("Cori e saluti").assertExists()
         assertTrue("$kept", kept.sumOf { it.height() } < with(rule.density) { 200.dp.toPx() })
         assertTrue("heard while the volumes are chosen, even when only touches are heard", beds[Bed.SQUARE.ordinal] > 0 && beds[Bed.FAR_CHOIR.ordinal] > 0)
         slide("Rumori della città", 0f)
@@ -543,6 +556,14 @@ class UiScreenshotTest {
         rule.waitForIdle()
         rule.onNodeWithText("La città tace mentre suona un canto.").performScrollTo().assertExists()
         // A tap on the songs only closes it.
+        rule.onRoot().performTouchInput { click(Offset(width / 2f, height * .8f)) }
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
+        rule.onNodeWithText("Cori e saluti").assertDoesNotExist()
+        assertTrue(ui.song == Songs.all[0])
+        rule.onNodeWithContentDescription("Volumi della città").performClick()
+        rule.mainClock.advanceTimeBy(500)
+        rule.waitForIdle()
         rule.onNodeWithContentDescription("Chiudi i volumi").performClick()
         rule.mainClock.advanceTimeBy(500)
         rule.waitForIdle()
