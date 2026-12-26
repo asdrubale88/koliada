@@ -1,5 +1,7 @@
 package it.koliada.app.ui
 
+import it.koliada.app.data.TownPart
+import it.koliada.app.data.TownVolumes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
@@ -68,6 +70,33 @@ class TownScenesTest {
         assertNotEquals(first, c.scene)
         c.run(4f)
         assertTrue(c.heard().values.any { it > .05f })
+    }
+
+    /** While the volumes are chosen the town does not rest, and there is something to hear of each kind. */
+    @Test fun neverRestsWhileTheVolumesAreChosen() {
+        val c = City(4)
+        c.show(400f)
+        c.run(SCENE_HEARD + 1)
+        c.tune(true)
+        for (i in 0 until 6) {
+            val loud = c.heard()
+            for (p in listOf(TownPart.NOISE, TownPart.VOICES)) assertTrue("$p after ${i * 10} s", loud.any { (b, v) -> b.part == p && v > .1f })
+            c.run(10f)
+        }
+        c.tune(false)
+        c.run(SCENE_HEARD)
+        assertTrue("then it rests as before", c.heard().filterKeys { it != Bed.SLEIGH }.values.all { it == 0f })
+        val said = mutableListOf<Say>()
+        c.onSay = { what, _ -> said += what }
+        c.sample()
+        assertEquals(TownPart.VOICES, said.single().part)
+    }
+
+    @Test fun volumes() {
+        val v = TownVolumes()
+        assertEquals("the noise begins at about half its strength", .49f, v.gain(TownPart.NOISE), .001f)
+        assertEquals(1f, v.gain(TownPart.VOICES), 0f)
+        assertEquals(TownVolumes(noise = 100, bells = 0), v.with(TownPart.NOISE, 130).with(TownPart.BELLS, -4))
     }
 
     /** With the voices only at a touch, only what is touched is heard. */

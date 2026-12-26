@@ -20,15 +20,16 @@ internal class Carillon {
 
     init { hands.execute { for (pitch in 67..84) sound(pitch) } }
 
-    /** [pitch] is a MIDI number. */
-    fun ring(pitch: Int) {
-        if (!hands.isShutdown) hands.execute {
+    /** [pitch] is a MIDI number, [loud] is 1 at full volume. */
+    fun ring(pitch: Int, loud: Float = 1f) {
+        if (loud > 0 && !hands.isShutdown) hands.execute {
             runCatching {
                 val sound = sound(pitch)
                 val i = next++ % voices.size
                 val v = voices[i]?.also { it.stop() } ?: voice().also { voices[i] = it }
                 v.write(sound, 0, sound.size)
                 v.reloadStaticData()
+                v.setVolume(loud)
                 v.play()
             }
         }

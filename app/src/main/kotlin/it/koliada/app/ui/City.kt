@@ -179,6 +179,11 @@ internal class City(seed: Long = Random.nextLong()) {
     var shootingX = 0f; private set
     var shooting = 0f; private set
     // --- The scenes: see TownScenes.kt ---
+    /**
+     * The volumes are being chosen: the town goes on talking, with the scene that has both the noise and the choir, so that
+     * there is always something to judge them by.
+     */
+    var tuning by mutableStateOf(false); private set
     var scene = Scene.entries.random(r); private set
     private val sceneBag = mutableListOf<Scene>()
     private var sceneAge = 0f
@@ -309,21 +314,36 @@ internal class City(seed: Long = Random.nextLong()) {
 
     /** Another mood, never the same twice in a row: all of them have their turn before one comes back. */
     fun newScene() {
-        if (sceneBag.isEmpty()) { sceneBag += Scene.entries.shuffled(r); if (sceneBag.first() == scene) sceneBag += sceneBag.removeAt(0) }
-        scene = sceneBag.removeAt(0)
+        if (tuning) scene = Scene.TALK else {
+            if (sceneBag.isEmpty()) { sceneBag += Scene.entries.shuffled(r); if (sceneBag.first() == scene) sceneBag += sceneBag.removeAt(0) }
+            scene = sceneBag.removeAt(0)
+        }
         // One game that suits it, always, if possible where it is seen, and maybe others.
         val sure = scene.games.filter { seen == 0f || abs(place(it) - camera - seen / 2) < seen / 2 }.ifEmpty { scene.games }.random(r)
         games = Game.entries.filterTo(mutableSetOf()) { it == sure || it in scene.games && r.nextBoolean() }
-        sceneAge = 0f
+        sceneAge = if (tuning) FADE_IN else 0f
         untilScene = rnd(34f, 42f)
         untilGreeting = rnd(3f, 5f)
+    }
+
+    fun tune(on: Boolean) {
+        if (tuning == on) return
+        tuning = on
+        if (on) newScene()
+    }
+
+    /** A greeting from somebody who can be seen, to judge the volume of the voices. */
+    fun sample() {
+        talking = 0f
+        bubbles.clear()
+        buildings.filter { it.kind == Kind.HOUSE }.minByOrNull { abs(it.middle - camera - seen / 2) }?.let { light(it); greet(it.middle, it.top + 4) }
     }
 
     /** Whoever comes back to look finds the town talking, not in one of its rests. */
     fun wakeUp() { if (sceneAge > SCENE_HEARD - 5) newScene() }
 
     /** How much of the scene is heard now: it comes up, stays, and goes down. */
-    private fun heard() = if (!talkative) 0f else (sceneAge / 2.2f).coerceIn(0f, 1f) * ((SCENE_HEARD - sceneAge) / 5f).coerceIn(0f, 1f)
+    private fun heard() = if (!talkative) 0f else (sceneAge / FADE_IN).coerceIn(0f, 1f) * ((SCENE_HEARD - sceneAge) / 5f).coerceIn(0f, 1f)
 
     /** Where on the screen something at [x] is heard, from -1, left, to 1. */
     private fun side(x: Float) = if (seen == 0f) 0f else ((x - camera - seen / 2) / (seen * .75f)).coerceIn(-.7f, .7f)
@@ -417,8 +437,7 @@ internal class City(seed: Long = Random.nextLong()) {
         if (!alone || seen == 0f) return
         // Behind the text of a song nothing changes: this is for whoever is looking at the town.
         if (!watched) return
-        sceneAge += dt
-        untilScene -= dt
+        if (!tuning) { sceneAge += dt; untilScene -= dt }
         if (untilScene < 0) newScene()
         if (!scene.greetings || sceneAge > SCENE_HEARD - 6) return
         untilGreeting -= dt
@@ -820,6 +839,8 @@ internal class City(seed: Long = Random.nextLong()) {
         /** Half the width of the ring of children around the tree, and how far from the middle those with the snowballs stand. */
         const val RING_W = 25f
         const val THROW = 25f
+        /** Seconds for a scene to be heard in full. */
+        private const val FADE_IN = 2.2f
         private val GREETINGS = listOf(Say.BORN, Say.BORN, Say.CHRISTMAS, Say.FEAST, Say.EVENING, Say.KUTIA)
         /** Slower than this, a house moves by less than half a pixel in a frame. */
         const val HOP_SEEN = .2f

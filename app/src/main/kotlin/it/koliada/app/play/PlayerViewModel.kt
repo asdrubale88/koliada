@@ -1,5 +1,6 @@
 package it.koliada.app.play
 
+import it.koliada.app.data.TownVolumes
 import it.koliada.app.data.Voices
 import it.koliada.app.data.Motions
 import it.koliada.app.data.CarolStar
@@ -90,6 +91,7 @@ data class PlayerUi(
     /** Whether a song that is over leaves its place to the next one. */
     val autoNext: Boolean = true,
     val voices: Voices = Voices.AUTO,
+    val townVolumes: TownVolumes = TownVolumes(),
     /** The song is over: seconds left before the next one starts. */
     val nextIn: Int? = null,
     /** Space taken by the songs kept on the phone. */
@@ -154,6 +156,7 @@ interface PlayerActions {
     fun setMotions(v: Motions)
     fun setAutoNext(v: Boolean)
     fun setVoices(v: Voices)
+    fun setTownVolumes(v: TownVolumes)
     /** To the song [by] places further down the list, now. */
     fun move(by: Int)
     /** Stops the countdown: the person wants to choose. */
@@ -165,7 +168,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private val _ui = MutableStateFlow(
         PlayerUi(mode = prefs.mode, showAccents = prefs.showAccents, zoom = prefs.zoom, titleMode = prefs.titleMode,
             snow = prefs.snow, decor = prefs.decor, scroll = prefs.scroll, songDecor = prefs.songDecor, songIcons = prefs.songIcons,
-            lights = prefs.lights, star = prefs.star, opening = prefs.opening, motions = prefs.motions, autoNext = prefs.autoNext, voices = prefs.voices),
+            lights = prefs.lights, star = prefs.star, opening = prefs.opening, motions = prefs.motions, autoNext = prefs.autoNext, voices = prefs.voices, townVolumes = prefs.townVolumes),
     )
     val ui: StateFlow<PlayerUi> = _ui.asStateFlow()
 
@@ -674,6 +677,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     override fun setMotions(v: Motions) { prefs.motions = v; _ui.update { it.copy(motions = v) } }
 
     override fun setVoices(v: Voices) { prefs.voices = v; _ui.update { it.copy(voices = v) } }
+
+    override fun setTownVolumes(v: TownVolumes) { prefs.townVolumes = v; _ui.update { it.copy(townVolumes = v) } }
 
     override fun setAutoNext(v: Boolean) { prefs.autoNext = v; if (!v) cancelNext(); _ui.update { it.copy(autoNext = v) } }
 
