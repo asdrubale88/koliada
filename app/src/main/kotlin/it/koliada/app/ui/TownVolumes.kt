@@ -10,7 +10,11 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.awaitHorizontalTouchSlopOrCancellation
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.horizontalDrag
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -30,6 +34,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.input.pointer.PointerInputScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -91,7 +96,7 @@ internal fun TownVolumesCard(open: Boolean, vm: PlayerActions, ui: PlayerUi, cit
         onDispose { city.tune(false) }
     }
     Box(modifier) {
-        if (open) Box(Modifier.matchParentSize().pointerInput(onClose) { detectTapGestures { onClose() } })
+        if (open) Box(Modifier.matchParentSize().pointerInput(onClose) { stillTap(onClose) })
         AnimatedVisibility(
             open, Modifier.padding(horizontal = 12.dp).padding(top = 6.dp, bottom = bottom),
             enter = fadeIn(tween(200)) + scaleIn(tween(200), .88f, TransformOrigin(.35f, 0f)),
@@ -106,46 +111,49 @@ internal fun TownVolumesCard(open: Boolean, vm: PlayerActions, ui: PlayerUi, cit
                 Modifier.shadow(12.dp, SHAPE).clip(SHAPE).background(K.card).border(1.dp, K.card2, SHAPE)
                     // A touch between the sliders is not one on the songs.
                     .pointerInput(Unit) { detectTapGestures { } }
-                    .verticalScroll(rememberScrollState()).padding(start = 18.dp, end = 18.dp, top = 6.dp, bottom = 12.dp),
+                    .verticalScroll(rememberScrollState()).padding(top = 6.dp, bottom = 12.dp),
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("Volumi della città", Modifier.weight(1f), color = K.txt, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     CardButton(speaker(ui), if (off) "Riaccendi i suoni della città" else "Spegni tutti i suoni della città", gold = true) { vm.setVoices(if (off) before else Voices.OFF) }
                     CardButton(R.drawable.ph_x, "Chiudi i volumi", Modifier.offset(x = 12.dp), onClick = onClose)
                 }
                 for ((part, name, what) in PARTS) {
                     val volume = ui.townVolumes[part]
-                    Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Row(Modifier.padding(horizontal = 18.dp).padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         Text(name, Modifier.weight(1f), color = K.txt, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                         Text("$volume%", color = K.gold, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
-                    Text(what, color = K.mut, fontSize = 13.sp)
-                    Slider(
-                        volume.toFloat(),
-                        onValueChange = {
-                            if (off) vm.setVoices(before)
-                            val v = it.roundToInt()
-                            if (v != volume) vm.setTownVolumes(ui.townVolumes.with(part, v))
-                        },
-                        Modifier.padding(horizontal = 8.dp).clearOfBack().height(36.dp).alpha(if (off) .4f else 1f).semantics { contentDescription = name; stateDescription = "$volume%" },
-                        valueRange = 0f..100f,
-                        // The noise is always there to be heard; the others are heard once the slider is left.
-                        onValueChangeFinished = {
-                            if (!song) scope.launch {
-                                // The volume just chosen is in use from the next frame.
-                                withFrameNanos { }
-                                withFrameNanos { }
-                                when (part) {
-                                    TownPart.NOISE -> Unit
-                                    TownPart.VOICES -> city.sample()
-                                    TownPart.BELLS -> CHIME.forEach { bells.ring(it, volumes.gain(part)) }
-                                }
+                    Text(what, Modifier.padding(horizontal = 18.dp), color = K.mut, fontSize = 13.sp)
+                    val change = { to: Float ->
+                        if (off) vm.setVoices(before)
+                        val v = to.roundToInt()
+                        if (v != volume) vm.setTownVolumes(ui.townVolumes.with(part, v))
+                    }
+                    // The noise is always there to be heard; the others are heard once the slider is left.
+                    val finished = {
+                        if (!song) scope.launch {
+                            // The volume just chosen is in use from the next frame.
+                            withFrameNanos { }
+                            withFrameNanos { }
+                            when (part) {
+                                TownPart.NOISE -> Unit
+                                TownPart.VOICES -> city.sample()
+                                TownPart.BELLS -> CHIME.forEach { bells.ring(it, volumes.gain(part)) }
                             }
-                        },
-                        colors = SliderDefaults.colors(thumbColor = K.gold, activeTrackColor = K.gold, inactiveTrackColor = TRACK),
-                    )
+                        }
+                        Unit
+                    }
+                    Box(Modifier.fillMaxWidth().clearOfBack().besideSlider(change, finished)) {
+                        Slider(
+                            volume.toFloat(), change,
+                            Modifier.padding(horizontal = BESIDE).height(36.dp).alpha(if (off) .4f else 1f).semantics { contentDescription = name; stateDescription = "$volume%" },
+                            valueRange = 0f..100f, onValueChangeFinished = finished,
+                            colors = SliderDefaults.colors(thumbColor = K.gold, activeTrackColor = K.gold, inactiveTrackColor = TRACK),
+                        )
+                    }
                 }
-                if (song) Text("La città tace mentre suona un canto.", Modifier.padding(top = 4.dp), color = K.mut, fontSize = 13.sp)
+                if (song) Text("La città tace mentre suona un canto.", Modifier.padding(horizontal = 18.dp).padding(top = 4.dp), color = K.mut, fontSize = 13.sp)
             }
         }
     }
@@ -159,6 +167,44 @@ private fun Modifier.clearOfBack() = systemGestureExclusion { Rect(-SIDES, 0f, i
 
 /** More than what is beside a slider, in pixels: the system stops at the edge of the screen. */
 private const val SIDES = 400f
+
+/** From the side of the card to the slider. */
+private val BESIDE = 26.dp
+
+/** The slider ends at the middle of its knob: a finger that takes the other half, or lands beside it, moves it too. */
+@Composable
+private fun Modifier.besideSlider(change: (Float) -> Unit, finished: () -> Unit): Modifier {
+    val onChange by rememberUpdatedState(change)
+    val onFinished by rememberUpdatedState(finished)
+    return pointerInput(Unit) {
+        val side = BESIDE.toPx()
+        // Half the knob of the slider.
+        val end = side + 2.dp.toPx()
+        fun to(x: Float) = onChange(((x - end) / (size.width - 2 * end)).coerceIn(0f, 1f) * 100)
+        awaitEachGesture {
+            val down = awaitFirstDown(requireUnconsumed = false)
+            if (down.position.x in side..size.width - side) return@awaitEachGesture
+            val moved = awaitHorizontalTouchSlopOrCancellation(down.id) { change, _ -> change.consume() } ?: return@awaitEachGesture
+            to(moved.position.x)
+            horizontalDrag(moved.id) { it.consume(); to(it.position.x) }
+            onFinished()
+        }
+    }
+}
+
+/** A tap of a finger that stays where it is: one that slides past the card is not asking to close it. */
+private suspend fun PointerInputScope.stillTap(onTap: () -> Unit) = awaitEachGesture {
+    val down = awaitFirstDown()
+    down.consume()
+    var still = true
+    while (true) {
+        val change = awaitPointerEvent().changes.firstOrNull { it.id == down.id } ?: return@awaitEachGesture
+        if ((change.position - down.position).getDistance() > viewConfiguration.touchSlop) still = false
+        change.consume()
+        if (!change.pressed) break
+    }
+    if (still) onTap()
+}
 
 /** A chord of the bells, as MIDI numbers. */
 private val CHIME = listOf(72, 76, 79)
