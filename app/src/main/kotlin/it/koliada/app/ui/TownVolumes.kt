@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.systemGestureExclusion
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
@@ -26,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.input.pointer.pointerInput
@@ -125,7 +127,7 @@ internal fun TownVolumesCard(open: Boolean, vm: PlayerActions, ui: PlayerUi, cit
                             val v = it.roundToInt()
                             if (v != volume) vm.setTownVolumes(ui.townVolumes.with(part, v))
                         },
-                        Modifier.height(36.dp).alpha(if (off) .4f else 1f).semantics { contentDescription = name; stateDescription = "$volume%" },
+                        Modifier.padding(horizontal = 8.dp).clearOfBack().height(36.dp).alpha(if (off) .4f else 1f).semantics { contentDescription = name; stateDescription = "$volume%" },
                         valueRange = 0f..100f,
                         // The noise is always there to be heard; the others are heard once the slider is left.
                         onValueChangeFinished = {
@@ -148,6 +150,15 @@ internal fun TownVolumesCard(open: Boolean, vm: PlayerActions, ui: PlayerUi, cit
         }
     }
 }
+
+/**
+ * At its ends the knob is next to where the finger goes back by swiping from the side of the screen, and that would close the
+ * card: beside a slider, as far as the edge, the finger is for the slider.
+ */
+private fun Modifier.clearOfBack() = systemGestureExclusion { Rect(-SIDES, 0f, it.size.width + SIDES, it.size.height.toFloat()) }
+
+/** More than what is beside a slider, in pixels: the system stops at the edge of the screen. */
+private const val SIDES = 400f
 
 /** A chord of the bells, as MIDI numbers. */
 private val CHIME = listOf(72, 76, 79)
