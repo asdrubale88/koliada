@@ -41,6 +41,22 @@ enum class Motions { LIVELY, CALM, NONE }
 /** The voices of the town: now and then by themselves, only for what is touched, or never. */
 enum class Voices { AUTO, TOUCH, OFF }
 
+/** The sounds of the town that have a volume of their own. */
+enum class TownPart { NOISE, VOICES, BELLS }
+
+/** How loud each [TownPart] is, in percent of the slider. The noise begins lower, or it covers the rest. */
+data class TownVolumes(val noise: Int = 70, val voices: Int = 100, val bells: Int = 100) {
+    operator fun get(p: TownPart) = when (p) { TownPart.NOISE -> noise; TownPart.VOICES -> voices; TownPart.BELLS -> bells }
+
+    fun with(p: TownPart, percent: Int): TownVolumes {
+        val v = percent.coerceIn(0, 100)
+        return when (p) { TownPart.NOISE -> copy(noise = v); TownPart.VOICES -> copy(voices = v); TownPart.BELLS -> copy(bells = v) }
+    }
+
+    /** What the sound is multiplied by. Squared, because that is closer to how the ear judges it: 70 is half the strength. */
+    fun gain(p: TownPart) = (this[p] / 100f).let { it * it }
+}
+
 @Serializable
 data class Mark(
     val t: Long,
@@ -219,6 +235,10 @@ class Prefs(context: Context) {
     var voices: Voices
         get() = runCatching { Voices.valueOf(sp.getString("voices", "AUTO")!!) }.getOrDefault(Voices.AUTO)
         set(v) = sp.edit().putString("voices", v.name).apply()
+
+    var townVolumes: TownVolumes
+        get() = TownPart.entries.fold(TownVolumes()) { all, p -> all.with(p, sp.getInt("volume.${p.name}", all[p])) }
+        set(v) = sp.edit().apply { for (p in TownPart.entries) putInt("volume.${p.name}", v[p]) }.apply()
 
     /** When a song is over, the next one starts after a few seconds. */
     var autoNext: Boolean

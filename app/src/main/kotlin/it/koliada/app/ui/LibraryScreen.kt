@@ -39,7 +39,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,7 +48,6 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -65,7 +63,6 @@ import it.koliada.app.data.Decor
 import it.koliada.app.data.Mode
 import it.koliada.app.data.Song
 import it.koliada.app.data.Songs
-import it.koliada.app.data.Voices
 import it.koliada.app.data.stripAccents
 import it.koliada.app.play.PlayerActions
 import it.koliada.app.play.PlayerUi
@@ -94,6 +91,9 @@ internal fun LibraryScreen(
     val style = ui.decor.style
     val swing = rememberSwing(ui)
     val arrival = remember { Animatable(if (arriving && ui.calm) 0f else 1f) }
+    // The card with the volumes of the town, and where the town ends.
+    var volumes by remember { mutableStateOf(false) }
+    var head by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) { arrival.animateTo(1f, tween(900, easing = LinearEasing)) }
     Box(Modifier.fillMaxSize()) {
         if (ui.snow && opening == null) Snow(Modifier.fillMaxSize())
@@ -105,7 +105,7 @@ internal fun LibraryScreen(
             // The library can be pulled down from here too, where there is nothing to scroll. Not from the compact player, which
             // has its own drags.
             val pulled = Modifier.scrollable(rememberScrollableState { 0f }, Orientation.Vertical)
-            Box(Modifier.fillMaxWidth().then(pulled).cityTouch(city, town && ui.calm, CITY_FOOT.dp, moonTop = top)) {
+            Box(Modifier.fillMaxWidth().onSizeChanged { head = it.height }.then(pulled).cityTouch(city, town && ui.calm, CITY_FOOT.dp, moonTop = top)) {
                 // What moves all the time stays out of the ready images.
                 if (town) { CityView(city, ui, Modifier.matchParentSize(), top = top); CityBeat(city, ui) }
                 HeaderArt(ui.decor, top, Modifier.matchParentSize(), swing)
@@ -119,7 +119,7 @@ internal fun LibraryScreen(
                     Text("Canti di Natale", fontSize = 26.sp, fontWeight = FontWeight.Bold, color = K.txt)
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text("Колядки · Різдво", fontSize = 13.sp, color = K.mut)
-                        if (town && ui.calm) VoicesButton(vm, ui)
+                        if (town && ui.calm) VolumesButton(ui, volumes) { volumes = !volumes }
                     }
                 }
             }
@@ -153,20 +153,8 @@ internal fun LibraryScreen(
                 }
             }
         }
+        TownVolumesCard(volumes && ui.decor == Decor.NOTTE && ui.calm, vm, ui, city, row, Modifier.fillMaxSize().padding(top = with(LocalDensity.current) { head.toDp() }), bottom) { volumes = false }
     }
-}
-
-/** Silences the town, or gives it its voices back. */
-@Composable
-private fun VoicesButton(vm: PlayerActions, ui: PlayerUi) {
-    val off = ui.voices == Voices.OFF
-    var before by rememberSaveable { mutableStateOf(if (off) Voices.AUTO else ui.voices) }
-    Box(
-        Modifier.padding(start = 2.dp).size(44.dp, 32.dp).clip(CircleShape)
-            .clickable(role = Role.Button) { if (off) vm.setVoices(before) else { before = ui.voices; vm.setVoices(Voices.OFF) } }
-            .semantics { contentDescription = if (off) "Riaccendi le voci della città" else "Spegni le voci della città" },
-        contentAlignment = Alignment.Center,
-    ) { Ph(if (off) R.drawable.ph_speaker_slash else R.drawable.ph_speaker_high, tint = K.mut, size = 18.dp) }
 }
 
 internal fun titleIn(s: Song, m: Mode, accents: Boolean) = when (m) {
