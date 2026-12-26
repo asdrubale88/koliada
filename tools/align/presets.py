@@ -22,12 +22,15 @@ LEAD_MS = 80
 # attract the words around them, and then left out.
 EXTRA = {"oj-khto-khto": ["Миколаю"]}
 # The last minute of «Бог ся рождає» is a verse that the app does not have; only its line 14 comes back in it.
-# In the other one an "extra" between lines 3 and 4 is too long-drawn to be found without help.
+# «В неділю рано» ends with one line sung four times, very slowly and by several voices.
+# In «Ой хто, хто…» an "extra" between lines 3 and 4 is too long-drawn to be found without help.
 ORDER = {"oj-khto-khto": [0, 1, 2, 3, 12, 2, 3, 12, 4, 5, 6, 7, 12, 6, 7, 12, 8, 9, 10, 11, 12, 10, 11, 12, 0, 1, 2, 3, 12, 2, 3, 12],
-         "boh-sia-rozhdaie": [0, 1, 2, 3, 4, 5, 6, 7, 2, 3, 4, 5, 8, 9, 2, 3, 4, 5, 10, 11, 2, 3, 4, 5, 12, 13, 14, 14]}
+         "boh-sia-rozhdaie": [0, 1, 2, 3, 4, 5, 6, 7, 2, 3, 4, 5, 8, 9, 2, 3, 4, 5, 10, 11, 2, 3, 4, 5, 12, 13, 14, 14],
+         "v-nediliu-rano": [*range(25), 17, 17, 17, 17]}
 # «тут же, тут же…»: nine equal syllables are sung and the text has seven, so the models count them differently every
 # time. The syllables are the same in every refrain: these are the first seven, in ms from the start of the line.
-OFFSETS = {("boh-sia-rozhdaie", 5): [0, 620, 1280, 1880, 2520, 2820, 3140]}
+# The «в» of the slow end of «В неділю рано» is hardly heard: the word after it starts at 100.3 s, «рано» at 108.9.
+OFFSETS = {("boh-sia-rozhdaie", 5): [0, 620, 1280, 1880, 2520, 2820, 3140], ("v-nediliu-rano", 24): [480, 560, 9160]}
 MODELS = ("mms", "uk", "uk2")
 
 
