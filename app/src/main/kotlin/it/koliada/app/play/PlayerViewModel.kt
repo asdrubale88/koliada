@@ -60,6 +60,11 @@ data class PlayerUi(
     val error: String? = null,
     val candidates: List<Candidate> = emptyList(),
     val index: Int = 0,
+    /** The video that should be playing but did not start: the one that is on stands in for it. */
+    val missed: String? = null,
+    /** Videos with times recorded by the person, and videos kept on the phone. */
+    val timed: Set<String> = emptySet(),
+    val onPhone: Set<String> = emptySet(),
     val videoTitle: String = "",
     val uploader: String = "",
     val isPlaying: Boolean = false,
@@ -120,7 +125,11 @@ fun errorMessage(e: Throwable): String {
 }
 
 interface PlayerActions {
-    fun otherVersion()
+    /** The person chose this version from the list: from now on the song opens with it. */
+    fun pickVersion(videoId: String)
+    /** Tries again the version that did not start. */
+    fun retryMissed()
+    fun dismissMissed()
     fun retry()
     fun togglePlay()
     fun seekTo(ms: Long)
@@ -185,6 +194,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private var playingUrl = ""
     private var fromCache = false
     private var ladder = Ladder()
+    private val tried = mutableSetOf<String>()
+    /** The version this song should play; null once the person knows that it is another one. */
+    private var wanted: String? = null
     private val downloading = mutableSetOf<String>()
 
     init {
@@ -235,10 +247,12 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         audio = Audio(emptyList(), on.title, on.uploader)
         playingKey = on.key; playingUrl = on.url; fromCache = on.fromCache
         val failed = c.playerError != null
+        wanted = prefs.savedVideo(song.id) ?: song.videoId
+        val versions = versionsOf(song, on.videoId, emptyList(), listOf(Candidate(on.videoId, on.title, on.uploader, 0)))
         _ui.update {
             it.copy(
                 song = song, status = if (failed) Status.ERROR else Status.READY, error = if (failed) NO_AUDIO_MESSAGE else null,
-                candidates = listOf(Candidate(on.videoId, on.title, on.uploader, 0)), index = 0, videoTitle = on.title, uploader = on.uploader,
+                candidates = versions, index = 0, missed = wanted?.takeIf { w -> w != on.videoId }, timed = timedOf(song, versions), videoTitle = on.title, uploader = on.uploader,
                 marks = marksOf(song, on.videoId), isPlaying = c.isPlaying, posMs = c.currentPosition, durMs = c.duration.coerceAtLeast(0),
                 speed = c.playbackParameters.speed,
             )
@@ -249,13 +263,19 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     private fun marksOf(song: Song, videoId: String) = prefs.marks(song.id, videoId, if (videoId == song.videoId) song.presetMarks else emptyList())
 
+    private fun PlayerUi.withVersions(list: List<Candidate>) =
+        copy(candidates = list, index = list.indexOfFirst { it.videoId == videoId }.coerceAtLeast(0), timed = timedOf(song, list))
+
+    /** The versions the person has timed. */
+    private fun timedOf(song: Song?, list: List<Candidate>) =
+        if (song == null) emptySet() else list.map { it.videoId }.filterTo(mutableSetOf()) { prefs.marks(song.id, it).isNotEmpty() }
+
     /** The other versions of a song that is already on, looked up without hurry. */
     private suspend fun findOthers() {
         val song = _ui.value.song ?: return
-        val first = _ui.value.candidates.firstOrNull() ?: return
-        val others = runCatching { YouTube.search(song.query) }.getOrDefault(emptyList())
+        val found = runCatching { YouTube.search(song.query) }.getOrDefault(emptyList())
         currentCoroutineContext().ensureActive()
-        _ui.update { u -> if (u.index == 0) u.copy(candidates = listOf(first) + others.filter { it.videoId != first.videoId }) else u }
+        _ui.update { u -> u.withVersions(versionsOf(song, u.videoId, found, u.candidates)) }
     }
 
     /** With recorded line times the current line follows the audio; otherwise it stays where the person tapped. */
@@ -298,7 +318,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
 
     fun open(song: Song) {
         if (_ui.value.song?.id == song.id && _ui.value.status != Status.ERROR) return
-        _ui.update { it.copy(song = song, status = Status.LOADING, error = null, current = 0, candidates = emptyList(), index = 0, syncing = false, refining = false, copyLine = null, speed = 1f, marks = emptyList(), posMs = 0, durMs = 0) }
+        _ui.update { it.copy(song = song, status = Status.LOADING, error = null, current = 0, candidates = emptyList(), index = 0, missed = null, syncing = false, refining = false, copyLine = null, speed = 1f, marks = emptyList(), posMs = 0, durMs = 0) }
         cancelNext()
         // The song before stays in the player until this one is ready: an empty player loses the notification, and
         // Android does not let an app without one start the music again from the background.
@@ -308,24 +328,23 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
             try {
                 // A song already on the phone starts at once, even offline; the other versions are looked up afterwards.
                 val preferred = prefs.savedVideo(song.id) ?: song.videoId
+                wanted = preferred
+                tried.clear()
                 val local = preferred?.let { withContext(Dispatchers.IO) { AudioCache.saved(getApplication(), it) } }
                 if (preferred != null && local != null) {
                     val first = Candidate(preferred, local.title, local.uploader, 0)
-                    _ui.update { it.copy(candidates = listOf(first)) }
+                    _ui.update { it.withVersions(versionsOf(song, preferred, emptyList(), listOf(first))) }
                     playIndex(0)
                     findOthers()
                     return@launch
                 }
-                val found = if (song.videoId != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
-                // A recording the person timed by hand comes before the one that ships with the app.
-                val timed = prefs.savedVideo(song.id)?.takeIf { prefs.hasOwnMarks(song.id, it) }
-                val saved = timed ?: song.videoId ?: prefs.savedVideo(song.id)
-                val list = if (saved != null) listOfNotNull(found.firstOrNull { it.videoId == saved } ?: Candidate(saved, "", "", 0)) + found.filter { it.videoId != saved } else found
+                val found = if (preferred != null) runCatching { YouTube.search(song.query) }.getOrDefault(emptyList()) else YouTube.search(song.query)
+                val list = versionsOf(song, preferred, found)
                 if (list.isEmpty()) {
                     fail("Nessun video trovato")
                     return@launch
                 }
-                _ui.update { it.copy(candidates = list) }
+                _ui.update { it.withVersions(list) }
                 playIndex(0)
             } catch (e: CancellationException) {
                 throw e
@@ -344,13 +363,15 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     private suspend fun playIndex(start: Int) {
         val song = _ui.value.song ?: return
         val list = _ui.value.candidates
-        var i = start
+        var next: Int? = start
         var lastErr: Exception? = null
         // Skip videos that cannot be resolved (region lock, age gate, ...) and try the next one.
-        while (i < list.size) {
+        while (next != null) {
+            val i = next
             _ui.update { it.copy(index = i, status = Status.LOADING, error = null) }
             queue.clear(); ladder = Ladder(); fromCache = false; playingKey = null
             val vid = list[i].videoId
+            tried += vid
             try {
                 val local = withContext(Dispatchers.IO) { AudioCache.saved(getApplication(), vid) }
                 if (local != null) {
@@ -373,7 +394,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                     return
                 }
                 android.util.Log.w("Koliada", "skip $vid: ${e.javaClass.simpleName}: ${e.message}")
-                lastErr = e; i++
+                lastErr = e; next = nextToTry(song, list, tried)
             }
         }
         fail(lastErr?.let(::errorMessage) ?: NO_AUDIO_MESSAGE)
@@ -394,11 +415,10 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         runCatching { ContextCompat.startForegroundService(getApplication(), Intent(getApplication(), PlaybackService::class.java)) }
         c.setMediaItem(NowPlaying(song.id, vid, key, url, fromCache, a.title, a.uploader).toMediaItem(song.title), at)
         c.prepare(); c.play()
-        prefs.saveVideo(song.id, vid)
         _ui.update {
             // Times being recorded right now must survive a change of address.
             val marks = if (at > 0) it.marks else marksOf(song, vid)
-            it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = marks)
+            it.copy(status = Status.READY, videoTitle = a.title, uploader = a.uploader, marks = marks, missed = wanted?.takeIf { w -> w != vid })
         }
     }
 
@@ -414,6 +434,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 playIndex(u.index)
                 return
             }
+            tried += vid
             var step = ladder.next(refused, queue.isNotEmpty())
             while (step == Ladder.Step.NEW_ADDRESS || step == Ladder.Step.MIRROR) {
                 android.util.Log.i("Koliada", "recover: $step")
@@ -422,8 +443,9 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
                 if (found != null) { audio = found; queue.clear(); queue.addAll(found.streams) }
                 step = ladder.next(refused = false, formatsLeft = queue.isNotEmpty())
             }
+            val other = u.song?.let { nextToTry(it, _ui.value.candidates, tried) }
             if (step == Ladder.Step.NEXT_FORMAT) next(vid, at)
-            else if (u.index + 1 < u.candidates.size) playIndex(u.index + 1)
+            else if (other != null) playIndex(other)
             else _ui.update { it.copy(status = Status.ERROR, error = NO_AUDIO_MESSAGE) }
         } catch (e: CancellationException) {
             throw e
@@ -458,8 +480,8 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
     }
 
     private suspend fun refreshCacheSize() {
-        val bytes = withContext(Dispatchers.IO) { AudioCache.size(getApplication()) }
-        _ui.update { it.copy(cacheBytes = bytes) }
+        val (bytes, ids) = withContext(Dispatchers.IO) { AudioCache.size(getApplication()) to AudioCache.savedIds(getApplication()) }
+        _ui.update { it.copy(cacheBytes = bytes, onPhone = ids) }
     }
 
     override fun clearCache() {
@@ -470,12 +492,32 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         }
     }
 
-    override fun otherVersion() {
+    override fun pickVersion(videoId: String) {
         val u = _ui.value
-        if (u.candidates.size < 2) return
+        val song = u.song ?: return
+        // The synced one needs no memory: it is what the song opens with anyway.
+        prefs.saveVideo(song.id, videoId.takeIf { it != song.videoId })
+        // Already on, standing in for another: now it is the right one.
+        if (videoId == u.videoId && u.status == Status.READY) dismissMissed() else play(videoId)
+    }
+
+    override fun retryMissed() { _ui.value.missed?.let(::play) }
+
+    override fun dismissMissed() { wanted = null; _ui.update { it.copy(missed = null) } }
+
+    private fun play(videoId: String) {
+        val i = _ui.value.candidates.indexOfFirst { it.videoId == videoId }
+        if (i < 0) return
         cancelNext()
         loadJob?.cancel()
-        loadJob = viewModelScope.launch { playIndex((u.index + 1) % u.candidates.size) }
+        wanted = videoId
+        tried.clear()
+        _ui.update { it.copy(syncing = false, refining = false, copyLine = null, current = 0) }
+        loadJob = viewModelScope.launch {
+            playIndex(i)
+            // The choice may have come before the search was over.
+            if (_ui.value.candidates.size <= 2) findOthers()
+        }
     }
 
     override fun retry() { val s = _ui.value.song ?: return; _ui.update { it.copy(song = null) }; open(s) }
@@ -492,7 +534,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         loadJob?.cancel()
         controller?.let { it.stop(); it.clearMediaItems(); it.setPlaybackSpeed(1f) }
         _ui.update {
-            it.copy(song = null, status = Status.IDLE, error = null, candidates = emptyList(), index = 0, isPlaying = false, posMs = 0, durMs = 0,
+            it.copy(song = null, status = Status.IDLE, error = null, candidates = emptyList(), index = 0, missed = null, isPlaying = false, posMs = 0, durMs = 0,
                 current = 0, syncing = false, refining = false, copyLine = null, speed = 1f, marks = emptyList())
         }
     }
@@ -626,7 +668,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         val vid = u.videoId ?: return
         prefs.resetMarks(song.id, vid)
         val factory = if (vid == song.videoId) song.presetMarks else emptyList()
-        _ui.update { it.copy(marks = factory, refining = false, copyLine = null) }
+        _ui.update { it.copy(marks = factory, refining = false, copyLine = null, timed = it.timed - vid) }
     }
 
     override fun skipPass() {
@@ -660,6 +702,7 @@ class PlayerViewModel(app: Application) : AndroidViewModel(app), PlayerActions {
         val song = u.song ?: return
         val vid = u.videoId ?: return
         prefs.saveMarks(song.id, vid, marks)
+        _ui.update { it.copy(timed = if (marks.isEmpty()) it.timed - vid else it.timed + vid) }
     }
 
     override fun setMode(m: Mode) { prefs.mode = m; _ui.update { it.copy(mode = m) } }

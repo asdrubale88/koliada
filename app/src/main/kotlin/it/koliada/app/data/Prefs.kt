@@ -166,12 +166,11 @@ class Prefs(context: Context) {
     private val json = Json
 
     init {
-        // «Щедрик» used to play whatever YouTube found first. Now it has a recording with its times: the old one steps
-        // aside, once, unless the person has timed it by hand.
-        if (!sp.getBoolean("shchedrykPinned", false)) {
-            val old = savedVideo("shchedryk")
-            sp.edit().putBoolean("shchedrykPinned", true).apply {
-                if (old != null && !hasOwnMarks("shchedryk", old)) remove("vid.shchedryk")
+        // Up to 0.20.1 every video that played was kept as if chosen, also one that only stood in for the synced one.
+        // They cannot be told apart: all step aside, once, except those the person has timed by hand.
+        if (!sp.getBoolean("onlyChosenVideos", false)) {
+            sp.edit().putBoolean("onlyChosenVideos", true).apply {
+                for (song in Songs.all) savedVideo(song.id)?.let { if (!hasOwnMarks(song.id, it)) remove("vid.${song.id}") }
             }.apply()
         }
     }
@@ -245,8 +244,9 @@ class Prefs(context: Context) {
         get() = sp.getBoolean("autoNext", true)
         set(v) = sp.edit().putBoolean("autoNext", v).apply()
 
+    /** The version the person chose from the list; null while they leave it to the app. */
     fun savedVideo(songId: String): String? = sp.getString("vid.$songId", null)
-    fun saveVideo(songId: String, videoId: String) = sp.edit().putString("vid.$songId", videoId).apply()
+    fun saveVideo(songId: String, videoId: String?) = sp.edit().putString("vid.$songId", videoId).apply()
 
     /** The person's own timing: "at this moment, this line starts" (lines can repeat, in any order). */
     fun marks(songId: String, videoId: String, preset: List<Mark> = emptyList()): List<Mark> {

@@ -84,6 +84,7 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
     var wordSheet by remember { mutableStateOf<Word?>(null) }
     var editor by remember { mutableStateOf(false) }
     var note by remember { mutableStateOf(false) }
+    var versions by remember { mutableStateOf(false) }
     // Per-line face in single-language modes: tapping a line rotates it.
     val rotation = remember(song.id, ui.mode) { mutableStateMapOf<Int, Int>() }
 
@@ -116,7 +117,7 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                 Column(Modifier.entering(opening, 0).part(opening?.screen, Part.BOX).fillMaxWidth()) {
                     TopRow(
                         vm, ui, song, onBack, note, { note = !note }, editor, { editor = !editor },
-                        canTime = ui.status == Status.READY && !ui.syncing && !ui.refining, canSwap = ui.candidates.size > 1,
+                        canTime = ui.status == Status.READY && !ui.syncing && !ui.refining, canSwap = ui.candidates.size > 1, onSwap = { versions = true },
                         title = Modifier.part(opening?.screen, Part.TITLE) { opening?.growing == true },
                     )
                     AnimatedVisibility(
@@ -188,19 +189,22 @@ internal fun PlayerScreen(vm: PlayerActions, ui: PlayerUi, onBack: () -> Unit, o
                     if (ui.decor.starPlace != null) SpinningStar(ui.star, ui.calm, ui.lively, vm::setStar, 25.dp, 28.dp, swing, Modifier.align(Alignment.TopEnd).padding(end = 10.dp))
                 }
             }
+            MissedBar(vm, ui, song) { versions = true }
             Column(
                 Modifier.entering(opening, 3).fillMaxWidth().background(K.card, RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     // Some phones report no room for the system bar: the buttons must not touch the edge of the screen.
                     .padding(top = 4.dp, bottom = 12.dp),
             ) {
-                if (ui.syncing || ui.refining || ui.marks.isEmpty() || editor) SyncBar(vm, ui) { editor = false }
+                // A stand-in is not there to be timed: its notice is enough, unless "Tempi" is asked for.
+                if (ui.syncing || ui.refining || (ui.marks.isEmpty() && ui.missed == null) || editor) SyncBar(vm, ui) { editor = false }
                 NextBar(vm, ui, song)
                 Player(vm, ui, opening)
             }
         }
     }
 
+    if (versions) VersionsSheet(vm, ui, song) { versions = false }
     wordSheet?.let { w -> WordSheet(w, ui.showAccents) { wordSheet = null } }
 }
 
@@ -340,7 +344,7 @@ private fun SyncBar(vm: PlayerActions, ui: PlayerUi, onClose: () -> Unit) {
 @Composable
 private fun TopRow(
     vm: PlayerActions, ui: PlayerUi, song: Song, onBack: () -> Unit, note: Boolean, onNote: () -> Unit,
-    editor: Boolean, onEditor: () -> Unit, canTime: Boolean, canSwap: Boolean, title: Modifier,
+    editor: Boolean, onEditor: () -> Unit, canTime: Boolean, canSwap: Boolean, onSwap: () -> Unit, title: Modifier,
 ) {
     Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         TopButton(R.drawable.ph_caret_left, "Torna ai canti", onClick = onBack)
@@ -352,7 +356,7 @@ private fun TopRow(
             Ph(if (note) R.drawable.ph_caret_up else R.drawable.ph_caret_down, Modifier.padding(start = 3.dp), K.mut, 16.dp)
         }
         TopButton(R.drawable.ph_timer, "Tempi", if (editor) K.gold else K.mut, canTime, onEditor)
-        TopButton(R.drawable.ph_swap, "Altra versione", enabled = canSwap, onClick = vm::otherVersion)
+        TopButton(R.drawable.ph_swap, "Versioni del canto", enabled = canSwap, onClick = onSwap)
         Box {
             var open by remember { mutableStateOf(false) }
             TopButton(R.drawable.ph_list, "Viste, dimensione del testo e lucine") { open = true }
@@ -424,7 +428,7 @@ internal fun SongTitle(text: String, modifier: Modifier) =
 internal val SONG_TITLE = TextStyle(color = K.txt, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.Bold)
 
 @Composable
-private fun TopButton(icon: Int, label: String, tint: Color = K.gold, enabled: Boolean = true, onClick: () -> Unit) {
+internal fun TopButton(icon: Int, label: String, tint: Color = K.gold, enabled: Boolean = true, onClick: () -> Unit) {
     Box(
         Modifier.size(TOP_BUTTON, 48.dp).clip(CircleShape).clickable(enabled, role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },

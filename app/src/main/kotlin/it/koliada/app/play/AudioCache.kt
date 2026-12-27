@@ -68,6 +68,9 @@ object AudioCache {
         return if (p.size == 3 && complete(ctx, p[0])) Saved(p[0], p[1], p[2]) else null
     }
 
+    /** The videos that are completely on the phone. */
+    fun savedIds(ctx: Context): Set<String> = records(ctx).all.keys.filterTo(mutableSetOf()) { saved(ctx, it) != null }
+
     /** Fetches whatever is missing of a song, at full speed (blocking: call it off the main thread). */
     fun download(ctx: Context, videoId: String, url: String, saved: Saved) {
         if (!complete(ctx, saved.key)) {
