@@ -28,27 +28,21 @@ class RestoreTest {
         assertEquals(song.presetMarks, prefs.marks(song.id, vid, song.presetMarks))
     }
 
-    /** «Щедрик» gets its own recording: the one found before steps aside once, unless it was timed by hand. */
-    @Test fun shchedrykMovesToItsRecordingOnlyOnce() {
+    /** Versions kept by older releases may never have been chosen: they step aside once, unless timed by hand. */
+    @Test fun onlyChosenVersionsAreKept() {
         val app = ApplicationProvider.getApplicationContext<Context>()
         val sp = app.getSharedPreferences("koliada", Context.MODE_PRIVATE)
-        fun update() { sp.edit().remove("shchedrykPinned").commit() }
+        val (a, b) = Songs.all.map { it.id }
+        Prefs(app).saveMarks(b, "mine", listOf(Mark(1, 0)))
+        sp.edit().remove("onlyChosenVideos").putString("vid.$a", "stand-in").putString("vid.$b", "mine").commit()
 
-        update()
-        sp.edit().putString("vid.shchedryk", "old").commit()
-        assertNull(Prefs(app).savedVideo("shchedryk"))
-        Prefs(app).saveVideo("shchedryk", "other")
-        assertEquals("other", Prefs(app).savedVideo("shchedryk"))
-
-        update()
-        Prefs(app).run {
-            saveMarks("shchedryk", "mine", listOf(Mark(1, 0)))
-            saveVideo("shchedryk", "mine")
-        }
-        update()
-        val prefs = Prefs(app)
-        assertEquals("mine", prefs.savedVideo("shchedryk"))
-        assertTrue(prefs.hasOwnMarks("shchedryk", "mine"))
-        assertFalse(prefs.hasOwnMarks("shchedryk", "old"))
+        assertNull(Prefs(app).savedVideo(a))
+        assertEquals("mine", Prefs(app).savedVideo(b))
+        Prefs(app).saveVideo(a, "chosen")
+        assertEquals("chosen", Prefs(app).savedVideo(a))
+        Prefs(app).saveVideo(a, null)
+        assertNull(Prefs(app).savedVideo(a))
+        assertTrue(Prefs(app).hasOwnMarks(b, "mine"))
+        assertFalse(Prefs(app).hasOwnMarks(a, "stand-in"))
     }
 }

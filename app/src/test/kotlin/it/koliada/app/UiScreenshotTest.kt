@@ -93,7 +93,9 @@ class UiScreenshotTest {
 
     private class Fake(var state: () -> PlayerUi, val set: (PlayerUi) -> Unit) : PlayerActions {
         private val u get() = state()
-        override fun otherVersion() {}
+        override fun pickVersion(videoId: String) = set(u.copy(index = u.candidates.indexOfFirst { it.videoId == videoId }, missed = null))
+        override fun retryMissed() = set(u.copy(index = u.candidates.indexOfFirst { it.videoId == u.missed }, missed = null))
+        override fun dismissMissed() = set(u.copy(missed = null))
         override fun retry() {}
         override fun togglePlay() = set(u.copy(isPlaying = !u.isPlaying))
         override fun seekTo(ms: Long) = set(u.copy(posMs = ms))
@@ -146,6 +148,30 @@ class UiScreenshotTest {
         candidates = listOf(it.koliada.app.net.Candidate("a", "", "", 99), it.koliada.app.net.Candidate("b", "", "", 99)),
         marks = emptyList(),
     )
+
+    /** The synced version did not start: the bar says so, and the list brings back the right one. */
+    @Test fun choosingAVersion() {
+        fun v(id: String, title: String, who: String, s: Long) = it.koliada.app.net.Candidate(id, title, who, s)
+        val song = Songs.all[0]
+        val list = listOf(
+            v("k", "Добрий вечір тобі - KRISTONKO", "KRISTONKO LIVE", 198), v(song.videoId!!, "Добрий вечір тобі, пане господарю (колядка з текстом)", "Наше караоке", 201),
+            v("p", "Піккардійська терція - Добрий вечір тобі пане господарю", "Соловейко", 123), v("d", "гурт Дзвони - Добрий вечір тобі, пане господарю. Українська колядка", "гурт Дзвони", 193),
+        )
+        var ui by mutableStateOf(ready.copy(song = song, current = 0, candidates = list, missed = song.videoId, onPhone = setOf("k"), timed = setOf("p"), snow = false))
+        val fake = Fake({ ui }) { ui = it }
+        rule.setContent { KoliadaTheme { Box(Modifier.fillMaxSize().background(K.bg)) { PlayerScreen(fake, ui, {}) } } }
+        rule.onNodeWithText("Questa è un'altra versione").assertExists()
+        shot("30-version-missed")
+        rule.onNodeWithText("Scegli dall'elenco").performClick()
+        rule.waitForIdle()
+        shot("31-versions", rule.onNode(androidx.compose.ui.test.isDialog()))
+        rule.onNodeWithText("Con i tuoi tempi").assertExists()
+        rule.onNodeWithText("Sincronizzata col testo").performClick()
+        rule.waitForIdle()
+        assertEquals(song.videoId, ui.videoId)
+        rule.onNodeWithText("Versioni del canto").assertDoesNotExist()
+        rule.onNodeWithText("Questa è un'altra versione").assertDoesNotExist()
+    }
 
     /** Lines repeat and verses come back: the line shown is the last one marked before the playhead. */
     @Test fun marksFollowRepeatsAndAnyOrder() {
@@ -717,7 +743,7 @@ class UiScreenshotTest {
         rule.mainClock.autoAdvance = true
         rule.waitForIdle()
         assertTrue(ui().song?.id == Songs.all[1].id)
-        rule.onNodeWithContentDescription("Altra versione").assertExists()
+        rule.onNodeWithContentDescription("Versioni del canto").assertExists()
         rule.onNodeWithText("Opzioni").assertDoesNotExist()
     }
 

@@ -56,6 +56,21 @@ class ResumeTest {
         assertEquals(.75f, ui.speed)
     }
 
+    /** A stand-in is still a stand-in after the app was left, and choosing it from the list makes it the right one. */
+    @Test fun aStandInIsToldUntilChosen() {
+        val vm = viewModel()
+        assertTrue(vm.resume(On(now.copy(videoId = "other").toMediaItem(song.title))))
+        assertEquals(song.videoId, vm.ui.value.missed)
+        assertEquals(listOf("other", song.videoId), vm.ui.value.candidates.map { it.videoId })
+        assertEquals(null, vm.prefs.savedVideo(song.id))
+        vm.pickVersion("other")
+        assertEquals(null, vm.ui.value.missed)
+        assertEquals("other", vm.prefs.savedVideo(song.id))
+        val again = viewModel()
+        assertTrue(again.resume(On(now.copy(videoId = "other").toMediaItem(song.title))))
+        assertEquals(null, again.ui.value.missed)
+    }
+
     @Test fun nothingToFind() {
         val vm = viewModel()
         assertFalse(vm.resume(On(null)))

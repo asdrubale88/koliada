@@ -202,7 +202,7 @@ private fun ListenOptions(vm: PlayerActions, ui: PlayerUi) {
         Text("Da dove viene l'audio", color = K.txt)
         Text(
             "Il video si trova su YouTube e si ascolta in sottofondo (solo audio, anche a schermo spento). " +
-                "Se la versione trovata non è quella giusta, dentro il canto tocca le due frecce in alto («Altra versione»).",
+                "Dentro il canto, le due frecce in alto aprono l'elenco delle versioni: in cima c'è quella sincronizzata col testo.",
             color = K.mut, fontSize = 13.sp, lineHeight = 19.sp, modifier = Modifier.padding(top = 4.dp),
         )
     }
